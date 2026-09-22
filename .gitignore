@@ -1,0 +1,12 @@
+.vscode/
+.claude/
+build/
+# documents/
+tests/
+recent_tests/
+prototype/
+
+*.db
+*.db.*
+*.db-*
+*.user
