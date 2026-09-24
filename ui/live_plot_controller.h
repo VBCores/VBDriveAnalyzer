@@ -3,32 +3,20 @@
 
 #include "app_types.h"
 #include "ui/plot_export.h"
+#include "ui/plot_measurement.h"
 
 #include <QElapsedTimer>
 #include <QObject>
-#include <QPointF>
 #include <QTimer>
 #include <QVector>
 
 QT_BEGIN_NAMESPACE
-class QMouseEvent;
 class QVBoxLayout;
 class QWidget;
 QT_END_NAMESPACE
 
 class QCPGraph;
 class QCustomPlot;
-
-/// Points picked on a paused plot, in display units. `points` is 0, 1 or 2; the
-/// second point is only meaningful when there are two.
-struct PlotMeasurement
-{
-    int points = 0;
-    double x1 = 0.0;
-    double y1 = 0.0;
-    double x2 = 0.0;
-    double y2 = 0.0;
-};
 
 /// The realtime chart shown while a test runs, and on the Live Test panel.
 ///
@@ -97,8 +85,6 @@ signals:
 
 private slots:
     void onDrawTimer();
-    void onMousePress(QMouseEvent *event);
-    void onMouseRelease(QMouseEvent *event);
 
 private:
     struct SetpointSample
@@ -145,9 +131,6 @@ private:
     QString csvColumn() const;
     bool signalUsesSetpoint() const;
     void applyPens(const QString &theme);
-    /// Plot coordinates of a widget pixel, in display units.
-    QPointF pixelToPlot(const QPointF &pixel) const;
-    void redrawMarkers();
     /// Seconds of history kept, from "maximum time in live plot" in Preferences.
     double bufferDepthS() const;
 
@@ -155,7 +138,7 @@ private:
     QVBoxLayout *m_layout = nullptr;
     QCPGraph *m_primary = nullptr;
     QCPGraph *m_secondary = nullptr;
-    QCPGraph *m_markers = nullptr;
+    PlotMeasurementTool *m_measure = nullptr;
 
     UiSettings m_settings;
     QString m_theme = QStringLiteral("dark");
@@ -165,10 +148,6 @@ private:
     bool m_liveMode = true;
     bool m_initialized = false;
     bool m_measurementEnabled = false;
-    PlotMeasurement m_measurement;
-    /// Where the left button went down; a release far from it was a drag, not a click.
-    QPointF m_pressPos;
-    bool m_pressed = false;
     bool m_dirty = false;
 
     QVector<Pending> m_pending;

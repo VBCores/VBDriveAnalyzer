@@ -13,10 +13,12 @@
 #include "ui/config_manager.h"
 #include "ui/language_manager.h"
 #include "ui/live_plot_controller.h"
+#include "ui/metric_names.h"
 #include "ui/preferences_dialog.h"
 #include "ui/register_panel.h"
 #include "ui/restore_label.h"
 #include "ui/result_plot_controller.h"
+#include "ui/results_card_controller.h"
 #include "ui/spinbox_setup.h"
 #include "ui/theme_manager.h"
 #include "ui/translation_controller.h"
@@ -29,20 +31,27 @@
 #include <QDoubleSpinBox>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QHeaderView>
+#include <QInputDialog>
 #include <QLabel>
 #include <QLayout>
 #include <QLineEdit>
+#include <QMenu>
 #include <QMessageBox>
 #include <QRadioButton>
 #include <QScreen>
+#include <QScrollBar>
+#include <QShortcut>
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QStandardItemModel>
 #include <QStatusBar>
 #include <QStyle>
 #include <QTimer>
+#include <QTreeWidget>
 #include <QtConcurrent/QtConcurrentRun>
 
+#include <algorithm>
 #include <cmath>
 #include <functional>
 
@@ -262,8 +271,10 @@ MainWindow::MainWindow(TranslationController *translation, QWidget *parent)
     setupLiveTestUi();
     setupTrajRespUi();
     setupSaveUi();
+    setupRecentResultsUi();
 
     loadSettings();
+    rescanRecentTests();
 
     updateUiState();
     retranslateDynamicTexts();
@@ -284,8 +295,8 @@ void MainWindow::setupNavigationUi()
     connect(ui->NewTestComboBox, &QComboBox::currentIndexChanged, this,
             &MainWindow::onNewTestSelected);
 
-    // Both close buttons lead back to the start page, which is the neutral state.
-    connect(ui->closePage2PushButton, &QPushButton::clicked, this, &MainWindow::showStartPage);
+    // Both close buttons lead back to the start page, which is the neutral state; the
+    // results card's is wired with the card.
     connect(ui->closeComparePushButton, &QPushButton::clicked, this, &MainWindow::showStartPage);
 
     ui->NewTestComboBox->setCurrentIndex(kNewTestPlaceholder);
@@ -475,23 +486,11 @@ void MainWindow::setupLiveTestUi()
 
 void MainWindow::setupSaveUi()
 {
-    const QVector<QPair<QPushButton *, ResultPlotController *>> savers = {
-        {ui->SaveAsPushButton, m_resultsPlot},
-        {ui->CompareSaveAsPushButton, m_comparePlot},
-    };
-    for (const auto &[button, plot] : savers) {
-        connect(button, &QPushButton::clicked, this, [this, plot] {
-            SaveFileDialog dialog(this);
-            dialog.setDefaults(m_config.ui, m_config.ui.theme);
-            dialog.setSuggestedName(QStringLiteral("plot"));
-            if (dialog.exec() != QDialog::Accepted)
-                return;
-            // Writing the file needs the loaded test behind the plot, which arrives
-            // with the results card.
-            Q_UNUSED(plot)
-            showStatusMessage(tr("Saving plots is not available yet."));
-        });
-    }
+    connect(ui->SaveAsPushButton, &QPushButton::clicked, this, &MainWindow::onResultsSaveClicked);
+    // Compare mode arrives in the next stage, and with it the test behind its plot.
+    connect(ui->CompareSaveAsPushButton, &QPushButton::clicked, this, [this] {
+        showStatusMessage(tr("Saving plots is not available yet."));
+    });
 
     connect(ui->SavePltBtn, &QPushButton::clicked, this, [this] {
         SaveFileDialog dialog(this);
@@ -504,6 +503,8 @@ void MainWindow::setupSaveUi()
             showStatusMessage(tr("No file was selected."));
             return;
         }
+        if (!confirmOverwrite({options.path}))
+            return;
         QString error;
         bool ok = false;
         switch (options.format) {
@@ -598,6 +599,8 @@ void MainWindow::applyUiSettings()
         plot->applySettings(m_config.ui);
         plot->applyTheme(m_config.ui.theme);
     }
+    m_resultsCard->setAngleUnit(unit);
+    m_resultsCard->setDecimals(m_config.ui.result_decimals);
 
     const QColor restoreNormal = ThemeManager::restoreIconColor(m_config.ui.theme);
     const QColor restoreHover = ThemeManager::restoreIconHoverColor(m_config.ui.theme);
@@ -674,6 +677,8 @@ void MainWindow::retranslateDynamicTexts()
     }
     for (ResultPlotController *plot : {m_resultsPlot, m_comparePlot})
         plot->retranslate();
+    // retranslateUi() has put the designer's sample texts back on page2_results.
+    m_resultsCard->retranslate();
 
     // The signal combos are filled from code, so QEvent::LanguageChange does not
     // reach their entries. Rewriting the text keeps the selection and the item data.
@@ -732,6 +737,11 @@ void MainWindow::showPage(QWidget *page)
         m_liveSession->stop();
     }
     ui->MainStackedWidget->setCurrentWidget(page);
+    // The card is put away with its page; the list no longer points at it.
+    if (previous == ui->page2_results && page != previous && m_resultsCard) {
+        m_resultsCard->close();
+        ui->TestListTreeWidget->clearSelection();
+    }
     // The registers are read on opening, unless edits that were not written yet are
     // waiting there: coming back to the panel must not throw them away.
     if (page == ui->page9_newLiveTest && previous != page && m_registerPanel
@@ -1328,23 +1338,9 @@ void MainWindow::onWriteBatchFinished(quint8 nodeId, int batchId, bool ok, const
 void MainWindow::onMeasurementChanged(const PlotMeasurement &measurement)
 {
     m_measurement = measurement;
-    const auto number = [](double value) { return QString::number(value, 'f', 3); };
-    const QString seconds = QStringLiteral(" s");
-
-    if (measurement.points >= 1) {
-        ui->PlotXPosLabel->setText(number(measurement.x1) + seconds);
-        ui->PlotYPosLabel->setText(number(measurement.y1));
-    } else {
-        ui->PlotXPosLabel->setText(kNoValue);
-        ui->PlotYPosLabel->setText(kNoValue);
-    }
-    if (measurement.points >= 2) {
-        ui->PlotDistLabel->setText(number(measurement.x2 - measurement.x1) + seconds);
-        ui->PlotDistLabel_2->setText(number(measurement.y2 - measurement.y1));
-    } else {
-        ui->PlotDistLabel->setText(kNoValue);
-        ui->PlotDistLabel_2->setText(kNoValue);
-    }
+    PlotMeasurementTool::showInLabels(measurement, ui->PlotXPosLabel, ui->PlotYPosLabel,
+                                      ui->PlotDistLabel, ui->PlotDistLabel_2,
+                                      QStringLiteral(" s"));
 }
 
 void MainWindow::updateBenchAvailability()
@@ -1546,6 +1542,8 @@ void MainWindow::onTrajRespRunClicked()
     }
 
     const TrajRespSpec spec = collectTrajRespSpec();
+    if (!confirmLongTest(title, spec.duration()))
+        return;
     // The position reference is absolute, as in the prototype: during the first pause
     // the drive pulls the shaft to zero with the gains of the test.
     const bool positionMode =
@@ -1585,6 +1583,35 @@ void MainWindow::onTrajRespRunClicked()
 
     m_trajSession->setSafetyLimits(m_config.safety);
     m_trajSession->start(nodeId, spec, collectTrajRespRegisters());
+}
+
+bool MainWindow::confirmLongTest(const QString &title, double seconds)
+{
+    const int thresholdMinutes = m_config.safety.long_test_warning_minutes;
+    if (!(seconds > thresholdMinutes * 60.0))
+        return true;
+    const qint64 total = static_cast<qint64>(std::ceil(seconds));
+    const qint64 hours = total / 3600;
+    const qint64 minutes = total % 3600 / 60;
+    const qint64 secs = total % 60;
+    const QString duration = hours > 0
+            ? tr("%1 h %2 min").arg(hours).arg(minutes)
+            : minutes > 0 ? tr("%1 min %2 s").arg(minutes).arg(secs)
+                          : tr("%1 s").arg(secs);
+
+    QMessageBox box(this);
+    box.setIcon(QMessageBox::Warning);
+    box.setWindowTitle(title);
+    box.setText(tr("The test is expected to take about %1, longer than the %n minute(s) "
+                   "set in Preferences.",
+                   nullptr, thresholdMinutes)
+                        .arg(duration));
+    box.setInformativeText(tr("Start the test?"));
+    QPushButton *start = box.addButton(tr("Continue"), QMessageBox::AcceptRole);
+    QPushButton *cancel = box.addButton(QMessageBox::Cancel);
+    box.setDefaultButton(cancel);
+    box.exec();
+    return box.clickedButton() == start;
 }
 
 void MainWindow::onTrajRespStateChanged()
@@ -1749,6 +1776,14 @@ void MainWindow::onTrajRespSaved()
     } else {
         setTrajRespStatus(tr("Done: %1").arg(QFileInfo(result.folder).fileName()));
         showStatusMessage(tr("Test saved to %1.").arg(QDir::toNativeSeparators(result.folder)));
+        // The finished test joins the list and its card opens (REQ-TEST-10).
+        QString error;
+        if (const auto entry =
+                    storage::readTestEntry(result.folder, TestType::TrajResp, &error)) {
+            addTestToList(*entry, true);
+        } else {
+            showStatusMessage(error);
+        }
     }
     updateUiState();
 }
@@ -1819,6 +1854,408 @@ bool MainWindow::testActive() const
 {
     return (m_liveSession && m_liveSession->isActive())
             || (m_trajSession && m_trajSession->isActive());
+}
+
+// --- recent results --------------------------------------------------------------------
+
+void MainWindow::setupRecentResultsUi()
+{
+    ResultsCardController::Widgets widgets;
+    widgets.title = ui->ResultsTitleLabel;
+    widgets.model = ui->ResultsModelLabel;
+    widgets.testName = ui->ResultsTestNameLabel;
+    widgets.date = ui->ResultsDateLabel;
+    widgets.time = ui->ResultsTimeLabel;
+    widgets.comment = ui->ResultsCommentLabel;
+    widgets.conditions = ui->ResultsConditionsTableWidget;
+    widgets.numResults = ui->ResultsNumResultsTableWidget;
+    widgets.plotType = ui->ResultsPlotTypeComboBox;
+    widgets.plotData = ui->ResultsPlotDataComboBox;
+    widgets.pointX = ui->PlotXPosLabel_2;
+    widgets.pointY = ui->PlotYPosLabel_2;
+    widgets.distanceX = ui->PlotDistLabel_3;
+    widgets.distanceY = ui->PlotDistLabel_4;
+    m_resultsCard = new ResultsCardController(widgets, m_resultsPlot, this);
+    connect(m_resultsCard, &ResultsCardController::stateChanged, this, &MainWindow::updateUiState);
+    connect(m_resultsCard, &ResultsCardController::warning, this, [this](const QString &text) {
+        // Deferred, so the card is on screen behind the message.
+        QTimer::singleShot(0, this, [this, text] {
+            QMessageBox::warning(this, tr("Test results"), text);
+        });
+    });
+
+    connect(ui->closePage2PushButton, &QPushButton::clicked, this, &MainWindow::showStartPage);
+    connect(ui->RunAgainPushButton, &QPushButton::clicked, this, &MainWindow::onRunAgainClicked);
+
+    // The combo lists the types in TestType order; only Trajectory Response has
+    // results to show so far.
+    ui->CTestTypeComboBox->setCurrentIndex(static_cast<int>(TestType::TrajResp));
+    connect(ui->CTestTypeComboBox, &QComboBox::currentIndexChanged, this,
+            [this] { populateTestList(); });
+
+    QTreeWidget *tree = ui->TestListTreeWidget;
+    tree->setRootIsDecorated(false);
+    tree->setUniformRowHeights(true);
+    tree->setSelectionMode(QAbstractItemView::SingleSelection);
+    tree->setContextMenuPolicy(Qt::CustomContextMenu);
+    tree->header()->setStretchLastSection(false);
+    tree->header()->setSectionResizeMode(0, QHeaderView::Stretch);
+    tree->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    tree->header()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
+    connect(tree, &QTreeWidget::itemClicked, this, &MainWindow::onTestItemActivated);
+    connect(tree, &QTreeWidget::itemActivated, this, &MainWindow::onTestItemActivated);
+    connect(tree, &QTreeWidget::customContextMenuRequested, this,
+            &MainWindow::onTestListContextMenu);
+    auto *deleteShortcut = new QShortcut(QKeySequence::Delete, tree, nullptr, nullptr,
+                                         Qt::WidgetShortcut);
+    connect(deleteShortcut, &QShortcut::activated, this,
+            [this] { deleteStoredTest(ui->TestListTreeWidget->currentItem()); });
+
+    m_scanWatcher = new QFutureWatcher<QVector<storage::TestEntry>>(this);
+    connect(m_scanWatcher, &QFutureWatcher<QVector<storage::TestEntry>>::finished, this,
+            &MainWindow::onRecentTestsScanned);
+}
+
+void MainWindow::rescanRecentTests()
+{
+    m_recentTestsRoot = ConfigManager::resolveRecentTestsPath(m_config.storage);
+    m_tests.clear();
+    populateTestList();
+    const QString root = m_recentTestsRoot;
+    // Hundreds of folders on a slow disk must not hold the window up (REQ-FS-19).
+    m_scanWatcher->setFuture(QtConcurrent::run([root] { return storage::scanRecentTests(root); }));
+}
+
+void MainWindow::onRecentTestsScanned()
+{
+    QVector<storage::TestEntry> found = m_scanWatcher->result();
+    // A test saved while the scan ran may have been missed by it.
+    for (const storage::TestEntry &entry : std::as_const(m_tests)) {
+        const bool listed = std::any_of(found.cbegin(), found.cend(),
+                                        [&entry](const storage::TestEntry &other) {
+                                            return other.folder == entry.folder;
+                                        });
+        if (!listed)
+            found.push_back(entry);
+    }
+    m_tests = std::move(found);
+    populateTestList(m_resultsCard->hasTest() ? m_resultsCard->entry().folder : QString());
+}
+
+void MainWindow::populateTestList(const QString &selectFolder)
+{
+    const auto type = static_cast<TestType>(ui->CTestTypeComboBox->currentIndex());
+    QVector<const storage::TestEntry *> shown;
+    for (const storage::TestEntry &entry : std::as_const(m_tests)) {
+        if (entry.type == type)
+            shown.push_back(&entry);
+    }
+    // Newest first (REQ-UI-RECENT-02).
+    std::stable_sort(shown.begin(), shown.end(),
+                     [](const storage::TestEntry *a, const storage::TestEntry *b) {
+                         return a->started > b->started;
+                     });
+
+    QTreeWidget *tree = ui->TestListTreeWidget;
+    const QSignalBlocker blocker(tree);
+    tree->clear();
+    QTreeWidgetItem *selected = nullptr;
+    for (const storage::TestEntry *entry : std::as_const(shown)) {
+        auto *item = new QTreeWidgetItem(tree, {entry->testName, entry->date, entry->time});
+        item->setData(0, Qt::UserRole, entry->folder);
+        item->setToolTip(0, QDir::toNativeSeparators(entry->folder));
+        if (entry->folder == selectFolder)
+            selected = item;
+    }
+    if (selected)
+        tree->setCurrentItem(selected);
+
+    // Room for the date, the time and a readable name: the sidebar is narrow, and a
+    // name squeezed down to "m..." tells the tests apart no better than nothing.
+    const QFontMetrics metrics(tree->font());
+    const int padding = 2 * metrics.averageCharWidth();
+    const int date = qMax(metrics.horizontalAdvance(QStringLiteral("0000-00-00")),
+                          metrics.horizontalAdvance(tree->headerItem()->text(1)));
+    const int time = qMax(metrics.horizontalAdvance(QStringLiteral("00:00:00")),
+                          metrics.horizontalAdvance(tree->headerItem()->text(2)));
+    const int name = metrics.averageCharWidth() * 12;
+    tree->setMinimumWidth(name + date + time + 3 * padding + 2 * tree->frameWidth()
+                          + tree->verticalScrollBar()->sizeHint().width());
+}
+
+const storage::TestEntry *MainWindow::entryForItem(const QTreeWidgetItem *item) const
+{
+    if (!item)
+        return nullptr;
+    const QString folder = item->data(0, Qt::UserRole).toString();
+    for (const storage::TestEntry &entry : m_tests) {
+        if (entry.folder == folder)
+            return &entry;
+    }
+    return nullptr;
+}
+
+void MainWindow::onTestItemActivated(QTreeWidgetItem *item)
+{
+    if (const storage::TestEntry *entry = entryForItem(item))
+        openResultsCard(*entry);
+}
+
+void MainWindow::openResultsCard(const storage::TestEntry &entry)
+{
+    // The list is locked during a test; this also covers a card opened from code.
+    if (testActive())
+        return;
+    // Opening a card leaves any test page, so the selector goes back to its
+    // placeholder, as for every other exit from a mode.
+    {
+        const QSignalBlocker blocker(ui->NewTestComboBox);
+        ui->NewTestComboBox->setCurrentIndex(kNewTestPlaceholder);
+    }
+    showPage(ui->page2_results);
+    m_resultsCard->open(entry);
+    populateTestList(entry.folder);
+    updateUiState();
+}
+
+void MainWindow::addTestToList(const storage::TestEntry &entry, bool open)
+{
+    m_tests.erase(std::remove_if(m_tests.begin(), m_tests.end(),
+                                 [&entry](const storage::TestEntry &other) {
+                                     return other.folder == entry.folder;
+                                 }),
+                  m_tests.end());
+    m_tests.push_back(entry);
+    {
+        const QSignalBlocker blocker(ui->CTestTypeComboBox);
+        ui->CTestTypeComboBox->setCurrentIndex(static_cast<int>(entry.type));
+    }
+    populateTestList(entry.folder);
+    if (open)
+        openResultsCard(entry);
+}
+
+void MainWindow::onTestListContextMenu(const QPoint &pos)
+{
+    QTreeWidgetItem *item = ui->TestListTreeWidget->itemAt(pos);
+    if (!item || !entryForItem(item))
+        return;
+    ui->TestListTreeWidget->setCurrentItem(item);
+
+    QMenu menu(this);
+    QAction *rename = menu.addAction(tr("Rename"));
+    QAction *remove = menu.addAction(tr("Delete"));
+    remove->setShortcut(QKeySequence::Delete);
+    QAction *chosen = menu.exec(ui->TestListTreeWidget->viewport()->mapToGlobal(pos));
+    if (chosen == rename)
+        renameStoredTest(item);
+    else if (chosen == remove)
+        deleteStoredTest(item);
+}
+
+void MainWindow::renameStoredTest(QTreeWidgetItem *item)
+{
+    const storage::TestEntry *found = entryForItem(item);
+    if (!found || testActive())
+        return;
+    const storage::TestEntry entry = *found;
+
+    QInputDialog dialog(this);
+    dialog.setWindowTitle(tr("Rename test"));
+    dialog.setLabelText(tr("New name:"));
+    dialog.setInputMode(QInputDialog::TextInput);
+    dialog.setTextValue(entry.testName);
+    // The same rule as the name fields of the test pages (REQ-FS-06).
+    if (auto *edit = dialog.findChild<QLineEdit *>()) {
+        edit->setValidator(storage::createTestNameValidator(edit));
+        edit->setMaxLength(storage::kMaxTestNameLength);
+    }
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    const QString name = dialog.textValue().trimmed();
+    if (name.isEmpty() || name == entry.testName)
+        return;
+
+    QString error;
+    const std::optional<storage::TestEntry> renamed = storage::renameTest(entry, name, &error);
+    if (!renamed) {
+        QMessageBox::warning(this, tr("Rename test"), error);
+        return;
+    }
+    for (storage::TestEntry &one : m_tests) {
+        if (one.folder == entry.folder)
+            one = *renamed;
+    }
+    if (m_resultsCard->hasTest() && m_resultsCard->entry().folder == entry.folder)
+        m_resultsCard->updateEntry(*renamed);
+    populateTestList(renamed->folder);
+    showStatusMessage(tr("Renamed to %1.").arg(QFileInfo(renamed->folder).fileName()));
+}
+
+void MainWindow::deleteStoredTest(QTreeWidgetItem *item)
+{
+    const storage::TestEntry *found = entryForItem(item);
+    if (!found || testActive())
+        return;
+    const storage::TestEntry entry = *found;
+
+    if (m_config.storage.confirm_delete) {
+        const auto answer = QMessageBox::question(
+                this, tr("Delete test"),
+                tr("Delete the test \"%1\" (%2 %3) with all its files?\n\nThe folder is "
+                   "deleted for good, not moved to the trash.")
+                        .arg(entry.testName, entry.date, entry.time));
+        if (answer != QMessageBox::Yes)
+            return;
+    }
+
+    QString error;
+    const bool ok = storage::deleteTest(entry, &error);
+    if (m_resultsCard->hasTest() && m_resultsCard->entry().folder == entry.folder)
+        showStartPage();
+    // Whatever could not be removed is no longer a whole test either.
+    m_tests.erase(std::remove_if(m_tests.begin(), m_tests.end(),
+                                 [&entry](const storage::TestEntry &other) {
+                                     return other.folder == entry.folder;
+                                 }),
+                  m_tests.end());
+    populateTestList();
+    if (ok)
+        showStatusMessage(tr("Deleted %1.").arg(QFileInfo(entry.folder).fileName()));
+    else
+        QMessageBox::warning(this, tr("Delete test"), error);
+}
+
+void MainWindow::onRunAgainClicked()
+{
+    if (!m_connected || !m_resultsCard->hasTest() || testActive())
+        return;
+    // Taken before the page changes, which puts the card away.
+    const storage::TestParams params = m_resultsCard->params();
+
+    {
+        const QSignalBlocker blocker(ui->NewTestComboBox);
+        ui->NewTestComboBox->setCurrentIndex(kNewTestTrajResp);
+    }
+    showPage(ui->page8_newTrajResp);
+    // Opening the panel has just asked the drive for k_t and the current-loop gains;
+    // the stored test's values win, so those answers must not land in the fields.
+    m_trajRegistersToRefresh.clear();
+    m_trajRegisterBaseline.clear();
+
+    const auto number = [&params](const char *key) {
+        return params.conditionNumber(QString::fromLatin1(key));
+    };
+    QStringList adjusted;
+    const auto put = [&adjusted](QDoubleSpinBox *box, std::optional<double> value,
+                                 const char *key) {
+        if (!value || !std::isfinite(*value))
+            return;
+        box->setValue(*value);
+        // The field clamped it: the drive connected now allows less than the original.
+        if (std::abs(box->value() - *value) > 0.5 * std::pow(10.0, -box->decimals()))
+            adjusted << metric_names::displayName(QString::fromLatin1(key));
+    };
+
+    m_updatingWidgets = true;
+    const std::optional<double> refCode = number("ref_value");
+    RefValue ref = RefValue::Position;
+    if (refCode && *refCode >= static_cast<int>(RefValue::Position)
+        && *refCode <= static_cast<int>(RefValue::Torque)) {
+        ref = static_cast<RefValue>(static_cast<int>(*refCode));
+        checkRefValueRadio(ref, ui->TrajRespRefPositionRadioButton,
+                           ui->TrajRespRefPositionVelocityRadioButton,
+                           ui->TrajRespRefVelocityRadioButton, ui->TrajRespRefTorqueRadioButton);
+    }
+    switch (static_cast<TrajForm>(static_cast<int>(number("traj_form").value_or(0)))) {
+    case TrajForm::Square:
+        ui->TrajRespFormSquareRadioButton->setChecked(true);
+        break;
+    case TrajForm::Sine:
+        ui->TrajRespFormSineRadioButton->setChecked(true);
+        break;
+    case TrajForm::Triangle:
+        ui->TrajRespFormTriangleRadioButton->setChecked(true);
+        break;
+    }
+    // Units, ranges and the gains in use follow the Reference Value just set.
+    refreshTrajRespUnits();
+
+    std::optional<double> amplitude = number("amplitude");
+    if (amplitude && ref != RefValue::Torque)
+        amplitude = units::fromRadians(*amplitude, angleUnit());
+    put(ui->TrajRespAmplitudeSpinBox, amplitude, "amplitude");
+    put(ui->TrajRespFreqSpinBox, number("frequency"), "frequency");
+    if (const std::optional<double> periods = number("n_periods")) {
+        ui->TrajRespNPerSpinBox->setValue(static_cast<int>(std::lround(*periods)));
+        if (ui->TrajRespNPerSpinBox->value() != std::lround(*periods))
+            adjusted << metric_names::displayName(QStringLiteral("n_periods"));
+    }
+    if (ui->TrajRespKpSpinBox->isEnabled())
+        put(ui->TrajRespKpSpinBox, number("kp"), "kp");
+    if (ui->TrajRespKdSpinBox->isEnabled())
+        put(ui->TrajRespKdSpinBox, number("kd"), "kd");
+    put(ui->TrajRespKtSpinBox, number("k_t"), "k_t");
+    put(ui->TrajRespIKpSpinBox, number("i_kp"), "i_kp");
+    put(ui->TrajRespIKiSpinBox, number("i_ki"), "i_ki");
+    put(ui->TrajRespIKdSpinBox, number("i_kd"), "i_kd");
+
+    // REQ-UI-RESULTS-13: the name says it is a repeat, the comment is kept.
+    const QString suffix = QStringLiteral("_rerun");
+    const QString name = storage::effectiveTestName(params.testName)
+                                 .left(storage::kMaxTestNameLength - suffix.size())
+            + suffix;
+    ui->TrajRespTestNameLineEdit->setText(name);
+    ui->TrajRespCommentLineEdit->setText(params.comment);
+    m_updatingWidgets = false;
+
+    updateUiState();
+    if (!adjusted.isEmpty()) {
+        QMessageBox::warning(this, tr("Run Again"),
+                             tr("These values of the original test are outside what the "
+                                "fields allow now and were adjusted:\n%1\n\nCheck them "
+                                "before running the test.")
+                                     .arg(adjusted.join(QStringLiteral(", "))));
+    }
+}
+
+bool MainWindow::confirmOverwrite(const QStringList &files)
+{
+    QStringList existing;
+    for (const QString &file : files) {
+        if (QFileInfo::exists(file))
+            existing << QDir::toNativeSeparators(file);
+    }
+    if (existing.isEmpty())
+        return true;
+    const QString text = existing.size() == 1
+            ? tr("%1 already exists. Overwrite it?").arg(existing.first())
+            : tr("These files already exist:\n%1\n\nOverwrite them?")
+                      .arg(existing.join(QLatin1Char('\n')));
+    return QMessageBox::question(this, tr("Save plot"), text) == QMessageBox::Yes;
+}
+
+void MainWindow::onResultsSaveClicked()
+{
+    if (!m_resultsCard->isLoaded())
+        return;
+    SaveFileDialog dialog(this);
+    dialog.setDefaults(m_config.ui, m_config.ui.theme);
+    dialog.setSuggestedName(m_resultsCard->suggestedFileName());
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    const SaveFileDialog::Options options = dialog.options();
+    if (options.path.isEmpty()) {
+        showStatusMessage(tr("No file was selected."));
+        return;
+    }
+    if (!confirmOverwrite(m_resultsCard->plannedFiles(options)))
+        return;
+    QString error;
+    const bool ok = m_resultsCard->save(options, &error);
+    showStatusMessage(ok ? tr("Saved to %1.").arg(QDir::toNativeSeparators(options.path)) : error);
+    if (!ok)
+        QMessageBox::warning(this, tr("Save plot"), error);
 }
 
 // --- plots --------------------------------------------------------------------------------
@@ -1899,6 +2336,12 @@ void MainWindow::applyConfig(const AppConfig &config)
     m_trajSession->setSafetyLimits(m_config.safety);
     applyUiSettings();
     updateHeaderLabels();
+    // Another recent_tests folder is another list; the tests are not moved over.
+    if (ConfigManager::resolveRecentTestsPath(m_config.storage) != m_recentTestsRoot) {
+        if (ui->MainStackedWidget->currentWidget() == ui->page2_results)
+            showStartPage();
+        rescanRecentTests();
+    }
     saveSettings();
 }
 
@@ -2506,7 +2949,7 @@ void MainWindow::updateUiState()
 
     // The other tests arrive in later stages, so they cannot be run yet even with a
     // drive connected. Their conditions are still editable: they are saved between
-    // runs and are worth filling in before the bench is powered up.
+    // runs and are worth filling in before the bench devices are up.
     const bool testsAvailable = false;
     ui->GetKtRunTestPushButton->setEnabled(testsAvailable);
     ui->PerfRunTestPushButton->setEnabled(testsAvailable);
@@ -2537,13 +2980,27 @@ void MainWindow::updateUiState()
                         tr("Connect an actuator to open Live Test."));
     updateBenchAvailability();
 
-    // These act on a stored test, which cannot be loaded until the repository exists.
-    ui->RunAgainPushButton->setEnabled(false);
+    // The results card acts on the stored test it shows. Compare mode arrives in the
+    // next stage.
+    const bool haveCard = m_resultsCard && m_resultsCard->hasTest();
+    // Run Again sets up a new run on the actuator, so it needs the link.
+    ui->RunAgainPushButton->setEnabled(connected && haveCard && !anyTest && !trajSaving);
+    ui->RunAgainPushButton->setToolTip(
+            connected ? QString() : tr("Connect to the actuator to run the test again."));
     ui->ComparePushButton->setEnabled(false);
+    ui->SaveAsPushButton->setEnabled(haveCard && m_resultsCard->isLoaded());
     // Only Get k_t offers this, and only from its own card.
     ui->WriteKtPushButton->setVisible(false);
+    // Only Trajectory Response has a results card so far.
+    for (int i = 0; i < kTestTypeCount; ++i) {
+        setComboItemEnabled(ui->CTestTypeComboBox, i, i == static_cast<int>(TestType::TrajResp),
+                            tr("Viewing results of this test type is not available yet."));
+    }
 
-    ui->NewTestComboBox->setEnabled(!anyTest);
+    // A new test is only started with the link up.
+    ui->NewTestComboBox->setEnabled(connected && !anyTest);
+    ui->NewTestComboBox->setToolTip(
+            connected ? QString() : tr("Connect to the actuator to start a new test."));
     ui->CTestTypeComboBox->setEnabled(!anyTest);
     ui->TestListTreeWidget->setEnabled(!anyTest);
 

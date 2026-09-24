@@ -5,6 +5,7 @@
 #include "control/traj_response.h"
 #include "control/trajectory.h"
 #include "core/register_value.h"
+#include "storage/test_index.h"
 #include "storage/traj_resp_files.h"
 #include "transport/drive_link.h"
 #include "ui/live_plot_controller.h"
@@ -28,6 +29,7 @@ class QComboBox;
 class QDoubleSpinBox;
 class QLabel;
 class QTimer;
+class QTreeWidgetItem;
 QT_END_NAMESPACE
 
 class DriveLink;
@@ -35,6 +37,7 @@ class LiveTestSession;
 class LivePlotController;
 class RegisterPanel;
 class ResultPlotController;
+class ResultsCardController;
 class TranslationController;
 class TrajRespSession;
 struct TrajRespRun;
@@ -65,6 +68,7 @@ private:
     void setupTrajRespUi();
     void setupSaveUi();
     void setupHeaderUi();
+    void setupRecentResultsUi();
 
     // --- settings, theme and language -----------------------------------------
     void loadSettings();
@@ -184,6 +188,9 @@ private:
     TrajRespSpec collectTrajRespSpec() const;
     TrajRespRegisters collectTrajRespRegisters() const;
     void onTrajRespRunClicked();
+    /// Asks before a test expected to run longer than Preferences' long-test threshold;
+    /// true when it may start.
+    bool confirmLongTest(const QString &title, double seconds);
     void onTrajRespStateChanged();
     void onTrajRespProgress(int completedPeriods, int totalPeriods);
     void onTrajRespStartFailed(const QString &reason);
@@ -205,6 +212,27 @@ private:
     void updateTrajRespLiveValues();
     /// Live Test or an automated test holds the drive.
     bool testActive() const;
+
+    // --- recent results -------------------------------------------------------
+    /// Reads the list of stored tests again, in the background (REQ-FS-19).
+    void rescanRecentTests();
+    void onRecentTestsScanned();
+    /// Fills TestListTreeWidget with the tests of the type CTestTypeComboBox shows,
+    /// newest first, and selects `selectFolder` when it is among them.
+    void populateTestList(const QString &selectFolder = QString());
+    const storage::TestEntry *entryForItem(const QTreeWidgetItem *item) const;
+    void onTestItemActivated(QTreeWidgetItem *item);
+    void openResultsCard(const storage::TestEntry &entry);
+    /// A test that has just been saved joins the list without a rescan (REQ-FS-21).
+    void addTestToList(const storage::TestEntry &entry, bool open);
+    void onTestListContextMenu(const QPoint &pos);
+    void renameStoredTest(QTreeWidgetItem *item);
+    void deleteStoredTest(QTreeWidgetItem *item);
+    /// Fills the Trajectory Response panel with the conditions of the open card.
+    void onRunAgainClicked();
+    void onResultsSaveClicked();
+    /// Asks before any of `files` is overwritten; true when saving may go ahead.
+    bool confirmOverwrite(const QStringList &files);
 
     // --- plots ----------------------------------------------------------------
     /// Fills a live-signal combo with the signals a test page can show. The entries
@@ -315,6 +343,13 @@ private:
     LivePlotController *m_liveTestPlot = nullptr;
     ResultPlotController *m_resultsPlot = nullptr;
     ResultPlotController *m_comparePlot = nullptr;
+    ResultsCardController *m_resultsCard = nullptr;
+
+    /// Every stored test found under recent_tests, of every type.
+    QVector<storage::TestEntry> m_tests;
+    /// The recent_tests folder m_tests was read from.
+    QString m_recentTestsRoot;
+    QFutureWatcher<QVector<storage::TestEntry>> *m_scanWatcher = nullptr;
 
     QLabel *m_statusMessageLabel = nullptr;
     QTimer *m_statusMessageTimer = nullptr;

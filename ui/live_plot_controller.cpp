@@ -4,7 +4,6 @@
 #include "third_party/qcustomplot/qcustomplot.h"
 #include "ui/theme_manager.h"
 
-#include <QMouseEvent>
 #include <QSaveFile>
 #include <QTextStream>
 #include <QVBoxLayout>
@@ -14,10 +13,6 @@
 
 namespace {
 constexpr double kYAxisMargin = 1.2;
-/// A press and release further apart than this are a drag (pan or zoom rectangle),
-/// not a measuring click.
-constexpr double kClickSlopPx = 4.0;
-constexpr double kMarkerSize = 9.0;
 /// A telemetry sample delivered this much later than the offset predicts is not late:
 /// its clock has restarted, and the offset is re-estimated.
 constexpr double kTelemetryResyncS = 1.0;
@@ -59,13 +54,10 @@ void LivePlotController::setupPlot(QWidget *hostWidget)
     m_primary->setAdaptiveSampling(true);
     m_secondary = m_plot->addGraph();
     m_secondary->setAdaptiveSampling(true);
-    // The measuring points are markers only: no line joins them.
-    m_markers = m_plot->addGraph();
-    m_markers->setLineStyle(QCPGraph::lsNone);
-    m_markers->removeFromLegend();
-
-    connect(m_plot, &QCustomPlot::mousePress, this, &LivePlotController::onMousePress);
-    connect(m_plot, &QCustomPlot::mouseRelease, this, &LivePlotController::onMouseRelease);
+    m_measure = new PlotMeasurementTool(m_plot, this);
+    connect(m_measure, &PlotMeasurementTool::measurementChanged, this,
+            &LivePlotController::measurementChanged);
+    m_measure->setEnabled(m_measurementEnabled && !m_liveMode);
 
     m_layout->addWidget(m_plot);
 
@@ -127,11 +119,7 @@ void LivePlotController::applyPens(const QString &theme)
     if (signalUsesSetpoint())
         companion.setStyle(Qt::DashLine);
     m_secondary->setPen(companion);
-
-    const QColor marker = ThemeManager::foregroundColor(theme);
-    m_markers->setPen(QPen(marker, 2));
-    m_markers->setScatterStyle(
-            QCPScatterStyle(QCPScatterStyle::ssCircle, marker, Qt::darkGreen, kMarkerSize));
+    m_measure->applyTheme(theme);
 }
 
 void LivePlotController::retranslate()
@@ -312,12 +300,7 @@ void LivePlotController::rescaleValues(double factor)
     }
     const QCPRange range = m_plot->yAxis->range();
     m_plot->yAxis->setRange(range.lower * factor, range.upper * factor);
-    if (m_measurement.points > 0) {
-        m_measurement.y1 *= factor;
-        m_measurement.y2 *= factor;
-        redrawMarkers();
-        emit measurementChanged(m_measurement);
-    }
+    m_measure->scaleY(factor);
     m_plot->replot(QCustomPlot::rpQueuedReplot);
 }
 
@@ -330,91 +313,24 @@ void LivePlotController::setLiveMode(bool enabled)
     m_plot->setInteractions(enabled ? QCP::Interactions(QCP::iSelectPlottables)
                                     : QCP::Interactions(QCP::iRangeDrag | QCP::iRangeZoom));
     m_plot->setSelectionRectMode(enabled ? QCP::srmNone : QCP::srmZoom);
-    if (enabled) {
+    if (enabled)
         m_ticksSinceRescale = m_rescaleIntervalTicks;
-        // Points picked on a frozen picture mean nothing once it scrolls again.
-        clearMeasurement();
-    }
+    // Points picked on a frozen picture mean nothing once it scrolls again, which
+    // disabling the tool takes care of.
+    m_measure->setEnabled(m_measurementEnabled && !enabled);
 }
 
 void LivePlotController::setMeasurementEnabled(bool enabled)
 {
     m_measurementEnabled = enabled;
-    if (!enabled)
-        clearMeasurement();
+    if (m_initialized)
+        m_measure->setEnabled(enabled && !m_liveMode);
 }
 
 void LivePlotController::clearMeasurement()
 {
-    m_pressed = false;
-    if (m_measurement.points == 0)
-        return;
-    m_measurement = PlotMeasurement{};
-    if (m_initialized) {
-        redrawMarkers();
-        m_plot->replot(QCustomPlot::rpQueuedReplot);
-    }
-    emit measurementChanged(m_measurement);
-}
-
-void LivePlotController::redrawMarkers()
-{
-    if (!m_initialized)
-        return;
-    QVector<double> keys;
-    QVector<double> values;
-    if (m_measurement.points >= 1) {
-        keys << m_measurement.x1;
-        values << m_measurement.y1;
-    }
-    if (m_measurement.points >= 2) {
-        keys << m_measurement.x2;
-        values << m_measurement.y2;
-    }
-    // Not sorted: the second point may lie left of the first.
-    m_markers->setData(keys, values, false);
-}
-
-QPointF LivePlotController::pixelToPlot(const QPointF &pixel) const
-{
-    return QPointF(m_plot->xAxis->pixelToCoord(pixel.x()),
-                   m_plot->yAxis->pixelToCoord(pixel.y()));
-}
-
-void LivePlotController::onMousePress(QMouseEvent *event)
-{
-    m_pressed = event->button() == Qt::LeftButton;
-    m_pressPos = event->position();
-}
-
-void LivePlotController::onMouseRelease(QMouseEvent *event)
-{
-    const bool wasPressed = m_pressed;
-    m_pressed = false;
-    if (!wasPressed || event->button() != Qt::LeftButton || !m_measurementEnabled || m_liveMode)
-        return;
-    if (QLineF(m_pressPos, event->position()).length() > kClickSlopPx)
-        return;  // a pan or a zoom rectangle
-    if (!m_plot->axisRect()->rect().contains(event->position().toPoint()))
-        return;
-
-    // The point is taken where the user clicked, not snapped to a trace: it can
-    // mark a level or an instant between the samples as well as a sample itself.
-    const QPointF point = pixelToPlot(event->position());
-    if (m_measurement.points == 1) {
-        m_measurement.x2 = point.x();
-        m_measurement.y2 = point.y();
-        m_measurement.points = 2;
-    } else {
-        // The first click, or the third one, which starts a new pair.
-        m_measurement = PlotMeasurement{};
-        m_measurement.x1 = point.x();
-        m_measurement.y1 = point.y();
-        m_measurement.points = 1;
-    }
-    redrawMarkers();
-    m_plot->replot(QCustomPlot::rpQueuedReplot);
-    emit measurementChanged(m_measurement);
+    if (m_initialized)
+        m_measure->clear();
 }
 
 void LivePlotController::clear()

@@ -28,6 +28,9 @@ struct TrajRespRecord
 
 namespace storage {
 
+/// The recording of a Trajectory Response test inside its folder (REQ-FS-16).
+inline constexpr char kTrajRespTransientFile[] = "transient_response.csv";
+
 /// Creates the test folder under `root` and writes params.yaml and
 /// transient_response.csv into it. The CSV keeps one row in every
 /// 1000 / `logRateHz` of the 1 kHz recording. On failure the folder is removed again

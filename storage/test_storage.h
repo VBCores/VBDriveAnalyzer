@@ -40,6 +40,10 @@ QString effectiveTestName(const QString &typed);
 /// characters. Invalid characters simply cannot be typed.
 QValidator *createTestNameValidator(QObject *parent);
 
+/// The same rule for a name that did not come through a validated field, e.g. from
+/// a rename dialog. An empty name is not valid here.
+bool isValidTestName(const QString &name);
+
 /// Creates recent_tests/<type>/<name>_<yyyy-MM-dd_HHmmss>, adding _2, _3... when that
 /// folder already exists, and returns its path. Empty on failure, with `error` set.
 QString createTestFolder(const QString &root, TestType type, const QString &testName,

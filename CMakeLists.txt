@@ -72,6 +72,12 @@ set(PROJECT_SOURCES
     core/register_value.h
     core/units.h
 
+    storage/csv_reader.cpp
+    storage/csv_reader.h
+    storage/test_index.cpp
+    storage/test_index.h
+    storage/test_params.cpp
+    storage/test_params.h
     storage/test_storage.cpp
     storage/test_storage.h
     storage/traj_resp_files.cpp
@@ -90,8 +96,12 @@ set(PROJECT_SOURCES
     ui/language_manager.h
     ui/live_plot_controller.cpp
     ui/live_plot_controller.h
+    ui/metric_names.cpp
+    ui/metric_names.h
     ui/plot_export.cpp
     ui/plot_export.h
+    ui/plot_measurement.cpp
+    ui/plot_measurement.h
     ui/preferences_dialog.cpp
     ui/preferences_dialog.h
     ui/preferences_dialog.ui
@@ -101,6 +111,8 @@ set(PROJECT_SOURCES
     ui/restore_label.h
     ui/result_plot_controller.cpp
     ui/result_plot_controller.h
+    ui/results_card_controller.cpp
+    ui/results_card_controller.h
     ui/spinbox_setup.cpp
     ui/spinbox_setup.h
     ui/theme_manager.cpp

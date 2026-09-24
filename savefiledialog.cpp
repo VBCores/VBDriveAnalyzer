@@ -150,9 +150,12 @@ void SaveFileDialog::browse()
             ? QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation))
                       .filePath(m_suggestedName + QLatin1Char('.') + extension)
             : current;
+    // Overwriting is confirmed once, by the caller, whether the path was browsed for
+    // or typed.
     const QString path = QFileDialog::getSaveFileName(
             this, tr("Save Plot"), start,
-            tr("%1 files (*.%2)").arg(extension.toUpper(), extension));
+            tr("%1 files (*.%2)").arg(extension.toUpper(), extension), nullptr,
+            QFileDialog::DontConfirmOverwrite);
     if (!path.isEmpty())
         ui->addressLineEdit->setText(path);
 }

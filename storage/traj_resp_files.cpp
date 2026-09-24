@@ -183,7 +183,7 @@ QString saveTrajResp(const QString &root, const TrajRespRecord &record,
         return QString();
     const QDir dir(folder);
     if (!writeParams(dir.filePath(QStringLiteral("params.yaml")), record, error)
-        || !writeTransient(dir.filePath(QStringLiteral("transient_response.csv")), samples,
+        || !writeTransient(dir.filePath(QString::fromLatin1(kTrajRespTransientFile)), samples,
                            logRateHz, error)) {
         // A folder without both files would show up as a broken test later.
         QDir(folder).removeRecursively();

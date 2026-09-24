@@ -14,6 +14,12 @@ namespace {
 /// Buffered output is handed to the file in chunks of about this size.
 constexpr int kFlushBytes = 1 << 20;
 
+QRegularExpression testNamePattern()
+{
+    return QRegularExpression(QStringLiteral("^(?!\\.)[^/\\\\:*?\"<>|\\x00-\\x1F\\x7F]{0,%1}$")
+                                      .arg(kMaxTestNameLength));
+}
+
 QString folderError(const QString &path)
 {
     return QCoreApplication::translate("storage", "Could not create the folder %1.").arg(path);
@@ -55,10 +61,12 @@ QString effectiveTestName(const QString &typed)
 
 QValidator *createTestNameValidator(QObject *parent)
 {
-    const QRegularExpression pattern(
-            QStringLiteral("^(?!\\.)[^/\\\\:*?\"<>|\\x00-\\x1F\\x7F]{0,%1}$")
-                    .arg(kMaxTestNameLength));
-    return new QRegularExpressionValidator(pattern, parent);
+    return new QRegularExpressionValidator(testNamePattern(), parent);
+}
+
+bool isValidTestName(const QString &name)
+{
+    return !name.trimmed().isEmpty() && testNamePattern().match(name).hasMatch();
 }
 
 QString createTestFolder(const QString &root, TestType type, const QString &testName,

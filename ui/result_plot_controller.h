@@ -2,17 +2,21 @@
 #define VBDA_UI_RESULT_PLOT_CONTROLLER_H
 
 #include "app_types.h"
+#include "ui/plot_export.h"
+#include "ui/plot_measurement.h"
 
 #include <QObject>
 #include <QString>
 #include <QVector>
 
 QT_BEGIN_NAMESPACE
+class QMouseEvent;
 class QVBoxLayout;
 class QWidget;
 QT_END_NAMESPACE
 
 class QCPGraph;
+class QCPItemText;
 class QCustomPlot;
 
 /// The chart on the results card and in compare mode.
@@ -20,20 +24,31 @@ class QCustomPlot;
 /// Unlike LivePlotController this draws finished data: a test is read from disk and
 /// handed over as complete series, so there is no clock, no buffer and no draw timer.
 /// Compare mode is the same plot with series from two tests, told apart by `dataset`.
+///
+/// The picture never moves, so it behaves like the Live Test plot on pause all the
+/// time: the wheel zooms, a rectangle drawn with the left button zooms into it, a
+/// click picks a point to measure, and a double click brings the whole data back.
 class ResultPlotController : public QObject
 {
     Q_OBJECT
 
 public:
+    enum class Role {
+        Measured,  ///< solid
+        Reference, ///< dashed, in the set-point colour
+        Auxiliary, ///< a further measurement of the same quantity, e.g. the DYN-200
+    };
+
     /// One curve. Keys are whatever the plot type is indexed by: seconds for a
     /// transient, hertz for a Bode plot, amperes for a k_t sweep.
     struct Series
     {
         QString name;
+        /// Column name in a CSV export; data, not interface text, so never translated.
+        QString csvColumn;
         QVector<double> keys;
         QVector<double> values;
-        /// Reference trajectories are drawn dashed against the solid measured one.
-        bool reference = false;
+        Role role = Role::Measured;
         /// 0 for the test being viewed, 1 for the one it is compared against.
         int dataset = 0;
     };
@@ -50,21 +65,41 @@ public:
     void retranslate();
 
     /// Axis labels belong to the plot type, so the caller supplies them already
-    /// translated and repeats the call from its own retranslate step.
-    void setAxisLabels(const QString &xLabel, const QString &yLabel);
+    /// translated and repeats the call from its own retranslate step. `keyColumn`
+    /// names the shared key column of a CSV export.
+    void setAxisLabels(const QString &xLabel, const QString &yLabel,
+                       const QString &keyColumn = QStringLiteral("key"));
 
     void setSeries(const QVector<Series> &series);
     void clear();
+    /// A line of text over the middle of the plot, e.g. while the data are loading;
+    /// empty hides it.
+    void setMessage(const QString &text);
+    /// Fits the axes to the data again after zooming.
+    void resetView();
 
-    bool savePng(const QString &filePath, QString *error);
+    const PlotMeasurement &measurement() const;
+    void clearMeasurement();
+
+    bool saveImage(const QString &filePath, plot_export::ImageFormat format,
+                   const QString &exportTheme, int dpi, QString *error);
+    /// The curves on the plot, whole. Curves sampled together share one key column.
     bool saveCsv(const QString &filePath, QString *error);
 
+signals:
+    void measurementChanged(const PlotMeasurement &measurement);
+
+private slots:
+    void onMouseDoubleClick(QMouseEvent *event);
+
 private:
-    void applyPens();
+    void applyPens(const QString &theme);
     void rescaleAxes();
 
     QCustomPlot *m_plot = nullptr;
     QVBoxLayout *m_layout = nullptr;
+    QCPItemText *m_message = nullptr;
+    PlotMeasurementTool *m_measure = nullptr;
     QVector<QCPGraph *> m_graphs;
     QVector<Series> m_series;
 
@@ -72,6 +107,7 @@ private:
     QString m_theme = QStringLiteral("dark");
     QString m_xLabel;
     QString m_yLabel;
+    QString m_keyColumn = QStringLiteral("key");
     bool m_initialized = false;
 };
 
