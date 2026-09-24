@@ -15,6 +15,9 @@
   </property>
   <widget class="QWidget" name="centralwidget">
    <layout class="QVBoxLayout" name="MainLayout">
+    <property name="topMargin">
+     <number>9</number>
+    </property>
     <item>
      <widget class="QGroupBox" name="HeaderGroupBox">
       <property name="title">
@@ -332,7 +335,7 @@
       <item>
        <widget class="QStackedWidget" name="MainStackedWidget">
         <property name="currentIndex">
-         <number>0</number>
+         <number>2</number>
         </property>
         <widget class="QWidget" name="page2_results">
          <layout class="QVBoxLayout" name="ResultsPageLayout">
@@ -587,8 +590,7 @@
                   </widget>
                  </item>
                  <item>
-                  <widget class="QComboBox" name="ResultsPlotTypeComboBox">
-                  </widget>
+                  <widget class="QComboBox" name="ResultsPlotTypeComboBox"/>
                  </item>
                  <item>
                   <spacer name="ResultsPlotControlsSpacer1">
@@ -611,8 +613,7 @@
                   </widget>
                  </item>
                  <item>
-                  <widget class="QComboBox" name="ResultsPlotDataComboBox">
-                  </widget>
+                  <widget class="QComboBox" name="ResultsPlotDataComboBox"/>
                  </item>
                  <item>
                   <spacer name="ResultsPlotControlsSpacer2">
@@ -836,6 +837,12 @@
                </item>
                <item>
                 <widget class="QPushButton" name="closeComparePushButton">
+                 <property name="sizePolicy">
+                  <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                   <horstretch>0</horstretch>
+                   <verstretch>0</verstretch>
+                  </sizepolicy>
+                 </property>
                  <property name="text">
                   <string>x</string>
                  </property>
@@ -1198,28 +1205,7 @@
                   </layout>
                  </item>
                  <item>
-                  <widget class="QTableWidget" name="ConditionsTableWidget">
-                   <column>
-                    <property name="text">
-                     <string>Metric</string>
-                    </property>
-                   </column>
-                   <column>
-                    <property name="text">
-                     <string>Test 1</string>
-                    </property>
-                   </column>
-                   <column>
-                    <property name="text">
-                     <string>Test 2</string>
-                    </property>
-                   </column>
-                   <column>
-                    <property name="text">
-                     <string>Difference</string>
-                    </property>
-                   </column>
-                  </widget>
+                  <widget class="QTableWidget" name="ConditionsTableWidget"/>
                  </item>
                 </layout>
                </item>
@@ -1250,28 +1236,7 @@
                   </layout>
                  </item>
                  <item>
-                  <widget class="QTableWidget" name="NumResultsTableWidget">
-                   <column>
-                    <property name="text">
-                     <string>Metric</string>
-                    </property>
-                   </column>
-                   <column>
-                    <property name="text">
-                     <string>Test 1</string>
-                    </property>
-                   </column>
-                   <column>
-                    <property name="text">
-                     <string>Test 2</string>
-                    </property>
-                   </column>
-                   <column>
-                    <property name="text">
-                     <string>Difference</string>
-                    </property>
-                   </column>
-                  </widget>
+                  <widget class="QTableWidget" name="NumResultsTableWidget"/>
                  </item>
                 </layout>
                </item>
@@ -1303,36 +1268,6 @@
                    <verstretch>0</verstretch>
                   </sizepolicy>
                  </property>
-                 <item>
-                  <property name="text">
-                   <string>Bode</string>
-                  </property>
-                 </item>
-                 <item>
-                  <property name="text">
-                   <string>Sine 1 Hz</string>
-                  </property>
-                 </item>
-                 <item>
-                  <property name="text">
-                   <string>Sine 3 Hz</string>
-                  </property>
-                 </item>
-                 <item>
-                  <property name="text">
-                   <string>Sine 5 Hz</string>
-                  </property>
-                 </item>
-                 <item>
-                  <property name="text">
-                   <string>Sine 7 Hz</string>
-                  </property>
-                 </item>
-                 <item>
-                  <property name="text">
-                   <string>Sine 9 Hz</string>
-                  </property>
-                 </item>
                 </widget>
                </item>
                <item>
@@ -1369,31 +1304,6 @@
                    <verstretch>0</verstretch>
                   </sizepolicy>
                  </property>
-                 <item>
-                  <property name="text">
-                   <string>Position</string>
-                  </property>
-                 </item>
-                 <item>
-                  <property name="text">
-                   <string>Velocity</string>
-                  </property>
-                 </item>
-                 <item>
-                  <property name="text">
-                   <string>Torque</string>
-                  </property>
-                 </item>
-                 <item>
-                  <property name="text">
-                   <string>Temperature</string>
-                  </property>
-                 </item>
-                 <item>
-                  <property name="text">
-                   <string>Bus Voltage</string>
-                  </property>
-                 </item>
                 </widget>
                </item>
                <item>
@@ -1430,13 +1340,6 @@
              </item>
              <item>
               <layout class="QHBoxLayout" name="horizontalLayout_8">
-               <item>
-                <widget class="QPushButton" name="SavePltBtn_2">
-                 <property name="text">
-                  <string>Save Plot</string>
-                 </property>
-                </widget>
-               </item>
                <item>
                 <spacer name="horizontalSpacer_13">
                  <property name="orientation">
@@ -1604,7 +1507,7 @@
                       <string> Hz</string>
                      </property>
                      <property name="decimals">
-                      <number>2</number>
+                      <number>1</number>
                      </property>
                      <property name="minimum">
                       <double>0.100000000000000</double>
@@ -1623,7 +1526,7 @@
                       <string> Hz</string>
                      </property>
                      <property name="decimals">
-                      <number>2</number>
+                      <number>1</number>
                      </property>
                      <property name="minimum">
                       <double>0.100000000000000</double>
@@ -1725,7 +1628,7 @@
                       <string> Hz</string>
                      </property>
                      <property name="decimals">
-                      <number>2</number>
+                      <number>1</number>
                      </property>
                      <property name="minimum">
                       <double>0.100000000000000</double>
@@ -1741,7 +1644,7 @@
                    <item row="7" column="1">
                     <widget class="QDoubleSpinBox" name="FreqRespKpSpinBox">
                      <property name="decimals">
-                      <number>2</number>
+                      <number>1</number>
                      </property>
                      <property name="minimum">
                       <double>0.000000000000000</double>
@@ -1760,10 +1663,10 @@
                       <string> rad</string>
                      </property>
                      <property name="decimals">
-                      <number>3</number>
+                      <number>2</number>
                      </property>
                      <property name="minimum">
-                      <double>0.001000000000000</double>
+                      <double>0.000000000000000</double>
                      </property>
                      <property name="maximum">
                       <double>30.000000000000000</double>
@@ -1783,7 +1686,7 @@
                    <item row="8" column="1">
                     <widget class="QDoubleSpinBox" name="FreqRespKdSpinBox">
                      <property name="decimals">
-                      <number>3</number>
+                      <number>2</number>
                      </property>
                      <property name="minimum">
                       <double>0.000000000000000</double>

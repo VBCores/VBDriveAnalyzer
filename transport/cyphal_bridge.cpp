@@ -128,6 +128,8 @@ bool CyphalBridge::open(const QString &interfaceName, quint8 localNodeId, QStrin
         QMutexLocker locker(&m_telemetryMutex);
         m_telemetry.clear();
         m_latest.clear();
+        m_recordingNode = -1;
+        m_recording = TelemetryBatch();
     }
 
     // The error handler is called from deep inside the CAN loop. The upstream
@@ -198,6 +200,8 @@ void CyphalBridge::subscribeAll()
             batch.remove(0, batch.size() - kMaxBufferedSamples + 1);
         batch.push_back(sample);
         m_latest.insert(nodeId, sample);
+        if (nodeId == m_recordingNode)
+            m_recording.push_back(sample);
     });
 
     m_interface->subscribe(kRegisterAccessPort, CanardTransferKindResponse,
@@ -260,6 +264,24 @@ bool CyphalBridge::latestTelemetry(quint8 nodeId, TelemetrySample *sample) const
     if (sample)
         *sample = *it;
     return true;
+}
+
+void CyphalBridge::startRecording(quint8 nodeId, int reserve)
+{
+    TelemetryBatch recording;
+    recording.reserve(qMax(0, reserve));
+    QMutexLocker locker(&m_telemetryMutex);
+    m_recording.swap(recording);
+    m_recordingNode = nodeId;
+}
+
+TelemetryBatch CyphalBridge::takeRecording()
+{
+    TelemetryBatch recording;
+    QMutexLocker locker(&m_telemetryMutex);
+    m_recordingNode = -1;
+    recording.swap(m_recording);
+    return recording;
 }
 
 void CyphalBridge::publishHeartbeat()

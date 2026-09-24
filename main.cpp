@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 
 #include "app_types.h"
+#include "control/freq_response.h"
 #include "control/trajectory.h"
 #include "core/register_value.h"
 #include "transport/drive_link.h"
@@ -31,6 +32,7 @@ int main(int argc, char *argv[])
     qRegisterMetaType<DriveProbe>("DriveProbe");
     qRegisterMetaType<TrajectoryOutput>("TrajectoryOutput");
     qRegisterMetaType<TrajectoryBatch>("TrajectoryBatch");
+    qRegisterMetaType<FreqRespPoint>("FreqRespPoint");
 
     // The language is applied before MainWindow is built so that setupUi() already
     // produces translated strings.

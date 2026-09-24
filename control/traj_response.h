@@ -2,13 +2,11 @@
 #define CONTROL_TRAJ_RESPONSE_H
 
 #include "app_types.h"
+#include "control/test_recording.h"
 #include "control/trajectory.h"
 
 #include <QMetaType>
 #include <QtGlobal>
-
-#include <limits>
-#include <vector>
 
 /// What one Trajectory Response run drives, in drive-native units: the amplitude is
 /// in rad, rad/s or as MIT.torq takes it, depending on `ref`.
@@ -43,34 +41,13 @@ struct TrajRespRegisters
     double iKd = 0.0;
 };
 
-/// One row of the 1 kHz recording: the command sent in that cycle and the latest
-/// drive state and status seen by it. Quantities not known yet are NaN.
-struct TrajRespSample
-{
-    static constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
-
-    double t = 0.0; ///< seconds since the start of the recording
-    double positionRef = 0.0;
-    double velocityRef = 0.0;
-    double torqueRef = 0.0;
-    double position = kNaN;
-    double velocity = kNaN;
-    double torque = kNaN;
-    double torqueDyno = kNaN;  ///< DYN-200; the testbench board arrives in stage 10
-    double temperature = kNaN; ///< temp_stator, degrees Celsius, held between polls
-    double busVoltage = kNaN;  ///< held between polls
-};
-
-using TrajRespSamples = std::vector<TrajRespSample>;
+/// The 1 kHz recording of a run; the row layout is shared with the other tests.
+using TrajRespSample = TestSample;
+using TrajRespSamples = TestSamples;
 
 namespace traj_response {
 
-/// Reference value and its time derivative at `t` seconds into the recording.
-struct Reference
-{
-    double value = 0.0;
-    double derivative = 0.0;
-};
+using test_recording::Reference;
 
 /// The reference of REQ-TR-04: zero during both pauses, the selected waveform in
 /// between. Unlike the prototype, the triangle's derivative is taken as zero at the
@@ -85,6 +62,9 @@ TrajectoryOutput command(const TrajRespSpec &spec, const Reference &reference);
 
 /// Whole periods of the signal completed at `t`, from 0 to nPeriods.
 int completedPeriods(const TrajRespSpec &spec, double t);
+
+using test_recording::fillState;
+using test_recording::kNoStateTime;
 
 } // namespace traj_response
 

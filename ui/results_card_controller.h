@@ -3,11 +3,9 @@
 
 #include "app_types.h"
 #include "savefiledialog.h"
-#include "storage/csv_reader.h"
 #include "storage/test_index.h"
 #include "storage/test_params.h"
 
-#include <QFutureWatcher>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -19,6 +17,7 @@ class QTableWidget;
 QT_END_NAMESPACE
 
 class ResultPlotController;
+class TransientLoader;
 
 /// The results card, page2_results: the header, the two tables and the plot of one
 /// stored test (REQ-UI-RESULTS-01...10).
@@ -60,7 +59,7 @@ public:
 
     bool hasTest() const { return m_hasTest; }
     /// The recording has been read and is on the plot.
-    bool isLoaded() const { return m_loaded; }
+    bool isLoaded() const;
     const storage::TestEntry &entry() const { return m_entry; }
     const storage::TestParams &params() const { return m_params; }
 
@@ -81,44 +80,25 @@ signals:
     void stateChanged();
 
 private:
-    struct LoadResult
-    {
-        int generation = 0;
-        storage::CsvTable table;
-        QString error;
-        bool ok = false;
-    };
-
     void onLoaded();
     void showHeader();
     void fillTables();
     void fillTable(QTableWidget *table, const QVector<storage::ParamValue> &values,
                    const QStringList &skip);
-    QString formatValue(const storage::ParamValue &value) const;
-    QString formatNumber(double value) const;
-    RefValue refValue() const;
     void fillCombos();
     PlotSignal selectedSignal() const;
-    QString signalName(PlotSignal signal) const;
     /// The plot as the card's state has it: loading, an error or the selected quantity.
     void refreshPlot();
     /// Puts `signal` of the recording on the plot, or says why there is nothing.
     void showSignal(PlotSignal signal);
-    /// Folder for All Plots: the path given, or the folder of a file path.
-    QString allPlotsFolder(const QString &path) const;
 
     Widgets m_ui;
     ResultPlotController *m_plot = nullptr;
-    QFutureWatcher<LoadResult> *m_watcher = nullptr;
+    TransientLoader *m_loader = nullptr;
 
     storage::TestEntry m_entry;
     storage::TestParams m_params;
-    storage::CsvTable m_table;
     bool m_hasTest = false;
-    bool m_loaded = false;
-    QString m_loadError;
-    /// Tells the current load apart from one that was overtaken by another click.
-    int m_generation = 0;
 
     AngleUnit m_angleUnit = AngleUnit::Radians;
     int m_decimals = 3;

@@ -95,6 +95,10 @@ public:
     /// The newest telemetry sample of `nodeId`, readable from any thread while the
     /// link is open. False when the drive has not sent any yet.
     bool latestTelemetry(quint8 nodeId, TelemetrySample *sample) const;
+    /// Every State sample of `nodeId` from now until takeTelemetryRecording(), for a
+    /// test that must not miss any. One recording at a time; callable from any thread.
+    void startTelemetryRecording(quint8 nodeId, int reserve);
+    TelemetryBatch takeTelemetryRecording();
 
 signals:
     /// End of the discovery window. `drives` is sorted by node id and may be empty;

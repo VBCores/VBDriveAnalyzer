@@ -2,9 +2,13 @@
 #define MAINWINDOW_H
 
 #include "app_types.h"
+#include "analysis/freq_resp_analysis.h"
+#include "control/freq_response.h"
 #include "control/traj_response.h"
+#include "savefiledialog.h"
 #include "control/trajectory.h"
 #include "core/register_value.h"
+#include "storage/freq_resp_files.h"
 #include "storage/test_index.h"
 #include "storage/traj_resp_files.h"
 #include "transport/drive_link.h"
@@ -20,6 +24,9 @@
 #include <QString>
 #include <QVector>
 
+#include <functional>
+#include <limits>
+
 QT_BEGIN_NAMESPACE
 namespace Ui {
 class MainWindow;
@@ -32,14 +39,18 @@ class QTimer;
 class QTreeWidgetItem;
 QT_END_NAMESPACE
 
+class CompareController;
 class DriveLink;
+class FreqRespSession;
 class LiveTestSession;
 class LivePlotController;
 class RegisterPanel;
+class ResizableColumns;
 class ResultPlotController;
 class ResultsCardController;
 class TranslationController;
 class TrajRespSession;
+struct FreqRespRun;
 struct TrajRespRun;
 
 /// The one window of the application.
@@ -66,9 +77,11 @@ private:
     void setupSpinBoxesUi();
     void setupLiveTestUi();
     void setupTrajRespUi();
+    void setupFreqRespUi();
     void setupSaveUi();
     void setupHeaderUi();
     void setupRecentResultsUi();
+    void setupCompareUi();
 
     // --- settings, theme and language -----------------------------------------
     void loadSettings();
@@ -180,6 +193,18 @@ private:
     /// Enables what depends on the testbench board: the brake and the DYN-200 signals.
     void updateBenchAvailability();
 
+    // --- automated tests ---------------------------------------------------------
+    /// The checks every automated test makes before it enables the drive: the safety
+    /// limits, telemetry, the shaft at rest, the expected length of the test and, for a
+    /// position reference, the pull to zero. Asks where the user has a say; true when
+    /// the test may start.
+    bool checkReadyToStart(const QString &title, quint8 nodeId, bool positionMode,
+                           double seconds);
+    /// Asks whether the data of a test stopped before its end are kept; true to save.
+    bool askSaveInterrupted(const QString &title, const QString &failure);
+    /// A finished test being analysed and written.
+    bool testSaving() const;
+
     // --- trajectory response ----------------------------------------------------
     /// Checks the conditions that make a run meaningless (REQ-TEST-05), marks the
     /// fields at fault and returns whether Run Test may be pressed.
@@ -203,15 +228,35 @@ private:
     /// Enables the conditions on the left of the panel, or locks them for a run.
     void setTrajRespConditionsEnabled(bool enabled);
     void setTrajRespStatus(const QString &text);
-    /// Shows or hides the progress side of the panel: status, progress, live readings
-    /// and plot. They appear with Run Test and are hidden again on reopening.
-    void setTrajRespRunVisible(bool visible);
     /// Button caption, status line and live readings, which retranslateUi() resets.
     void updateTrajRespTexts();
     /// 30 Hz: the drive's position, velocity and torque while a run is on.
     void updateTrajRespLiveValues();
     /// Live Test or an automated test holds the drive.
     bool testActive() const;
+
+    // --- frequency response -----------------------------------------------------
+    /// Checks the conditions that make a sweep meaningless (REQ-TEST-05), marks the
+    /// fields at fault and returns whether Run Test may be pressed.
+    bool validateFreqRespConditions();
+    /// The panel's conditions in drive-native units.
+    FreqRespSpec collectFreqRespSpec() const;
+    void onFreqRespRunClicked();
+    void onFreqRespStateChanged();
+    void onFreqRespStep(int index, int total, double frequency);
+    void onFreqRespStartFailed(const QString &reason);
+    void onFreqRespFinished(const FreqRespRun &run);
+    /// Analyses the sweep and writes its folder off the GUI thread.
+    void saveFreqRespRun(FreqRespRun run);
+    void onFreqRespSaved();
+    /// Enables the conditions on the left of the panel, or locks them for a sweep.
+    void setFreqRespConditionsEnabled(bool enabled);
+    void setFreqRespStatus(const QString &text);
+    /// Button caption, status line, current frequency and live readings, which
+    /// retranslateUi() resets.
+    void updateFreqRespTexts();
+    /// 30 Hz: the drive's position, velocity and torque while a sweep is on.
+    void updateFreqRespLiveValues();
 
     // --- recent results -------------------------------------------------------
     /// Reads the list of stored tests again, in the background (REQ-FS-19).
@@ -231,8 +276,27 @@ private:
     /// Fills the Trajectory Response panel with the conditions of the open card.
     void onRunAgainClicked();
     void onResultsSaveClicked();
+
+    // --- compare mode ---------------------------------------------------------
+    /// Opens page3_compare with the test of the open card as the main one.
+    void onCompareClicked();
+    /// Page3_compare is on screen: the list picks the second test rather than
+    /// opening a card (REQ-UI-RECENT-05).
+    bool compareActive() const;
+    /// Whether `entry` may be put beside the main test: same waveform, and not the
+    /// main test itself. `reason` says why not.
+    bool canCompareWith(const storage::TestEntry &entry, QString *reason) const;
+    void selectCompareTest(const storage::TestEntry &entry);
+    void onCompareSaveClicked();
     /// Asks before any of `files` is overwritten; true when saving may go ahead.
     bool confirmOverwrite(const QStringList &files);
+    /// The save dialog for a results plot: asks for the options and the overwrite,
+    /// saves through `save` and reports the outcome.
+    void runPlotSaveDialog(const QString &suggestedName,
+                           const std::function<QStringList(const SaveFileDialog::Options &)>
+                                   &plannedFiles,
+                           const std::function<bool(const SaveFileDialog::Options &, QString *)>
+                                   &save);
 
     // --- plots ----------------------------------------------------------------
     /// Fills a live-signal combo with the signals a test page can show. The entries
@@ -335,6 +399,26 @@ private:
     TelemetrySample m_trajLiveSample;
     bool m_trajLiveDirty = false;
 
+    FreqRespSession *m_freqSession = nullptr;
+    /// Name, comment and drive of the sweep in progress, as they were at Run Test.
+    FreqRespRecord m_freqRecord;
+    bool m_freqConditionsValid = true;
+    /// Result of analysing and saving a sweep: the folder, or why there is none, and
+    /// where the bandwidth was found.
+    struct FreqRespSaveResult
+    {
+        QString folder;
+        QString error;
+        BandwidthStatus bandwidthStatus = BandwidthStatus::NoData;
+    };
+    QFutureWatcher<FreqRespSaveResult> *m_freqSaveWatcher = nullptr;
+    QString m_freqStatusText;
+    /// Frequency of the step in progress, Hz; NaN before the first one.
+    double m_freqCurrent = std::numeric_limits<double>::quiet_NaN();
+    /// The latest reading shown under the Frequency Response status line.
+    TelemetrySample m_freqLiveSample;
+    bool m_freqLiveDirty = false;
+
     LivePlotController *m_getKtPlot = nullptr;
     LivePlotController *m_perfPlot = nullptr;
     LivePlotController *m_bwPlot = nullptr;
@@ -344,12 +428,14 @@ private:
     ResultPlotController *m_resultsPlot = nullptr;
     ResultPlotController *m_comparePlot = nullptr;
     ResultsCardController *m_resultsCard = nullptr;
+    CompareController *m_compare = nullptr;
 
     /// Every stored test found under recent_tests, of every type.
     QVector<storage::TestEntry> m_tests;
     /// The recent_tests folder m_tests was read from.
     QString m_recentTestsRoot;
     QFutureWatcher<QVector<storage::TestEntry>> *m_scanWatcher = nullptr;
+    ResizableColumns *m_testListColumns = nullptr;
 
     QLabel *m_statusMessageLabel = nullptr;
     QTimer *m_statusMessageTimer = nullptr;

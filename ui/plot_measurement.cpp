@@ -1,6 +1,7 @@
 #include "ui/plot_measurement.h"
 
 #include "third_party/qcustomplot/qcustomplot.h"
+#include "ui/plot_legend_toggle.h"
 #include "ui/theme_manager.h"
 
 #include <QLabel>
@@ -101,8 +102,10 @@ void PlotMeasurementTool::redrawMarkers()
 
 void PlotMeasurementTool::onMousePress(QMouseEvent *event)
 {
-    m_pressed = event->button() == Qt::LeftButton;
     m_pressPos = event->position();
+    // A click on the legend shows or hides a curve; it marks no point.
+    m_pressed = event->button() == Qt::LeftButton
+            && !PlotLegendToggle::isOnLegend(m_plot, m_pressPos);
 }
 
 void PlotMeasurementTool::onMouseRelease(QMouseEvent *event)

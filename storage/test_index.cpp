@@ -11,6 +11,8 @@
 #include <QSaveFile>
 #include <QtDebug>
 
+#include <cmath>
+
 namespace storage {
 
 namespace {
@@ -108,6 +110,13 @@ std::optional<TestEntry> readTestEntry(const QString &folder, TestType type, QSt
     entry.time = params.time;
     entry.interrupted = params.interrupted;
     entry.schemaVersion = params.schemaVersion;
+    if (type == TestType::TrajResp) {
+        const std::optional<double> form = params.conditionNumber(QStringLiteral("traj_form"));
+        if (form && *form >= static_cast<int>(TrajForm::Square)
+            && *form <= static_cast<int>(TrajForm::Triangle) && *form == std::floor(*form)) {
+            entry.trajForm = static_cast<TrajForm>(static_cast<int>(*form));
+        }
+    }
 
     const QDate date = QDate::fromString(params.date, QStringLiteral("yyyy-MM-dd"));
     QTime time = QTime::fromString(params.time, QStringLiteral("HH:mm:ss"));

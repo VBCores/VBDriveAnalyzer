@@ -1,37 +1,15 @@
 #include "storage/traj_resp_files.h"
 
+#include "storage/params_writer.h"
 #include "storage/test_storage.h"
 
 #include <QDir>
-#include <QSaveFile>
 
 #include <yaml-cpp/yaml.h>
-
-#include <algorithm>
-#include <cmath>
 
 namespace storage {
 
 namespace {
-
-void emitNumber(YAML::Emitter &out, const char *key, const std::optional<double> &value)
-{
-    out << YAML::Key << key << YAML::Value;
-    if (value && std::isfinite(*value))
-        out << *value;
-    else
-        out << YAML::Null;
-}
-
-void emitNumber(YAML::Emitter &out, const char *key, double value)
-{
-    emitNumber(out, key, std::optional<double>(value));
-}
-
-void emitString(YAML::Emitter &out, const char *key, const QString &value)
-{
-    out << YAML::Key << key << YAML::Value << YAML::DoubleQuoted << value.toStdString();
-}
 
 void emitStep(YAML::Emitter &out, const char *key, const analysis::StepInfo &info)
 {
@@ -49,28 +27,10 @@ void emitStep(YAML::Emitter &out, const char *key, const analysis::StepInfo &inf
 std::string paramsYaml(const TrajRespRecord &record)
 {
     YAML::Emitter out;
-    // Nine significant digits keep a value typed into a spin box as it was typed,
-    // instead of its full binary expansion.
-    out.SetDoublePrecision(9);
-    out << YAML::BeginMap;
-    out << YAML::Key << "schema_version" << YAML::Value << kSchemaVersion;
-    out << YAML::Key << "test_type" << YAML::Value
-        << testTypeFolder(TestType::TrajResp).toStdString();
-    out << YAML::Key << "interrupted" << YAML::Value << record.interrupted;
+    beginParams(out, TestType::TrajResp, record);
 
     out << YAML::Key << "conditions" << YAML::Value << YAML::BeginMap;
-    emitString(out, "test_name", effectiveTestName(record.testName));
-    emitString(out, "comment", record.comment);
-    emitString(out, "date", record.started.toString(QStringLiteral("yyyy-MM-dd")));
-    emitString(out, "time", record.started.toString(QStringLiteral("HH:mm:ss")));
-    emitString(out, "device_model", record.deviceModel);
-    out << YAML::Key << "node_id" << YAML::Value << record.nodeId;
-    out << YAML::Key << "gear" << YAML::Value;
-    if (record.gear && std::isfinite(*record.gear))
-        out << static_cast<long long>(std::llround(*record.gear));
-    else
-        out << YAML::Null;
-    emitNumber(out, "kt_register", record.ktRegister);
+    emitHeaderConditions(out, record);
     out << YAML::Key << "ref_value" << YAML::Value << static_cast<int>(record.spec.ref);
     out << YAML::Key << "traj_form" << YAML::Value << static_cast<int>(record.spec.form);
     emitNumber(out, "amplitude", record.spec.amplitude);
@@ -110,25 +70,7 @@ std::string paramsYaml(const TrajRespRecord &record)
     }
     out << YAML::EndMap;
     out << YAML::EndMap;
-    return std::string(out.c_str()) + "\n";
-}
-
-bool writeParams(const QString &path, const TrajRespRecord &record, QString *error)
-{
-    QSaveFile file(path);
-    if (!file.open(QIODevice::WriteOnly)) {
-        if (error)
-            *error = writeError(path, file.errorString());
-        return false;
-    }
-    const std::string text = paramsYaml(record);
-    file.write(text.data(), static_cast<qint64>(text.size()));
-    if (!file.commit()) {
-        if (error)
-            *error = writeError(path, file.errorString());
-        return false;
-    }
-    return true;
+    return finishParams(out);
 }
 
 bool writeTransient(const QString &path, const TrajRespSamples &samples, int logRateHz,
@@ -143,20 +85,10 @@ bool writeTransient(const QString &path, const TrajRespSamples &samples, int log
                   error)) {
         return false;
     }
-    // Rows are thinned by time rather than by count, so a cycle the loop dropped does
-    // not shift the ones that follow. Half a loop period of slack absorbs the jitter
-    // of the recording's own timestamps.
-    const bool everyRow = logRateHz >= 1000;
-    const double interval = 1.0 / std::max(1, logRateHz);
-    constexpr double kSlack = 0.0005;
-    double next = 0.0;
+    RowThinner thinner(logRateHz);
     for (const TrajRespSample &s : samples) {
-        if (!everyRow) {
-            if (s.t + kSlack < next)
-                continue;
-            while (next <= s.t + kSlack)
-                next += interval;
-        }
+        if (!thinner.keep(s.t))
+            continue;
         csv.addValue(s.t, 6);
         csv.addValue(s.position);
         csv.addValue(s.positionRef);
@@ -182,7 +114,7 @@ QString saveTrajResp(const QString &root, const TrajRespRecord &record,
     if (folder.isEmpty())
         return QString();
     const QDir dir(folder);
-    if (!writeParams(dir.filePath(QStringLiteral("params.yaml")), record, error)
+    if (!writeTextFile(dir.filePath(QStringLiteral("params.yaml")), paramsYaml(record), error)
         || !writeTransient(dir.filePath(QString::fromLatin1(kTrajRespTransientFile)), samples,
                            logRateHz, error)) {
         // A folder without both files would show up as a broken test later.

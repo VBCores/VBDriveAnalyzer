@@ -26,6 +26,9 @@ struct TestEntry
     QDateTime started;
     bool interrupted = false;
     int schemaVersion = 0;
+    /// Waveform of a Trajectory Response test; only tests of one waveform are
+    /// compared. Empty for other types and when the file does not say.
+    std::optional<TrajForm> trajForm;
 };
 
 /// Every readable test under `root`, of every type. A folder without a readable

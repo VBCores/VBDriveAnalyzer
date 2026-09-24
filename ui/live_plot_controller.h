@@ -126,6 +126,8 @@ private:
     double displayScale() const;
     QString primaryName() const;
     QString secondaryName() const;
+    /// The signal has a companion trace: a set-point or a second measurement.
+    bool hasSecondary() const { return !secondaryName().isEmpty(); }
     QString yAxisLabel() const;
     /// Untranslated column name of the selected signal, with its unit, for CSV.
     QString csvColumn() const;
@@ -149,6 +151,9 @@ private:
     bool m_initialized = false;
     bool m_measurementEnabled = false;
     bool m_dirty = false;
+    /// Traces the user hid by clicking their name in the legend.
+    bool m_primaryHidden = false;
+    bool m_secondaryHidden = false;
 
     QVector<Pending> m_pending;
     QTimer m_drawTimer;

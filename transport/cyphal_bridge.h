@@ -75,6 +75,15 @@ public:
     /// thread instead of waiting for the next batch.
     bool latestTelemetry(quint8 nodeId, TelemetrySample *sample) const;
 
+    /// Starts keeping every State sample of `nodeId` apart from the GUI's buffer,
+    /// uncapped, until takeRecording(). A 1 kHz test reads latestTelemetry() once per
+    /// cycle, but State reaches the RX thread in bursts, so the newest sample alone
+    /// skips the rest of each burst; the recording keeps them all. `reserve` samples
+    /// are allocated up front so the RX thread does not reallocate mid-test.
+    void startRecording(quint8 nodeId, int reserve);
+    /// Ends the recording and hands over what it holds.
+    TelemetryBatch takeRecording();
+
 signals:
     /// A heartbeat arrived from `nodeId`. `health` and `mode` are the raw
     /// uavcan.node.Health / Mode values. Emitted from the library's RX thread.
@@ -87,11 +96,13 @@ signals:
 private:
     void subscribeAll();
 
-    /// Guards m_telemetry and m_latest, which are written on the RX thread and read
+    /// Guards m_telemetry, m_latest and the recording, which are written on the RX thread and read
     /// on the GUI thread and on the test threads.
     mutable QMutex m_telemetryMutex;
     QHash<quint8, TelemetryBatch> m_telemetry;
     QHash<quint8, TelemetrySample> m_latest;
+    int m_recordingNode = -1; ///< -1 while nothing is being recorded
+    TelemetryBatch m_recording;
 
     std::shared_ptr<CyphalInterface> m_interface;
     quint8 m_localNodeId = 101;

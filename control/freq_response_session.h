@@ -1,0 +1,133 @@
+#ifndef CONTROL_FREQ_RESPONSE_SESSION_H
+#define CONTROL_FREQ_RESPONSE_SESSION_H
+
+#include "app_types.h"
+#include "control/freq_response.h"
+#include "control/trajectory.h"
+#include "core/register_value.h"
+
+#include <QDateTime>
+#include <QMetaType>
+#include <QObject>
+#include <QString>
+#include <QTimer>
+
+#include <memory>
+#include <vector>
+
+class DriveLink;
+class FreqRespWorker;
+class SafetyMonitor;
+
+/// Everything a finished - or interrupted - sweep hands over for analysis and saving.
+struct FreqRespRun
+{
+    FreqRespSpec spec;
+    /// The steps recorded, in the order they ran; a step cut short comes last and is
+    /// marked partial.
+    std::vector<FreqRespStep> steps;
+    quint8 nodeId = 0;
+    QDateTime started;
+    /// Stopped before the last frequency was done, by the user or by a fault.
+    bool interrupted = false;
+    /// Why the sweep was stopped when the user did not ask for it; empty otherwise.
+    QString failure;
+    /// Set when is_on = false was not confirmed.
+    QString disableError;
+};
+
+/// One Frequency Response sweep, from Run Test to the drive being switched off again.
+///
+/// The order is the one TrajRespSession follows, without its register step: this test
+/// runs with the current-loop settings the drive has. Nothing moves before is_on = true
+/// has been confirmed, and every way out - the last frequency done, Stop Test, a safety
+/// limit, the link closing - goes through one finishing sequence (REQ-TEST-11): the
+/// command thread is joined, a zero command is sent, the drive gets half a second, the
+/// brake is released and is_on = false is written.
+class FreqRespSession : public QObject
+{
+    Q_OBJECT
+
+public:
+    enum class State {
+        Idle,
+        Preparing, ///< enabling the drive
+        Running,   ///< the sweep
+        Finishing, ///< zero command, is_on = false
+    };
+
+    explicit FreqRespSession(DriveLink *link, QObject *parent = nullptr);
+    ~FreqRespSession() override;
+
+    State state() const { return m_state; }
+    bool isActive() const { return m_state != State::Idle; }
+    quint8 nodeId() const { return m_run.nodeId; }
+
+    void setSafetyLimits(const SafetySettings &limits);
+
+    void start(quint8 nodeId, const FreqRespSpec &spec);
+    /// The user's Stop Test.
+    void stop();
+    /// A stop the user did not ask for; `reason` ends up in FreqRespRun::failure.
+    void abort(const QString &reason);
+    /// Immediate stop for when the link is about to close: the thread is joined, and
+    /// the zero command and is_on = false are sent without waiting for answers. The
+    /// session is Idle on return.
+    void shutdown();
+
+signals:
+    void stateChanged(FreqRespSession::State state);
+    /// A line for the status label while the drive is being prepared or released.
+    void statusText(const QString &text);
+    /// Step `index` (from 0) of `total` at `frequency` has begun.
+    void stepChanged(int index, int total, double frequency);
+    /// Step `index` has been measured.
+    void stepFinished(int index, const FreqRespPoint &point);
+    void setpointsProduced(const TrajectoryBatch &outputs);
+    /// The sweep never got to move the drive; `reason` is empty when the user
+    /// cancelled it.
+    void startFailed(const QString &reason);
+    /// The sweep ended, completely or not. The drive has been released.
+    void finished(const FreqRespRun &run);
+
+private:
+    void setState(State state);
+    void onRegisterRead(quint8 nodeId, const QString &name, const RegisterValue &value, bool ok,
+                        const QString &error);
+    void onWriteBatchFinished(quint8 nodeId, int batchId, bool ok, const QString &error);
+
+    void startMotion();
+    /// Begins the finishing sequence. `completed` is true only when every frequency was
+    /// done; `failure` is empty for a normal end or the user's Stop.
+    void finish(bool completed, const QString &failure);
+    void releaseMotion();
+    /// After the settling pause: the brake, then is_on = false.
+    void disable();
+    void done();
+    /// Takes the voltage off the brake regulator.
+    void releaseBrake();
+
+    DriveLink *m_link;
+    SafetyMonitor *m_safety;
+    std::unique_ptr<FreqRespWorker> m_worker;
+    State m_state = State::Idle;
+
+    FreqRespRun m_run;
+    int m_enableBatch = -1;
+    int m_disableBatch = -1;
+    bool m_enableRequested = false;
+    bool m_motionStarted = false;
+    /// Stop was asked for while is_on = true was in flight.
+    bool m_cancelRequested = false;
+    QString m_cancelReason;
+    QTimer m_settleTimer; ///< the half second between the zero command and is_on = false
+
+    /// Latest status readings of the drive, degrees Celsius and volts.
+    double m_temperature = TestSample::kNaN;
+    double m_busVoltage = TestSample::kNaN;
+};
+
+Q_DECLARE_METATYPE(FreqRespSession::State)
+Q_DECLARE_METATYPE(FreqRespRun)
+
+#endif // CONTROL_FREQ_RESPONSE_SESSION_H

@@ -2,6 +2,8 @@
 
 #include "core/units.h"
 #include "third_party/qcustomplot/qcustomplot.h"
+#include "ui/plot_legend_toggle.h"
+#include "ui/plot_pan.h"
 #include "ui/theme_manager.h"
 
 #include <QSaveFile>
@@ -58,6 +60,18 @@ void LivePlotController::setupPlot(QWidget *hostWidget)
     connect(m_measure, &PlotMeasurementTool::measurementChanged, this,
             &LivePlotController::measurementChanged);
     m_measure->setEnabled(m_measurementEnabled && !m_liveMode);
+    // Right-button panning; idle while live, since range dragging is off then.
+    new PlotPanTool(m_plot, m_plot);
+    auto *legendToggle = new PlotLegendToggle(m_plot, this);
+    connect(legendToggle, &PlotLegendToggle::visibilityToggled, this,
+            [this](QCPAbstractPlottable *plottable, bool visible) {
+                if (plottable == m_primary)
+                    m_primaryHidden = !visible;
+                else if (plottable == m_secondary)
+                    m_secondaryHidden = !visible;
+                // The value axis follows what is on show, at the next frame.
+                m_ticksSinceRescale = m_rescaleIntervalTicks;
+            });
 
     m_layout->addWidget(m_plot);
 
@@ -253,9 +267,13 @@ void LivePlotController::configureForSignal()
 {
     if (!m_initialized)
         return;
-    // With nothing to tell apart, the legend is only clutter over the trace.
-    m_secondary->setVisible(!secondaryName().isEmpty());
-    m_plot->legend->setVisible(!secondaryName().isEmpty());
+    // With nothing to tell apart, the legend is only clutter over the trace. A trace
+    // hidden from the legend stays hidden across signals.
+    // Without a legend there is nothing to bring a hidden trace back with.
+    m_primary->setVisible(!m_primaryHidden || !hasSecondary());
+    m_secondary->setVisible(hasSecondary() && !m_secondaryHidden);
+    m_plot->legend->setVisible(hasSecondary());
+    PlotLegendToggle::updateItemColors(m_plot);
     // The companion trace is a dashed set-point for some signals only.
     applyPens(m_theme);
 }
@@ -309,7 +327,8 @@ void LivePlotController::setLiveMode(bool enabled)
     m_liveMode = enabled;
     if (!m_initialized)
         return;
-    // Live: the window drives the axes. Paused: hand panning and zooming to the user.
+    // Live: the window drives the axes. Paused: hand panning (right button) and
+    // zooming (wheel, rectangle) to the user.
     m_plot->setInteractions(enabled ? QCP::Interactions(QCP::iSelectPlottables)
                                     : QCP::Interactions(QCP::iRangeDrag | QCP::iRangeZoom));
     m_plot->setSelectionRectMode(enabled ? QCP::srmNone : QCP::srmZoom);
@@ -578,7 +597,8 @@ void LivePlotController::onDrawTimer()
     primaries.reserve(m_pending.size());
     secondaries.reserve(m_pending.size());
 
-    const bool withSecondary = m_secondary->visible();
+    // A hidden trace keeps being fed, so it comes back without a gap.
+    const bool withSecondary = hasSecondary();
     for (const Pending &pending : m_pending) {
         double key = pending.key;
         // QCustomPlot's sorted fast path needs strictly increasing keys.
@@ -610,14 +630,22 @@ void LivePlotController::onDrawTimer()
 
     if (++m_ticksSinceRescale >= m_rescaleIntervalTicks) {
         m_ticksSinceRescale = 0;
+        // Only the traces on show count.
         bool found = false;
-        QCPRange range = m_primary->getValueRange(found, QCP::sdBoth, QCPRange(left, right));
-        if (found && withSecondary) {
-            bool foundSecondary = false;
-            const QCPRange other =
-                    m_secondary->getValueRange(foundSecondary, QCP::sdBoth, QCPRange(left, right));
-            if (foundSecondary)
-                range.expand(other);
+        QCPRange range;
+        for (QCPGraph *graph : {m_primary, m_secondary}) {
+            if (!graph->visible())
+                continue;
+            bool foundHere = false;
+            const QCPRange here =
+                    graph->getValueRange(foundHere, QCP::sdBoth, QCPRange(left, right));
+            if (!foundHere)
+                continue;
+            if (found)
+                range.expand(here);
+            else
+                range = here;
+            found = true;
         }
         if (found && std::isfinite(range.lower) && std::isfinite(range.upper)) {
             double lower = range.lower;

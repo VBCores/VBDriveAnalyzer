@@ -3,26 +3,17 @@
 
 #include "analysis/traj_resp_analysis.h"
 #include "control/traj_response.h"
+#include "storage/params_writer.h"
 
-#include <QDateTime>
 #include <QString>
 
-#include <optional>
-
-/// What params.yaml of a Trajectory Response test records besides its results.
-struct TrajRespRecord
+/// What params.yaml of a Trajectory Response test records besides its results. The
+/// header's kt_register is kt in the drive before the run wrote the panel's value
+/// (REQ-TR-02).
+struct TrajRespRecord : storage::TestRecordHeader
 {
-    QString testName; ///< as typed; the default name is applied when saving
-    QString comment;
-    QDateTime started;
-    QString deviceModel;
-    int nodeId = 0;
-    std::optional<double> gear;
-    /// kt in the drive before the run wrote the panel's value (REQ-TR-02).
-    std::optional<double> ktRegister;
     TrajRespSpec spec; ///< amplitude in drive-native units, whatever the angle unit
     TrajRespRegisters registers;
-    bool interrupted = false;
     TrajRespResults results;
 };
 

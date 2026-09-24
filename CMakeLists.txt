@@ -48,15 +48,25 @@ set(PROJECT_SOURCES
     savefiledialog.h
     savefiledialog.ui
 
+    analysis/freq_resp_analysis.cpp
+    analysis/freq_resp_analysis.h
     analysis/transient_analysis.cpp
     analysis/transient_analysis.h
     analysis/traj_resp_analysis.cpp
     analysis/traj_resp_analysis.h
 
+    control/freq_response.cpp
+    control/freq_response.h
+    control/freq_response_session.cpp
+    control/freq_response_session.h
+    control/freq_response_worker.cpp
+    control/freq_response_worker.h
     control/live_test_session.cpp
     control/live_test_session.h
     control/safety_monitor.cpp
     control/safety_monitor.h
+    control/test_recording.cpp
+    control/test_recording.h
     control/traj_response.cpp
     control/traj_response.h
     control/traj_response_session.cpp
@@ -74,6 +84,10 @@ set(PROJECT_SOURCES
 
     storage/csv_reader.cpp
     storage/csv_reader.h
+    storage/freq_resp_files.cpp
+    storage/freq_resp_files.h
+    storage/params_writer.cpp
+    storage/params_writer.h
     storage/test_index.cpp
     storage/test_index.h
     storage/test_params.cpp
@@ -90,6 +104,8 @@ set(PROJECT_SOURCES
     transport/drive_link.cpp
     transport/drive_link.h
 
+    ui/compare_controller.cpp
+    ui/compare_controller.h
     ui/config_manager.cpp
     ui/config_manager.h
     ui/language_manager.cpp
@@ -100,19 +116,29 @@ set(PROJECT_SOURCES
     ui/metric_names.h
     ui/plot_export.cpp
     ui/plot_export.h
+    ui/plot_legend_toggle.cpp
+    ui/plot_legend_toggle.h
     ui/plot_measurement.cpp
     ui/plot_measurement.h
+    ui/plot_pan.cpp
+    ui/plot_pan.h
     ui/preferences_dialog.cpp
     ui/preferences_dialog.h
     ui/preferences_dialog.ui
     ui/register_panel.cpp
     ui/register_panel.h
+    ui/resizable_columns.cpp
+    ui/resizable_columns.h
     ui/restore_label.cpp
     ui/restore_label.h
     ui/result_plot_controller.cpp
     ui/result_plot_controller.h
     ui/results_card_controller.cpp
     ui/results_card_controller.h
+    ui/traj_resp_view.cpp
+    ui/traj_resp_view.h
+    ui/transient_loader.cpp
+    ui/transient_loader.h
     ui/spinbox_setup.cpp
     ui/spinbox_setup.h
     ui/theme_manager.cpp

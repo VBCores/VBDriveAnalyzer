@@ -13,9 +13,10 @@
 class DriveLink;
 
 /// Runs one Trajectory Response recording on its own thread: every millisecond it
-/// sends the MIT command for that instant and records it together with the newest
-/// drive state, the way step_response.py pairs each command with the state it reads
-/// back.
+/// sends the MIT command for that instant and records it together with the drive
+/// state, the way step_response.py pairs each command with the state it reads back.
+/// The state of each row is filled in at the end from every State sample the drive
+/// sent, aligned to the row's instant (traj_response::fillState()).
 ///
 /// Timing follows TrajectoryWorker: a steady-clock deadline, missed slots dropped
 /// rather than caught up. The recording ends by itself once the pause after the signal

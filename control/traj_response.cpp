@@ -45,33 +45,7 @@ Reference reference(const TrajRespSpec &spec, double t)
 
 TrajectoryOutput command(const TrajRespSpec &spec, const Reference &reference)
 {
-    TrajectoryOutput out;
-    switch (spec.ref) {
-    case RefValue::Position:
-        out.position = reference.value;
-        out.positionGain = spec.kp;
-        out.velocityGain = spec.kd;
-        out.positionCommanded = true;
-        break;
-    case RefValue::PositionVelocity:
-        out.position = reference.value;
-        out.velocity = reference.derivative;
-        out.positionGain = spec.kp;
-        out.velocityGain = spec.kd;
-        out.positionCommanded = true;
-        out.velocityCommanded = true;
-        break;
-    case RefValue::Velocity:
-        out.velocity = reference.value;
-        out.velocityGain = spec.kd;
-        out.velocityCommanded = true;
-        break;
-    case RefValue::Torque:
-        out.torque = reference.value;
-        out.torqueCommanded = true;
-        break;
-    }
-    return out;
+    return test_recording::command(spec.ref, spec.kp, spec.kd, reference);
 }
 
 int completedPeriods(const TrajRespSpec &spec, double t)

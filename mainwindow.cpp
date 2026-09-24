@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 #include "./ui_mainwindow.h"
 
+#include "control/freq_response_session.h"
 #include "control/live_test_session.h"
 #include "control/safety_monitor.h"
 #include "control/traj_response_session.h"
@@ -10,12 +11,14 @@
 #include "storage/test_storage.h"
 #include "transport/can_interface_list.h"
 #include "transport/drive_link.h"
+#include "ui/compare_controller.h"
 #include "ui/config_manager.h"
 #include "ui/language_manager.h"
 #include "ui/live_plot_controller.h"
 #include "ui/metric_names.h"
 #include "ui/preferences_dialog.h"
 #include "ui/register_panel.h"
+#include "ui/resizable_columns.h"
 #include "ui/restore_label.h"
 #include "ui/result_plot_controller.h"
 #include "ui/results_card_controller.h"
@@ -104,8 +107,8 @@ constexpr int kWriteGraceMs = DriveLink::kHeartbeatTimeoutMs + 3000;
 constexpr int kRestartWaitMs = 15000;
 /// How long closing the window waits for Live Test to switch the actuator off.
 constexpr int kCloseWaitMs = 1500;
-/// The same for Trajectory Response, whose finishing sequence also pauses for half a
-/// second and writes the original registers back.
+/// The same for the automated tests, whose finishing sequence also pauses for half a
+/// second and, for Trajectory Response, writes the original registers back.
 constexpr int kTrajCloseWaitMs = 4000;
 
 /// A test starts only with the shaft at rest (REQ-SAFE-06).
@@ -202,6 +205,19 @@ void setComboItemEnabled(QComboBox *combo, int row, bool enabled, const QString 
     item->setToolTip(enabled ? QString() : reason);
 }
 
+/// Shows or hides every widget of `layout`, nested layouts included: the progress side
+/// of a test page appears with Run Test and is hidden again on reopening.
+void setLayoutWidgetsVisible(QLayout *layout, bool visible)
+{
+    for (int i = 0; i < layout->count(); ++i) {
+        QLayoutItem *item = layout->itemAt(i);
+        if (QWidget *widget = item->widget())
+            widget->setVisible(visible);
+        else if (QLayout *child = item->layout())
+            setLayoutWidgetsVisible(child, visible);
+    }
+}
+
 /// Which of the four Reference Value radio buttons is on.
 RefValue refValueFromRadios(const QRadioButton *position, const QRadioButton *positionVelocity,
                             const QRadioButton *velocity, const QRadioButton *torque)
@@ -270,8 +286,10 @@ MainWindow::MainWindow(TranslationController *translation, QWidget *parent)
     setupHeaderUi();
     setupLiveTestUi();
     setupTrajRespUi();
+    setupFreqRespUi();
     setupSaveUi();
     setupRecentResultsUi();
+    setupCompareUi();
 
     loadSettings();
     rescanRecentTests();
@@ -487,10 +505,8 @@ void MainWindow::setupLiveTestUi()
 void MainWindow::setupSaveUi()
 {
     connect(ui->SaveAsPushButton, &QPushButton::clicked, this, &MainWindow::onResultsSaveClicked);
-    // Compare mode arrives in the next stage, and with it the test behind its plot.
-    connect(ui->CompareSaveAsPushButton, &QPushButton::clicked, this, [this] {
-        showStatusMessage(tr("Saving plots is not available yet."));
-    });
+    connect(ui->CompareSaveAsPushButton, &QPushButton::clicked, this,
+            &MainWindow::onCompareSaveClicked);
 
     connect(ui->SavePltBtn, &QPushButton::clicked, this, [this] {
         SaveFileDialog dialog(this);
@@ -601,6 +617,8 @@ void MainWindow::applyUiSettings()
     }
     m_resultsCard->setAngleUnit(unit);
     m_resultsCard->setDecimals(m_config.ui.result_decimals);
+    m_compare->setAngleUnit(unit);
+    m_compare->setDecimals(m_config.ui.result_decimals);
 
     const QColor restoreNormal = ThemeManager::restoreIconColor(m_config.ui.theme);
     const QColor restoreHover = ThemeManager::restoreIconHoverColor(m_config.ui.theme);
@@ -636,6 +654,7 @@ void MainWindow::applyUiSettings()
     m_appliedAngleUnit = unit;
     m_haveAppliedAngleUnit = true;
     updateTrajRespTexts();
+    updateFreqRespTexts();
     lockConnectButtonWidth();
 }
 
@@ -677,8 +696,10 @@ void MainWindow::retranslateDynamicTexts()
     }
     for (ResultPlotController *plot : {m_resultsPlot, m_comparePlot})
         plot->retranslate();
-    // retranslateUi() has put the designer's sample texts back on page2_results.
+    // retranslateUi() has put the designer's sample texts back on page2_results and
+    // page3_compare.
     m_resultsCard->retranslate();
+    m_compare->retranslate();
 
     // The signal combos are filled from code, so QEvent::LanguageChange does not
     // reach their entries. Rewriting the text keeps the selection and the item data.
@@ -707,6 +728,7 @@ void MainWindow::retranslateDynamicTexts()
     onMeasurementChanged(m_measurement);
     onLiveSessionStateChanged();
     updateTrajRespTexts();
+    updateFreqRespTexts();
     ui->verLbl->setText(QStringLiteral("v") + QStringLiteral(VBDRIVEANALYZER_VERSION));
     lockConnectButtonWidth();
     updateHeaderLabels();
@@ -742,6 +764,13 @@ void MainWindow::showPage(QWidget *page)
         m_resultsCard->close();
         ui->TestListTreeWidget->clearSelection();
     }
+    // Leaving compare mode gives the list its usual behaviour back: every test of
+    // the type can be clicked, and a click opens its card.
+    if (previous == ui->page3_compare && page != previous && m_compare) {
+        m_compare->close();
+        populateTestList();
+        ui->TestListTreeWidget->clearSelection();
+    }
     // The registers are read on opening, unless edits that were not written yet are
     // waiting there: coming back to the panel must not throw them away.
     if (page == ui->page9_newLiveTest && previous != page && m_registerPanel
@@ -755,7 +784,11 @@ void MainWindow::showPage(QWidget *page)
         // Opening the panel starts a new test: the progress of the previous one is
         // put away until Run Test.
         if (!m_trajSession->isActive() && !m_trajSaveWatcher->isRunning())
-            setTrajRespRunVisible(false);
+            setLayoutWidgetsVisible(ui->TrajRespRunLayout, false);
+    }
+    if (page == ui->page7_newFreqResp && previous != page && !m_freqSession->isActive()
+        && !m_freqSaveWatcher->isRunning()) {
+        setLayoutWidgetsVisible(ui->FreqRespRunLayout, false);
     }
 }
 
@@ -989,6 +1022,11 @@ void MainWindow::refreshFreqRespUnits()
                                      ui->FreqRespRefVelocityRadioButton,
                                      ui->FreqRespRefTorqueRadioButton),
                   ui->FreqRespAmplitudeSpinBox, ui->FreqRespKpSpinBox, ui->FreqRespKdSpinBox);
+    // A new unit or new drive limits must not unlock the gains of a sweep in progress.
+    if (m_freqSession && m_freqSession->isActive()) {
+        ui->FreqRespKpSpinBox->setEnabled(false);
+        ui->FreqRespKdSpinBox->setEnabled(false);
+    }
 }
 
 void MainWindow::refreshBandwidthUnits()
@@ -1168,7 +1206,7 @@ void MainWindow::onRunLiveTestClicked()
         return;
     }
     if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart
-        || m_trajSession->isActive()) {
+        || m_trajSession->isActive() || m_freqSession->isActive()) {
         return;
     }
 
@@ -1258,6 +1296,11 @@ void MainWindow::onTelemetry(quint8 nodeId, const TelemetryBatch &samples)
         m_trajLiveSample = samples.last();
         m_trajLiveDirty = true;
     }
+    if (m_freqSession->state() == FreqRespSession::State::Running) {
+        m_freqRespPlot->appendTelemetry(samples);
+        m_freqLiveSample = samples.last();
+        m_freqLiveDirty = true;
+    }
 }
 
 void MainWindow::feedLivePlotStatus(const QString &name, const RegisterValue &value)
@@ -1275,6 +1318,8 @@ void MainWindow::feedLivePlotStatus(const QString &name, const RegisterValue &va
     m_liveTestPlot->appendStatus(status);
     if (m_trajSession->state() == TrajRespSession::State::Running)
         m_trajRespPlot->appendStatus(status);
+    if (m_freqSession->state() == FreqRespSession::State::Running)
+        m_freqRespPlot->appendStatus(status);
 }
 
 void MainWindow::refreshLiveRegisters()
@@ -1417,24 +1462,9 @@ void MainWindow::setupTrajRespUi()
 
     // Nothing has run yet: the progress side of the panel stays hidden until Run Test.
     m_trajRespPlot->setLiveMode(false);
-    setTrajRespRunVisible(false);
+    // The Run Test button sits in a layout of its own and stays.
+    setLayoutWidgetsVisible(ui->TrajRespRunLayout, false);
     updateTrajRespTexts();
-}
-
-void MainWindow::setTrajRespRunVisible(bool visible)
-{
-    // Everything in TrajRespRunLayout, nested layouts included; the Run Test button
-    // sits in a layout of its own and is not touched.
-    const std::function<void(QLayout *)> apply = [&](QLayout *layout) {
-        for (int i = 0; i < layout->count(); ++i) {
-            QLayoutItem *item = layout->itemAt(i);
-            if (QWidget *widget = item->widget())
-                widget->setVisible(visible);
-            else if (QLayout *child = item->layout())
-                apply(child);
-        }
-    };
-    apply(ui->TrajRespRunLayout);
 }
 
 bool MainWindow::validateTrajRespConditions()
@@ -1511,55 +1541,16 @@ void MainWindow::onTrajRespRunClicked()
         return;
     }
     if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart
-        || m_liveSession->isActive() || m_trajSaveWatcher->isRunning()
+        || m_liveSession->isActive() || m_freqSession->isActive() || testSaving()
         || !validateTrajRespConditions()) {
         return;
     }
     const auto nodeId = static_cast<quint8>(m_currentNode);
-    const QString title = tr("Trajectory Response");
-
-    const QString problem = SafetyMonitor::preStartProblem(
-            currentValue(registers::kIsFault), currentValue(registers::kTempStator),
-            currentValue(registers::kTempMcu), m_config.safety);
-    if (!problem.isEmpty()) {
-        QMessageBox::critical(this, title, problem);
-        return;
-    }
-
-    TelemetrySample state;
-    if (!m_link->latestTelemetry(nodeId, &state)) {
-        QMessageBox::critical(this, title,
-                              tr("The actuator sends no telemetry (voltbro.foc.State), so the "
-                                 "test would record nothing."));
-        return;
-    }
-    if (std::abs(state.velocity) > kMaxStartVelocity) {
-        QMessageBox::critical(this, title,
-                              tr("The shaft is turning at %1 rad/s. Wait until it stops before "
-                                 "starting the test.")
-                                      .arg(state.velocity, 0, 'f', 2));
-        return;
-    }
-
     const TrajRespSpec spec = collectTrajRespSpec();
-    if (!confirmLongTest(title, spec.duration()))
-        return;
-    // The position reference is absolute, as in the prototype: during the first pause
-    // the drive pulls the shaft to zero with the gains of the test.
     const bool positionMode =
             spec.ref == RefValue::Position || spec.ref == RefValue::PositionVelocity;
-    if (positionMode && std::abs(state.position) > kPositionStartWarning) {
-        const AngleUnit unit = angleUnit();
-        const auto answer = QMessageBox::question(
-                this, title,
-                tr("The shaft is at %1 %2. The position reference starts from zero, so the "
-                   "actuator will move the shaft to zero as the test starts.\n\nStart the "
-                   "test?")
-                        .arg(units::fromRadians(state.position, unit), 0, 'f', 3)
-                        .arg(QString::fromLatin1(units::angleSuffix(unit))));
-        if (answer != QMessageBox::Yes)
-            return;
-    }
+    if (!checkReadyToStart(tr("Trajectory Response"), nodeId, positionMode, spec.duration()))
+        return;
 
     // What params.yaml says about the run is fixed now, not when it has finished.
     m_trajRecord = TrajRespRecord{};
@@ -1579,10 +1570,74 @@ void MainWindow::onTrajRespRunClicked()
     ui->TrajRespProgressBar->setValue(0);
     m_trajRespPlot->clear();
     m_trajRespPlot->setLiveMode(true);
-    setTrajRespRunVisible(true);
+    setLayoutWidgetsVisible(ui->TrajRespRunLayout, true);
 
     m_trajSession->setSafetyLimits(m_config.safety);
     m_trajSession->start(nodeId, spec, collectTrajRespRegisters());
+}
+
+bool MainWindow::checkReadyToStart(const QString &title, quint8 nodeId, bool positionMode,
+                                   double seconds)
+{
+    const QString problem = SafetyMonitor::preStartProblem(
+            currentValue(registers::kIsFault), currentValue(registers::kTempStator),
+            currentValue(registers::kTempMcu), m_config.safety);
+    if (!problem.isEmpty()) {
+        QMessageBox::critical(this, title, problem);
+        return false;
+    }
+
+    TelemetrySample state;
+    if (!m_link->latestTelemetry(nodeId, &state)) {
+        QMessageBox::critical(this, title,
+                              tr("The actuator sends no telemetry (voltbro.foc.State), so the "
+                                 "test would record nothing."));
+        return false;
+    }
+    if (std::abs(state.velocity) > kMaxStartVelocity) {
+        QMessageBox::critical(this, title,
+                              tr("The shaft is turning at %1 rad/s. Wait until it stops before "
+                                 "starting the test.")
+                                      .arg(state.velocity, 0, 'f', 2));
+        return false;
+    }
+
+    if (!confirmLongTest(title, seconds))
+        return false;
+    // The position reference is absolute, as in the prototype: during the first pause
+    // the drive pulls the shaft to zero with the gains of the test.
+    if (positionMode && std::abs(state.position) > kPositionStartWarning) {
+        const AngleUnit unit = angleUnit();
+        const auto answer = QMessageBox::question(
+                this, title,
+                tr("The shaft is at %1 %2. The position reference starts from zero, so the "
+                   "actuator will move the shaft to zero as the test starts.\n\nStart the "
+                   "test?")
+                        .arg(units::fromRadians(state.position, unit), 0, 'f', 3)
+                        .arg(QString::fromLatin1(units::angleSuffix(unit))));
+        if (answer != QMessageBox::Yes)
+            return false;
+    }
+    return true;
+}
+
+bool MainWindow::askSaveInterrupted(const QString &title, const QString &failure)
+{
+    QMessageBox box(this);
+    box.setIcon(failure.isEmpty() ? QMessageBox::Question : QMessageBox::Warning);
+    box.setWindowTitle(title);
+    box.setText(failure.isEmpty() ? tr("The test was stopped before the end.")
+                                  : tr("The test was stopped: %1").arg(failure));
+    box.setInformativeText(tr("Save the data collected so far?"));
+    box.setStandardButtons(QMessageBox::Save | QMessageBox::Discard);
+    box.setDefaultButton(QMessageBox::Save);
+    return box.exec() == QMessageBox::Save;
+}
+
+bool MainWindow::testSaving() const
+{
+    return (m_trajSaveWatcher && m_trajSaveWatcher->isRunning())
+            || (m_freqSaveWatcher && m_freqSaveWatcher->isRunning());
 }
 
 bool MainWindow::confirmLongTest(const QString &title, double seconds)
@@ -1718,20 +1773,10 @@ void MainWindow::onTrajRespFinished(const TrajRespRun &run)
                                       : tr("Stopped: %1").arg(run.failure));
             return;
         }
-        if (run.interrupted) {
-            QMessageBox box(this);
-            box.setIcon(run.failure.isEmpty() ? QMessageBox::Question : QMessageBox::Warning);
-            box.setWindowTitle(tr("Trajectory Response stopped"));
-            box.setText(run.failure.isEmpty()
-                                ? tr("The test was stopped before the end.")
-                                : tr("The test was stopped: %1").arg(run.failure));
-            box.setInformativeText(tr("Save the data collected so far?"));
-            box.setStandardButtons(QMessageBox::Save | QMessageBox::Discard);
-            box.setDefaultButton(QMessageBox::Save);
-            if (box.exec() != QMessageBox::Save) {
-                setTrajRespStatus(tr("Stopped; the data were discarded."));
-                return;
-            }
+        if (run.interrupted
+            && !askSaveInterrupted(tr("Trajectory Response stopped"), run.failure)) {
+            setTrajRespStatus(tr("Stopped; the data were discarded."));
+            return;
         }
         saveTrajRespRun(std::move(run));
     });
@@ -1853,7 +1898,386 @@ void MainWindow::updateTrajRespLiveValues()
 bool MainWindow::testActive() const
 {
     return (m_liveSession && m_liveSession->isActive())
-            || (m_trajSession && m_trajSession->isActive());
+            || (m_trajSession && m_trajSession->isActive())
+            || (m_freqSession && m_freqSession->isActive());
+}
+
+// --- frequency response ---------------------------------------------------------------
+
+void MainWindow::setupFreqRespUi()
+{
+    // Characters a folder name cannot hold simply cannot be typed (REQ-FS-06).
+    ui->FreqRespTestNameLineEdit->setValidator(storage::createTestNameValidator(this));
+    ui->FreqRespTestNameLineEdit->setMaxLength(storage::kMaxTestNameLength);
+    ui->FreqRespTestNameLineEdit->setPlaceholderText(storage::defaultTestName());
+    ui->FreqRespProgressBar->setRange(0, 100);
+    ui->FreqRespProgressBar->setValue(0);
+
+    // Run Test follows the validity of the conditions as they are typed.
+    for (QDoubleSpinBox *box : {ui->FreqRespAmplitudeSpinBox, ui->FreqRespFirstFreqSpinBox,
+                                ui->FreqRespLastFreqSpinBox, ui->FreqRespStepSpinBox}) {
+        connect(box, &QDoubleSpinBox::valueChanged, this, [this] {
+            if (!m_updatingWidgets)
+                updateUiState();
+        });
+    }
+
+    m_freqSession = new FreqRespSession(m_link, this);
+    connect(m_freqSession, &FreqRespSession::stateChanged, this,
+            &MainWindow::onFreqRespStateChanged);
+    connect(m_freqSession, &FreqRespSession::statusText, this, &MainWindow::setFreqRespStatus);
+    connect(m_freqSession, &FreqRespSession::stepChanged, this, &MainWindow::onFreqRespStep);
+    connect(m_freqSession, &FreqRespSession::stepFinished, this,
+            [this](int index, const FreqRespPoint &) {
+                // The bar counts the frequencies done; the status names the one running.
+                const auto steps = static_cast<int>(m_freqRecord.spec.frequencies.size());
+                if (steps > 0)
+                    ui->FreqRespProgressBar->setValue(100 * (index + 1) / steps);
+            });
+    connect(m_freqSession, &FreqRespSession::setpointsProduced, this,
+            [this](const TrajectoryBatch &outputs) {
+                if (m_freqSession->state() == FreqRespSession::State::Running)
+                    appendSetpoints(m_freqRespPlot, outputs);
+            });
+    connect(m_freqSession, &FreqRespSession::startFailed, this,
+            &MainWindow::onFreqRespStartFailed);
+    connect(m_freqSession, &FreqRespSession::finished, this, &MainWindow::onFreqRespFinished);
+    connect(ui->FreqRespRunTestPushButton, &QPushButton::clicked, this,
+            &MainWindow::onFreqRespRunClicked);
+
+    m_freqSaveWatcher = new QFutureWatcher<FreqRespSaveResult>(this);
+    connect(m_freqSaveWatcher, &QFutureWatcher<FreqRespSaveResult>::finished, this,
+            &MainWindow::onFreqRespSaved);
+
+    // The live readings are redrawn with the header, at 30 Hz.
+    connect(m_headerTimer, &QTimer::timeout, this, &MainWindow::updateFreqRespLiveValues);
+
+    // Nothing has run yet: the progress side of the panel stays hidden until Run Test.
+    m_freqRespPlot->setLiveMode(false);
+    setLayoutWidgetsVisible(ui->FreqRespRunLayout, false);
+    updateFreqRespTexts();
+}
+
+bool MainWindow::validateFreqRespConditions()
+{
+    const auto check = [](QWidget *field, bool ok, const QString &problem) {
+        setStyleState(field, ok ? "" : "error");
+        field->setToolTip(ok ? QString() : problem);
+        return ok;
+    };
+    const bool amplitudeOk = check(ui->FreqRespAmplitudeSpinBox,
+                                   ui->FreqRespAmplitudeSpinBox->value() > 0.0,
+                                   tr("The amplitude must be greater than zero."));
+    const bool firstOk = check(ui->FreqRespFirstFreqSpinBox,
+                               ui->FreqRespFirstFreqSpinBox->value() > 0.0,
+                               tr("The frequency must be greater than zero."));
+    const bool lastOk = check(ui->FreqRespLastFreqSpinBox,
+                              ui->FreqRespLastFreqSpinBox->value()
+                                      >= ui->FreqRespFirstFreqSpinBox->value(),
+                              tr("The last frequency must not be below the first one."));
+    const bool stepOk = check(ui->FreqRespStepSpinBox, ui->FreqRespStepSpinBox->value() > 0.0,
+                              tr("The step must be greater than zero."));
+    return amplitudeOk && firstOk && lastOk && stepOk;
+}
+
+FreqRespSpec MainWindow::collectFreqRespSpec() const
+{
+    FreqRespSpec spec;
+    spec.ref = refValueFromRadios(ui->FreqRespRefPositionRadioButton,
+                                  ui->FreqRespRefPositionVelocityRadioButton,
+                                  ui->FreqRespRefVelocityRadioButton,
+                                  ui->FreqRespRefTorqueRadioButton);
+    // The angle unit is a display choice only; the drive and the files get radians.
+    // A torque amplitude goes to MIT.torq as typed, the way Live Test sends it.
+    const double amplitude = ui->FreqRespAmplitudeSpinBox->value();
+    spec.amplitude = spec.ref == RefValue::Torque ? amplitude
+                                                  : units::toRadians(amplitude, angleUnit());
+    // The boxes of unused gains already show zero; the mode is what decides.
+    const bool positionMode =
+            spec.ref == RefValue::Position || spec.ref == RefValue::PositionVelocity;
+    spec.kp = positionMode ? ui->FreqRespKpSpinBox->value() : 0.0;
+    spec.kd = spec.ref != RefValue::Torque ? ui->FreqRespKdSpinBox->value() : 0.0;
+    spec.firstFreq = ui->FreqRespFirstFreqSpinBox->value();
+    spec.lastFreq = ui->FreqRespLastFreqSpinBox->value();
+    spec.stepFreq = ui->FreqRespStepSpinBox->value();
+    spec.frequencies = freq_response::frequencies(spec.firstFreq, spec.lastFreq, spec.stepFreq);
+    return spec;
+}
+
+void MainWindow::onFreqRespRunClicked()
+{
+    if (m_freqSession->isActive()) {
+        m_freqSession->stop();
+        return;
+    }
+    if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart
+        || m_liveSession->isActive() || m_trajSession->isActive() || testSaving()
+        || !validateFreqRespConditions()) {
+        return;
+    }
+    const auto nodeId = static_cast<quint8>(m_currentNode);
+    const FreqRespSpec spec = collectFreqRespSpec();
+    if (spec.frequencies.empty())
+        return;
+    const bool positionMode =
+            spec.ref == RefValue::Position || spec.ref == RefValue::PositionVelocity;
+    if (!checkReadyToStart(tr("Frequency Response"), nodeId, positionMode, spec.duration()))
+        return;
+
+    // What params.yaml says about the sweep is fixed now, not when it has finished.
+    m_freqRecord = FreqRespRecord{};
+    m_freqRecord.testName = ui->FreqRespTestNameLineEdit->text();
+    m_freqRecord.comment = ui->FreqRespCommentLineEdit->text();
+    m_freqRecord.deviceModel = m_drives.value(nodeId).model;
+    m_freqRecord.nodeId = nodeId;
+    if (const double gear = currentValue(registers::kGear).toDouble(); std::isfinite(gear))
+        m_freqRecord.gear = gear;
+    // This test leaves kt alone, so the value it ran with is the one read on connect.
+    if (const double kt = currentValue(registers::kTorqueConstant).toDouble(); std::isfinite(kt))
+        m_freqRecord.ktRegister = kt;
+    m_freqRecord.spec = spec;
+
+    m_freqCurrent = std::numeric_limits<double>::quiet_NaN();
+    m_freqLiveSample = TelemetrySample{};
+    m_freqLiveDirty = true;
+    ui->FreqRespProgressBar->setValue(0);
+    m_freqRespPlot->clear();
+    m_freqRespPlot->setLiveMode(true);
+    setLayoutWidgetsVisible(ui->FreqRespRunLayout, true);
+    updateFreqRespTexts();
+
+    m_freqSession->setSafetyLimits(m_config.safety);
+    m_freqSession->start(nodeId, spec);
+}
+
+void MainWindow::onFreqRespStateChanged()
+{
+    const bool active = m_freqSession->isActive();
+    switch (m_freqSession->state()) {
+    case FreqRespSession::State::Preparing:
+        setFreqRespStatus(tr("Preparing..."));
+        break;
+    case FreqRespSession::State::Finishing:
+        setFreqRespStatus(tr("Finishing..."));
+        break;
+    case FreqRespSession::State::Running:
+        // The time axis counts from the start of the sweep. The worker starts right
+        // after this.
+        m_freqRespPlot->restartClock();
+        break;
+    case FreqRespSession::State::Idle:
+        break;
+    }
+    // The conditions describe the sweep, so they are locked for as long as it lasts
+    // (REQ-UI-RUN-03).
+    if (active == ui->FreqRespAmplitudeSpinBox->isEnabled())
+        setFreqRespConditionsEnabled(!active);
+    updateFreqRespTexts();
+    updateUiState();
+
+    if (active)
+        return;
+    if (m_closePending)
+        QTimer::singleShot(0, this, [this] { close(); });
+    // Queued ahead of the question about the data, which onFreqRespFinished() defers
+    // too: the link is closed first, then the user decides.
+    if (m_disconnectPending) {
+        QTimer::singleShot(0, this, [this] {
+            if (m_disconnectPending)
+                disconnectLink();
+        });
+    }
+}
+
+void MainWindow::onFreqRespStep(int index, int total, double frequency)
+{
+    if (total <= 0)
+        return;
+    m_freqCurrent = frequency;
+    ui->FreqRespProgressBar->setValue(100 * index / total);
+    setFreqRespStatus(tr("Step %1/%2: %3 Hz")
+                              .arg(index + 1)
+                              .arg(total)
+                              .arg(QString::number(frequency, 'f', 2)));
+    updateFreqRespTexts();
+}
+
+void MainWindow::onFreqRespStartFailed(const QString &reason)
+{
+    m_freqRespPlot->setLiveMode(false);
+    if (reason.isEmpty()) {
+        setFreqRespStatus(tr("Cancelled."));
+        return;
+    }
+    setFreqRespStatus(tr("The test did not start."));
+    showStatusMessage(reason);
+    // Deferred: the failure may be reported from inside a register answer.
+    QTimer::singleShot(0, this, [this, reason] {
+        QMessageBox::critical(this, tr("Frequency Response"),
+                              tr("The test did not start: %1").arg(reason));
+    });
+}
+
+void MainWindow::onFreqRespFinished(const FreqRespRun &run)
+{
+    // Telemetry still waiting for its set-point is drawn, then the plot stops where
+    // the sweep ended so that it can be looked at.
+    m_freqRespPlot->clearSetpoints();
+    m_freqRespPlot->setLiveMode(false);
+
+    // Deferred: the sweep may end inside the link closing, and the questions below are
+    // modal.
+    QTimer::singleShot(0, this, [this, run]() mutable {
+        if (!run.disableError.isEmpty())
+            QMessageBox::warning(this, tr("Frequency Response"), run.disableError);
+        // Closing the window discards the sweep; the user agreed to that.
+        if (m_closePending)
+            return;
+        if (run.steps.empty()) {
+            setFreqRespStatus(run.failure.isEmpty() ? tr("Stopped.")
+                                                    : tr("Stopped: %1").arg(run.failure));
+            return;
+        }
+        if (run.interrupted
+            && !askSaveInterrupted(tr("Frequency Response stopped"), run.failure)) {
+            setFreqRespStatus(tr("Stopped; the data were discarded."));
+            return;
+        }
+        saveFreqRespRun(std::move(run));
+    });
+}
+
+void MainWindow::saveFreqRespRun(FreqRespRun run)
+{
+    FreqRespRecord record = m_freqRecord;
+    record.started = run.started;
+    record.spec = run.spec;
+    record.interrupted = run.interrupted;
+
+    const QString root = ConfigManager::resolveRecentTestsPath(m_config.storage);
+    const int logRateHz = m_config.storage.log_rate_hz;
+    setFreqRespStatus(tr("Calculating..."));
+    // The points were measured as the sweep ran; what is left is the summary and
+    // several files of recordings, which should not freeze the window either.
+    m_freqSaveWatcher->setFuture(QtConcurrent::run([this, record, run = std::move(run), root,
+                                                    logRateHz] {
+        FreqRespRecord complete = record;
+        std::vector<FreqRespPoint> points;
+        for (const FreqRespStep &step : run.steps) {
+            if (!step.partial)
+                points.push_back(step.point);
+        }
+        complete.results = analysis::analyzeFreqResp(points);
+        QMetaObject::invokeMethod(
+                this, [this] { setFreqRespStatus(tr("Saving...")); }, Qt::QueuedConnection);
+        FreqRespSaveResult result;
+        result.bandwidthStatus = complete.results.bandwidthStatus;
+        result.folder =
+                storage::saveFreqResp(root, complete, run.steps, logRateHz, &result.error);
+        return result;
+    }));
+    updateUiState();
+}
+
+void MainWindow::onFreqRespSaved()
+{
+    const FreqRespSaveResult result = m_freqSaveWatcher->result();
+    if (result.folder.isEmpty()) {
+        setFreqRespStatus(tr("The test could not be saved."));
+        QMessageBox::critical(this, tr("Frequency Response"),
+                              tr("The test could not be saved: %1").arg(result.error));
+        updateUiState();
+        return;
+    }
+
+    QString status = tr("Done: %1").arg(QFileInfo(result.folder).fileName());
+    // REQ-FR-07: a bandwidth the sweep did not reach is reported, not guessed.
+    switch (result.bandwidthStatus) {
+    case BandwidthStatus::AboveRange:
+        status += QLatin1Char('\n')
+                + tr("The bandwidth is above the highest frequency tested.");
+        break;
+    case BandwidthStatus::BelowRange:
+        status += QLatin1Char('\n')
+                + tr("The bandwidth is below the lowest frequency tested.");
+        break;
+    case BandwidthStatus::NoData:
+        status += QLatin1Char('\n') + tr("No frequency could be measured.");
+        break;
+    case BandwidthStatus::Found:
+        break;
+    }
+    setFreqRespStatus(status);
+    showStatusMessage(tr("Test saved to %1.").arg(QDir::toNativeSeparators(result.folder)));
+    // The test is known to the list from now on; its card arrives with the next stage,
+    // so it is not opened and the list keeps showing what it shows.
+    QString error;
+    if (const auto entry = storage::readTestEntry(result.folder, TestType::FreqResp, &error)) {
+        m_tests.erase(std::remove_if(m_tests.begin(), m_tests.end(),
+                                     [&entry](const storage::TestEntry &other) {
+                                         return other.folder == entry->folder;
+                                     }),
+                      m_tests.end());
+        m_tests.push_back(*entry);
+    } else {
+        showStatusMessage(error);
+    }
+    updateUiState();
+}
+
+void MainWindow::setFreqRespConditionsEnabled(bool enabled)
+{
+    const QList<QWidget *> fields = {
+            ui->FreqRespTestNameLineEdit, ui->FreqRespCommentLineEdit,
+            ui->FreqRespRefValueGroupBox, ui->FreqRespAmplitudeSpinBox,
+            ui->FreqRespFirstFreqSpinBox, ui->FreqRespLastFreqSpinBox,
+            ui->FreqRespStepSpinBox,      ui->FreqRespKpSpinBox,
+            ui->FreqRespKdSpinBox};
+    for (QWidget *field : fields)
+        field->setEnabled(enabled);
+    // Which gains the Reference Value leaves usable is decided in one place.
+    if (enabled)
+        refreshFreqRespUnits();
+}
+
+void MainWindow::setFreqRespStatus(const QString &text)
+{
+    m_freqStatusText = text;
+    ui->FreqRespStatusLabel->setText(text);
+}
+
+void MainWindow::updateFreqRespTexts()
+{
+    QString caption = tr("Run Test");
+    if (m_freqSession && m_freqSession->isActive()) {
+        caption = m_freqSession->state() == FreqRespSession::State::Finishing ? tr("Stopping...")
+                                                                              : tr("Stop Test");
+    }
+    ui->FreqRespRunTestPushButton->setText(caption);
+    ui->FreqRespStatusLabel->setText(m_freqStatusText.isEmpty() ? tr("Ready") : m_freqStatusText);
+    ui->FreqRespCurFreqValueLabel->setText(std::isfinite(m_freqCurrent)
+                                                   ? QString::number(m_freqCurrent, 'f', 2)
+                                                   : kNoValue);
+
+    const AngleUnit unit = angleUnit();
+    ui->FreqRespPositionUnitLabel->setText(QString::fromLatin1(units::angleSuffix(unit)));
+    ui->FreqRespVelocityUnitLabel->setText(QString::fromLatin1(units::angularVelocitySuffix(unit)));
+    m_freqLiveDirty = true;
+    updateFreqRespLiveValues();
+}
+
+void MainWindow::updateFreqRespLiveValues()
+{
+    if (!m_freqLiveDirty)
+        return;
+    m_freqLiveDirty = false;
+    const AngleUnit unit = angleUnit();
+    const auto number = [](double value) { return QString::number(value, 'f', 3); };
+    ui->FreqRespPositionValueLabel->setText(
+            number(units::fromRadians(m_freqLiveSample.position, unit)));
+    ui->FreqRespVelocityValueLabel->setText(
+            number(units::fromRadians(m_freqLiveSample.velocity, unit)));
+    ui->FreqRespTorqueValueLabel->setText(number(m_freqLiveSample.torque));
 }
 
 // --- recent results --------------------------------------------------------------------
@@ -1898,10 +2322,8 @@ void MainWindow::setupRecentResultsUi()
     tree->setUniformRowHeights(true);
     tree->setSelectionMode(QAbstractItemView::SingleSelection);
     tree->setContextMenuPolicy(Qt::CustomContextMenu);
-    tree->header()->setStretchLastSection(false);
-    tree->header()->setSectionResizeMode(0, QHeaderView::Stretch);
-    tree->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
-    tree->header()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
+    // The name gets what the date and the time leave; the dividers can be dragged.
+    m_testListColumns = new ResizableColumns(tree, tree->header(), 0);
     connect(tree, &QTreeWidget::itemClicked, this, &MainWindow::onTestItemActivated);
     connect(tree, &QTreeWidget::itemActivated, this, &MainWindow::onTestItemActivated);
     connect(tree, &QTreeWidget::customContextMenuRequested, this,
@@ -1939,7 +2361,12 @@ void MainWindow::onRecentTestsScanned()
             found.push_back(entry);
     }
     m_tests = std::move(found);
-    populateTestList(m_resultsCard->hasTest() ? m_resultsCard->entry().folder : QString());
+    QString selected;
+    if (compareActive())
+        selected = m_compare->hasSecond() ? m_compare->secondEntry().folder : QString();
+    else if (m_resultsCard->hasTest())
+        selected = m_resultsCard->entry().folder;
+    populateTestList(selected);
 }
 
 void MainWindow::populateTestList(const QString &selectFolder)
@@ -1960,10 +2387,28 @@ void MainWindow::populateTestList(const QString &selectFolder)
     const QSignalBlocker blocker(tree);
     tree->clear();
     QTreeWidgetItem *selected = nullptr;
+    const bool comparing = compareActive();
     for (const storage::TestEntry *entry : std::as_const(shown)) {
         auto *item = new QTreeWidgetItem(tree, {entry->testName, entry->date, entry->time});
         item->setData(0, Qt::UserRole, entry->folder);
-        item->setToolTip(0, QDir::toNativeSeparators(entry->folder));
+        QString tooltip = QDir::toNativeSeparators(entry->folder);
+        // In compare mode the list offers what can be put beside the main test
+        // (REQ-UI-RECENT-06); the main test itself is marked.
+        if (comparing) {
+            QString reason;
+            if (entry->folder == m_compare->mainEntry().folder) {
+                QFont font = item->font(0);
+                font.setBold(true);
+                for (int column = 0; column < tree->columnCount(); ++column)
+                    item->setFont(column, font);
+                tooltip = tr("The test being compared") + QLatin1Char('\n') + tooltip;
+            } else if (!canCompareWith(*entry, &reason)) {
+                item->setFlags(item->flags() & ~Qt::ItemIsEnabled);
+                tooltip = reason + QLatin1Char('\n') + tooltip;
+            }
+        }
+        for (int column = 0; column < tree->columnCount(); ++column)
+            item->setToolTip(column, tooltip);
         if (entry->folder == selectFolder)
             selected = item;
     }
@@ -1981,6 +2426,7 @@ void MainWindow::populateTestList(const QString &selectFolder)
     const int name = metrics.averageCharWidth() * 12;
     tree->setMinimumWidth(name + date + time + 3 * padding + 2 * tree->frameWidth()
                           + tree->verticalScrollBar()->sizeHint().width());
+    m_testListColumns->fit();
 }
 
 const storage::TestEntry *MainWindow::entryForItem(const QTreeWidgetItem *item) const
@@ -1997,7 +2443,12 @@ const storage::TestEntry *MainWindow::entryForItem(const QTreeWidgetItem *item) 
 
 void MainWindow::onTestItemActivated(QTreeWidgetItem *item)
 {
-    if (const storage::TestEntry *entry = entryForItem(item))
+    const storage::TestEntry *entry = entryForItem(item);
+    if (!entry)
+        return;
+    if (compareActive())
+        selectCompareTest(*entry);
+    else
         openResultsCard(*entry);
 }
 
@@ -2088,7 +2539,11 @@ void MainWindow::renameStoredTest(QTreeWidgetItem *item)
     }
     if (m_resultsCard->hasTest() && m_resultsCard->entry().folder == entry.folder)
         m_resultsCard->updateEntry(*renamed);
-    populateTestList(renamed->folder);
+    m_compare->updateEntry(entry.folder, *renamed);
+    // In compare mode the selection stays on the second test, whichever was renamed.
+    populateTestList(compareActive()
+                             ? (m_compare->hasSecond() ? m_compare->secondEntry().folder : QString())
+                             : renamed->folder);
     showStatusMessage(tr("Renamed to %1.").arg(QFileInfo(renamed->folder).fileName()));
 }
 
@@ -2113,6 +2568,14 @@ void MainWindow::deleteStoredTest(QTreeWidgetItem *item)
     const bool ok = storage::deleteTest(entry, &error);
     if (m_resultsCard->hasTest() && m_resultsCard->entry().folder == entry.folder)
         showStartPage();
+    // Without its main test there is nothing to compare; without the second one the
+    // comparison waits for another pick.
+    if (compareActive()) {
+        if (m_compare->mainEntry().folder == entry.folder)
+            showStartPage();
+        else if (m_compare->hasSecond() && m_compare->secondEntry().folder == entry.folder)
+            m_compare->clearSecond();
+    }
     // Whatever could not be removed is no longer a whole test either.
     m_tests.erase(std::remove_if(m_tests.begin(), m_tests.end(),
                                  [&entry](const storage::TestEntry &other) {
@@ -2235,13 +2698,14 @@ bool MainWindow::confirmOverwrite(const QStringList &files)
     return QMessageBox::question(this, tr("Save plot"), text) == QMessageBox::Yes;
 }
 
-void MainWindow::onResultsSaveClicked()
+void MainWindow::runPlotSaveDialog(
+        const QString &suggestedName,
+        const std::function<QStringList(const SaveFileDialog::Options &)> &plannedFiles,
+        const std::function<bool(const SaveFileDialog::Options &, QString *)> &save)
 {
-    if (!m_resultsCard->isLoaded())
-        return;
     SaveFileDialog dialog(this);
     dialog.setDefaults(m_config.ui, m_config.ui.theme);
-    dialog.setSuggestedName(m_resultsCard->suggestedFileName());
+    dialog.setSuggestedName(suggestedName);
     if (dialog.exec() != QDialog::Accepted)
         return;
     const SaveFileDialog::Options options = dialog.options();
@@ -2249,13 +2713,136 @@ void MainWindow::onResultsSaveClicked()
         showStatusMessage(tr("No file was selected."));
         return;
     }
-    if (!confirmOverwrite(m_resultsCard->plannedFiles(options)))
+    if (!confirmOverwrite(plannedFiles(options)))
         return;
     QString error;
-    const bool ok = m_resultsCard->save(options, &error);
+    const bool ok = save(options, &error);
     showStatusMessage(ok ? tr("Saved to %1.").arg(QDir::toNativeSeparators(options.path)) : error);
     if (!ok)
         QMessageBox::warning(this, tr("Save plot"), error);
+}
+
+void MainWindow::onResultsSaveClicked()
+{
+    if (!m_resultsCard->isLoaded())
+        return;
+    runPlotSaveDialog(
+            m_resultsCard->suggestedFileName(),
+            [this](const SaveFileDialog::Options &options) {
+                return m_resultsCard->plannedFiles(options);
+            },
+            [this](const SaveFileDialog::Options &options, QString *error) {
+                return m_resultsCard->save(options, error);
+            });
+}
+
+// --- compare mode -------------------------------------------------------------------------
+
+void MainWindow::setupCompareUi()
+{
+    CompareController::Widgets widgets;
+    widgets.title = ui->CompareTitleLabel;
+    widgets.test1 = {ui->Test1NameLabel, ui->CompareTest1DateLabel, ui->CompareTest1TimeLabel,
+                     ui->CompareTest1CommentLabel};
+    widgets.test2 = {ui->Test2NameLabel, ui->CompareTest2DateLabel, ui->CompareTest2TimeLabel,
+                     ui->CompareTest2CommentLabel};
+    widgets.conditions = ui->ConditionsTableWidget;
+    widgets.numResults = ui->NumResultsTableWidget;
+    widgets.plotType = ui->ComparePlotTypeComboBox;
+    widgets.plotData = ui->ComparePlotDataComboBox;
+    widgets.pointX = ui->PlotXPosLabel_3;
+    widgets.pointY = ui->PlotYPosLabel_3;
+    widgets.distanceX = ui->PlotDistLabel_5;
+    widgets.distanceY = ui->PlotDistLabel_6;
+    m_compare = new CompareController(widgets, m_comparePlot, this);
+    connect(m_compare, &CompareController::stateChanged, this, &MainWindow::updateUiState);
+    connect(m_compare, &CompareController::warning, this, [this](const QString &text) {
+        // Deferred, so the page is on screen behind the message.
+        QTimer::singleShot(0, this, [this, text] {
+            QMessageBox::warning(this, tr("Compare"), text);
+        });
+    });
+    connect(ui->ComparePushButton, &QPushButton::clicked, this, &MainWindow::onCompareClicked);
+}
+
+bool MainWindow::compareActive() const
+{
+    return m_compare && m_compare->isOpen()
+            && ui->MainStackedWidget->currentWidget() == ui->page3_compare;
+}
+
+void MainWindow::onCompareClicked()
+{
+    if (!m_resultsCard->hasTest() || testActive())
+        return;
+    // Taken before the page changes, which puts the card away.
+    const storage::TestEntry entry = m_resultsCard->entry();
+    showPage(ui->page3_compare);
+    m_compare->open(entry);
+    // Only tests of the same type can be compared, so the list shows that type.
+    {
+        const QSignalBlocker blocker(ui->CTestTypeComboBox);
+        ui->CTestTypeComboBox->setCurrentIndex(static_cast<int>(entry.type));
+    }
+    populateTestList();
+    ui->TestListTreeWidget->clearSelection();
+    updateUiState();
+}
+
+bool MainWindow::canCompareWith(const storage::TestEntry &entry, QString *reason) const
+{
+    const storage::TestEntry &main = m_compare->mainEntry();
+    if (entry.folder == main.folder) {
+        *reason = tr("This is the test being compared. Select another test.");
+        return false;
+    }
+    if (entry.type != main.type) {
+        *reason = tr("Only tests of the same type can be compared.");
+        return false;
+    }
+    // REQ-TR-09: square, sine and triangle tests have different results.
+    const std::optional<TrajForm> form = m_compare->trajForm();
+    if (form && entry.trajForm != form) {
+        *reason = tr("Only tests with the same waveform (%1) can be compared.")
+                          .arg(metric_names::enumText(QStringLiteral("traj_form"),
+                                                      static_cast<int>(*form)));
+        return false;
+    }
+    return true;
+}
+
+void MainWindow::selectCompareTest(const storage::TestEntry &entry)
+{
+    if (testActive())
+        return;
+    QString reason;
+    if (!canCompareWith(entry, &reason)) {
+        showStatusMessage(reason);
+        // The selection goes back to the test that is shown on the right.
+        populateTestList(m_compare->hasSecond() ? m_compare->secondEntry().folder : QString());
+        if (!m_compare->hasSecond())
+            ui->TestListTreeWidget->clearSelection();
+        return;
+    }
+    if (m_compare->hasSecond() && m_compare->secondEntry().folder == entry.folder)
+        return;
+    m_compare->setSecond(entry);
+    populateTestList(entry.folder);
+    updateUiState();
+}
+
+void MainWindow::onCompareSaveClicked()
+{
+    if (!m_compare->isLoaded())
+        return;
+    runPlotSaveDialog(
+            m_compare->suggestedFileName(),
+            [this](const SaveFileDialog::Options &options) {
+                return m_compare->plannedFiles(options);
+            },
+            [this](const SaveFileDialog::Options &options, QString *error) {
+                return m_compare->save(options, error);
+            });
 }
 
 // --- plots --------------------------------------------------------------------------------
@@ -2334,11 +2921,12 @@ void MainWindow::applyConfig(const AppConfig &config)
     // New limits take effect on a run that is already going.
     m_liveSession->setSafetyLimits(m_config.safety);
     m_trajSession->setSafetyLimits(m_config.safety);
+    m_freqSession->setSafetyLimits(m_config.safety);
     applyUiSettings();
     updateHeaderLabels();
     // Another recent_tests folder is another list; the tests are not moved over.
     if (ConfigManager::resolveRecentTestsPath(m_config.storage) != m_recentTestsRoot) {
-        if (ui->MainStackedWidget->currentWidget() == ui->page2_results)
+        if (ui->MainStackedWidget->currentWidget() == ui->page2_results || compareActive())
             showStartPage();
         rescanRecentTests();
     }
@@ -2440,7 +3028,8 @@ void MainWindow::requestDisconnect()
     if (m_disconnectPending)
         return;
     const bool trajActive = m_trajSession->isActive();
-    if (!m_liveSession->isActive() && !trajActive) {
+    const bool freqActive = m_freqSession->isActive();
+    if (!m_liveSession->isActive() && !trajActive && !freqActive) {
         disconnectLink();
         return;
     }
@@ -2449,9 +3038,10 @@ void MainWindow::requestDisconnect()
     // onTrajRespStateChanged(), is what lets the link close. A Trajectory Response
     // run then asks whether to keep its data, as after any other stop.
     m_disconnectPending = true;
-    m_disconnectTimer->start(trajActive ? kTrajCloseWaitMs : kCloseWaitMs);
-    if (trajActive) {
+    m_disconnectTimer->start(trajActive || freqActive ? kTrajCloseWaitMs : kCloseWaitMs);
+    if (trajActive || freqActive) {
         m_trajSession->stop();
+        m_freqSession->stop();
         showStatusMessage(tr("Stopping the test before disconnecting..."));
     } else {
         m_liveSession->stop();
@@ -2932,15 +3522,18 @@ void MainWindow::updateUiState()
     // drives or drop the link from under it.
     const bool liveActive = m_liveSession && m_liveSession->isActive();
     const bool trajActive = m_trajSession && m_trajSession->isActive();
-    const bool trajSaving = m_trajSaveWatcher && m_trajSaveWatcher->isRunning();
-    const bool anyTest = liveActive || trajActive;
+    const bool freqActive = m_freqSession && m_freqSession->isActive();
+    const bool automatedActive = trajActive || freqActive;
+    // One test is written at a time, and none starts while one is being written.
+    const bool saving = testSaving();
+    const bool anyTest = liveActive || automatedActive;
     const bool writing = m_registerWriteBatch >= 0;
     const bool driveBusy = writing || m_waitingForRestart;
 
     // Disconnect stays available during a test: it stops the test first. Preferences
     // are locked for an automated test (REQ-TEST-08).
     ui->connectBtn->setEnabled(!m_connecting && !m_disconnectPending);
-    ui->PreferencesPushButton->setEnabled(!trajActive);
+    ui->PreferencesPushButton->setEnabled(!automatedActive);
     ui->connectBtn->setText(m_disconnectPending ? tr("Disconnecting...")
                                     : connected       ? tr("Disconnect")
                                     : m_connecting    ? tr("Connecting...")
@@ -2954,22 +3547,26 @@ void MainWindow::updateUiState()
     ui->GetKtRunTestPushButton->setEnabled(testsAvailable);
     ui->PerfRunTestPushButton->setEnabled(testsAvailable);
     ui->BwRunTestPushButton->setEnabled(testsAvailable);
-    ui->FreqRespRunTestPushButton->setEnabled(testsAvailable);
 
     // Run Test doubles as Stop Test; only the finishing sequence leaves nothing to
     // press. Invalid conditions keep it blocked (REQ-TEST-05).
     m_trajConditionsValid = validateTrajRespConditions();
     ui->TrajRespRunTestPushButton->setEnabled(
             trajActive ? m_trajSession->state() != TrajRespSession::State::Finishing
-                       : haveDrive && !driveBusy && !liveActive && !trajSaving
+                       : haveDrive && !driveBusy && !liveActive && !freqActive && !saving
                                && m_trajConditionsValid);
+    m_freqConditionsValid = validateFreqRespConditions();
+    ui->FreqRespRunTestPushButton->setEnabled(
+            freqActive ? m_freqSession->state() != FreqRespSession::State::Finishing
+                       : haveDrive && !driveBusy && !liveActive && !trajActive && !saving
+                               && m_freqConditionsValid);
 
     // Run doubles as Stop, so it stays usable while starting; only the moment the
     // drive is being switched off leaves nothing to press.
     const bool stopping = m_liveSession
             && m_liveSession->state() == LiveTestSession::State::Stopping;
     ui->RunLiveTestPushButton->setEnabled(liveActive ? !stopping
-                                                     : haveDrive && !driveBusy && !trajActive);
+                                                     : haveDrive && !driveBusy && !automatedActive);
     ui->RegistersGroupBox->setEnabled(haveDrive && !anyTest && !driveBusy);
     ui->WriteRegisterLiveTestPushButton->setEnabled(
             haveDrive && !anyTest && !driveBusy && m_registerPanel
@@ -2980,14 +3577,15 @@ void MainWindow::updateUiState()
                         tr("Connect an actuator to open Live Test."));
     updateBenchAvailability();
 
-    // The results card acts on the stored test it shows. Compare mode arrives in the
-    // next stage.
+    // The results card acts on the stored test it shows.
     const bool haveCard = m_resultsCard && m_resultsCard->hasTest();
+    const bool comparing = compareActive();
     // Run Again sets up a new run on the actuator, so it needs the link.
-    ui->RunAgainPushButton->setEnabled(connected && haveCard && !anyTest && !trajSaving);
+    ui->RunAgainPushButton->setEnabled(connected && haveCard && !anyTest && !saving);
     ui->RunAgainPushButton->setToolTip(
             connected ? QString() : tr("Connect to the actuator to run the test again."));
-    ui->ComparePushButton->setEnabled(false);
+    ui->ComparePushButton->setEnabled(haveCard && !anyTest);
+    ui->CompareSaveAsPushButton->setEnabled(comparing && m_compare->isLoaded());
     ui->SaveAsPushButton->setEnabled(haveCard && m_resultsCard->isLoaded());
     // Only Get k_t offers this, and only from its own card.
     ui->WriteKtPushButton->setVisible(false);
@@ -3001,7 +3599,10 @@ void MainWindow::updateUiState()
     ui->NewTestComboBox->setEnabled(connected && !anyTest);
     ui->NewTestComboBox->setToolTip(
             connected ? QString() : tr("Connect to the actuator to start a new test."));
-    ui->CTestTypeComboBox->setEnabled(!anyTest);
+    // Only tests of one type are compared (REQ-UI-CMP-08).
+    ui->CTestTypeComboBox->setEnabled(!anyTest && !comparing);
+    ui->CTestTypeComboBox->setToolTip(
+            comparing ? tr("Only tests of the same type can be compared.") : QString());
     ui->TestListTreeWidget->setEnabled(!anyTest);
 
     // Always available, connection or not.
@@ -3022,7 +3623,9 @@ void MainWindow::closeEvent(QCloseEvent *event)
     // A running test is switched off first; the window closes once is_on = false has
     // been answered, or when the wait runs out.
     const bool trajActive = m_trajSession->isActive();
-    if ((m_liveSession->isActive() || trajActive) && !m_closeWaitExpired) {
+    const bool freqActive = m_freqSession->isActive();
+    const bool automatedActive = trajActive || freqActive;
+    if ((m_liveSession->isActive() || automatedActive) && !m_closeWaitExpired) {
         if (!m_closePending) {
             if (trajActive
                 && QMessageBox::question(this, tr("Trajectory Response"),
@@ -3033,12 +3636,22 @@ void MainWindow::closeEvent(QCloseEvent *event)
                 event->ignore();
                 return;
             }
+            if (freqActive
+                && QMessageBox::question(this, tr("Frequency Response"),
+                                         tr("A Frequency Response test is running. Stop it "
+                                            "and close the program? The data collected so "
+                                            "far will be discarded."))
+                        != QMessageBox::Yes) {
+                event->ignore();
+                return;
+            }
             m_closePending = true;
             m_liveSession->stop();
             m_trajSession->stop();
-            showStatusMessage(trajActive ? tr("Stopping the test before closing...")
-                                         : tr("Stopping Live Test before closing..."));
-            QTimer::singleShot(trajActive ? kTrajCloseWaitMs : kCloseWaitMs, this, [this] {
+            m_freqSession->stop();
+            showStatusMessage(automatedActive ? tr("Stopping the test before closing...")
+                                              : tr("Stopping Live Test before closing..."));
+            QTimer::singleShot(automatedActive ? kTrajCloseWaitMs : kCloseWaitMs, this, [this] {
                 m_closeWaitExpired = true;
                 close();
             });
@@ -3050,11 +3663,13 @@ void MainWindow::closeEvent(QCloseEvent *event)
     // A finished run still being written is let through: its folder would be left
     // half written otherwise.
     m_trajSaveWatcher->waitForFinished();
+    m_freqSaveWatcher->waitForFinished();
     saveSettings();
     // The link below closes with its signals blocked, so a session the wait above
     // gave up on is shut down here rather than through DriveLink::aboutToClose.
     m_liveSession->shutdown();
     m_trajSession->shutdown();
+    m_freqSession->shutdown();
     // Nothing is shown for a link closed on the way out.
     {
         const QSignalBlocker blocker(m_link);

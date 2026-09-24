@@ -1,6 +1,7 @@
 #include "ui/theme_manager.h"
 
 #include "third_party/qcustomplot/qcustomplot.h"
+#include "ui/plot_legend_toggle.h"
 
 #include <QApplication>
 #include <QFont>
@@ -413,13 +414,17 @@ QString itemViewStyle()
             "QHeaderView { background-color: transparent; }"
             // The right padding is the lane the sort arrow sits in; without it
             // the arrow would be drawn over a right-aligned column title.
+            // The line on the right of a title is the divider that is dragged to
+            // resize its column.
             "QHeaderView::section { background-color: @header; color: @textSecondary;"
             " font-weight: 600; padding: 4px 18px 4px 6px; border: none;"
-            " border-bottom: 1px solid @border; }"
+            " border-bottom: 1px solid @border; border-right: 1px solid @inputBorder; }"
             "QHeaderView::section:hover { background-color: @hover; color: @text; }"
-            // The frame is rounded, so the outer corners of the header follow it.
+            // The frame is rounded, so the outer corners of the header follow it;
+            // the frame is also the last column's right edge.
             "QHeaderView::section:first { border-top-left-radius: 5px; }"
-            "QHeaderView::section:last { border-top-right-radius: 5px; }"
+            "QHeaderView::section:last { border-top-right-radius: 5px; border-right: none; }"
+            "QHeaderView::section:only-one { border-right: none; }"
             // Styling a section at all takes its sort arrow away from the style
             // engine; the spin-box triangles are the same mark at the same size.
             "QHeaderView::up-arrow, QHeaderView::down-arrow {"
@@ -667,6 +672,8 @@ void ThemeManager::applyPlotTheme(QCustomPlot *plot, const QString &theme, int f
         plot->legend->setBrush(QBrush(legendBack));
         plot->legend->setBorderPen(QPen(color(t.border)));
         plot->legend->setTextColor(foreground);
+        // The names of curves hidden from the legend stay greyed out.
+        PlotLegendToggle::updateItemColors(plot);
         QFont legendFont = plot->legend->font();
         legendFont.setPointSize(fontSize);
         plot->legend->setFont(legendFont);

@@ -567,3 +567,13 @@ bool DriveLink::latestTelemetry(quint8 nodeId, TelemetrySample *sample) const
 {
     return m_bridge->latestTelemetry(nodeId, sample);
 }
+
+void DriveLink::startTelemetryRecording(quint8 nodeId, int reserve)
+{
+    m_bridge->startRecording(nodeId, reserve);
+}
+
+TelemetryBatch DriveLink::takeTelemetryRecording()
+{
+    return m_bridge->takeRecording();
+}
