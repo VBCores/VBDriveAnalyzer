@@ -5,12 +5,11 @@
 #include "savefiledialog.h"
 #include "storage/test_index.h"
 #include "storage/test_params.h"
+#include "ui/test_result_view.h"
 
 #include <QObject>
 #include <QString>
 #include <QStringList>
-
-#include <optional>
 
 QT_BEGIN_NAMESPACE
 class QComboBox;
@@ -27,7 +26,7 @@ class TransientLoader;
 ///
 /// The main test is the one whose card Compare was pressed on; the second is picked
 /// in the list afterwards and can be replaced or taken away while the page is open.
-/// Only Trajectory Response can be compared so far.
+/// The plot type combo offers the plots both tests have (REQ-UI-CMP-09).
 class CompareController : public QObject
 {
     Q_OBJECT
@@ -75,9 +74,6 @@ public:
     bool hasSecond() const { return m_tests[1].present; }
     const storage::TestEntry &mainEntry() const { return m_tests[0].entry; }
     const storage::TestEntry &secondEntry() const { return m_tests[1].entry; }
-    /// Waveform of the main test, which the second one must share; empty when its
-    /// params.yaml does not say.
-    std::optional<TrajForm> trajForm() const;
     /// Whatever is shown has been read: the main recording, and the second one if
     /// a second test is there.
     bool isLoaded() const;
@@ -106,10 +102,30 @@ private:
         storage::TestParams params;
         TransientLoader *loader = nullptr;
         bool present = false;
+        QVector<PlotKind> kinds;
     };
 
-    /// Reads the params.yaml of side `index` and starts reading its recording.
+    /// What one side has to draw from: its file, or why there is none yet.
+    struct SideData
+    {
+        const storage::CsvTable *table = nullptr;
+        QString error;
+        bool loading = false;
+    };
+
+    /// One file of All Plots: a plot of the tests with the quantity it shows.
+    struct PlotJob
+    {
+        int kind = 0;
+        PlotSignal signal = PlotSignal::Position;
+    };
+
+    /// Reads the params.yaml of side `index` and the plots it has.
     void load(int index, const storage::TestEntry &entry);
+    /// Forgets side `index`, keeping its loader.
+    void reset(int index);
+    /// Starts reading, for each side, the file of the plot picked.
+    void loadCurrentKind();
     void onLoaded();
     /// Header, tables and plot again, after either side changed.
     void refreshAll();
@@ -126,16 +142,28 @@ private:
     bool differs(const QString &path, const storage::ParamValue *first,
                  const storage::ParamValue *second) const;
     void fillCombos();
+    /// The plots both tests have, in the main test's order, keeping the one picked.
+    void fillPlotTypes();
+    void onPlotTypeChanged();
+    const PlotKind *currentKind() const;
     PlotSignal selectedSignal() const;
     void refreshPlot();
-    /// Puts `signal` of both recordings on the plot, or says why there is nothing.
-    void showSignal(PlotSignal signal);
+    /// Puts `kind` of both tests on the plot, or says why there is nothing.
+    void showPicture(const PlotKind &kind, PlotSignal signal, const SideData sides[2]);
+    void showMeasurement();
     /// The test's name as the legend and the column headers show it.
     QString displayName(const Test &test) const;
+    QVector<PlotJob> allPlotJobs() const;
+    QString plotFileBase(const PlotKind &kind, PlotSignal signal) const;
 
     Widgets m_ui;
     ResultPlotController *m_plot = nullptr;
     Test m_tests[2];
+    /// The view of the main test's type; the second test is of the same type.
+    const TestResultView *m_view = nullptr;
+    /// What the plot type combo lists.
+    QVector<PlotKind> m_kinds;
+    QString m_xSuffix = QStringLiteral(" s");
     ResizableColumns *m_conditionsColumns = nullptr;
     ResizableColumns *m_numResultsColumns = nullptr;
 

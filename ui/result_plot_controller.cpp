@@ -13,6 +13,7 @@
 
 namespace {
 constexpr double kAxisMargin = 1.05;
+constexpr double kMarkerSize = 6.0;
 
 /// A CSV cell: nothing for a value that was not measured.
 QString csvNumber(double value)
@@ -68,6 +69,13 @@ void ResultPlotController::setupPlot(QWidget *hostWidget)
                     m_hidden.remove(key);
                 else
                     m_hidden.insert(key);
+                // The curves the legend does not list go with the one it does.
+                for (int i = 0; i < m_graphs.size() && i < m_series.size(); ++i) {
+                    const Series &one = m_series.at(i);
+                    if (!one.inLegend && !one.guide && hiddenKey(one) == key)
+                        m_graphs.at(i)->setVisible(visible);
+                }
+                m_plot->replot(QCustomPlot::rpQueuedReplot);
             });
 
     m_layout->addWidget(m_plot);
@@ -100,17 +108,77 @@ void ResultPlotController::retranslate()
 {
     if (!m_initialized)
         return;
-    m_plot->xAxis->setLabel(m_xLabel);
-    m_plot->yAxis->setLabel(m_yLabel);
+    // Stacked panels share the X axis, which is named once, under the lowest.
+    m_plot->xAxis->setLabel(m_lowerRect ? QString() : m_xLabel);
+    m_plot->yAxis->setLabel(m_yLabels.value(0));
+    if (m_lowerRect) {
+        m_lowerRect->axis(QCPAxis::atBottom)->setLabel(m_xLabel);
+        m_lowerRect->axis(QCPAxis::atLeft)->setLabel(m_yLabels.value(1));
+    }
     m_plot->replot(QCustomPlot::rpQueuedReplot);
 }
 
 void ResultPlotController::setAxisLabels(const QString &xLabel, const QString &yLabel,
                                          const QString &keyColumn)
 {
+    setAxisLabels(xLabel, QStringList{yLabel}, keyColumn);
+}
+
+void ResultPlotController::setAxisLabels(const QString &xLabel, const QStringList &yLabels,
+                                         const QString &keyColumn)
+{
     m_xLabel = xLabel;
-    m_yLabel = yLabel;
+    m_yLabels = yLabels;
     m_keyColumn = keyColumn;
+    retranslate();
+}
+
+QCPAxisRect *ResultPlotController::panelRect(int panel) const
+{
+    return panel > 0 && m_lowerRect ? m_lowerRect.data() : m_plot->axisRect();
+}
+
+void ResultPlotController::removeGraphs()
+{
+    // Graph by graph rather than clearGraphs(): the measuring markers are a graph too.
+    for (QCPGraph *graph : std::as_const(m_graphs))
+        m_plot->removeGraph(graph);
+    m_graphs.clear();
+}
+
+void ResultPlotController::setPanelCount(int count)
+{
+    removeGraphs();
+    // Points picked on the previous picture mean nothing on this one; clearing them
+    // also brings the markers back to the upper panel before the lower one goes.
+    m_measure->clear();
+    const bool lower = count > 1;
+    if (lower == !m_lowerRect.isNull())
+        return;
+
+    if (lower) {
+        auto *rect = new QCPAxisRect(m_plot);
+        m_plot->plotLayout()->addElement(1, 0, rect);
+        if (!m_marginGroup)
+            m_marginGroup = new QCPMarginGroup(m_plot);
+        // The plot areas line up whatever the width of their tick labels.
+        m_plot->axisRect()->setMarginGroup(QCP::msLeft | QCP::msRight, m_marginGroup);
+        rect->setMarginGroup(QCP::msLeft | QCP::msRight, m_marginGroup);
+        // One X axis in effect: zooming or panning either panel moves both.
+        QCPAxis *upperX = m_plot->xAxis;
+        QCPAxis *lowerX = rect->axis(QCPAxis::atBottom);
+        connect(upperX, qOverload<const QCPRange &>(&QCPAxis::rangeChanged), lowerX,
+                qOverload<const QCPRange &>(&QCPAxis::setRange));
+        connect(lowerX, qOverload<const QCPRange &>(&QCPAxis::rangeChanged), upperX,
+                qOverload<const QCPRange &>(&QCPAxis::setRange));
+        m_lowerRect = rect;
+        ThemeManager::applyPlotTheme(m_plot, m_theme, m_settings.plot_font_size);
+    } else {
+        // Deletes the panel with its axes; the row it leaves is taken out after it.
+        m_plot->plotLayout()->remove(m_lowerRect);
+        m_plot->plotLayout()->simplify();
+        m_lowerRect = nullptr;
+    }
     retranslate();
 }
 
@@ -124,6 +192,10 @@ void ResultPlotController::applyPens(const QString &theme)
     // the tests apart instead, and the line style the role.
     for (int i = 0; i < m_graphs.size() && i < m_series.size(); ++i) {
         const Series &series = m_series.at(i);
+        if (series.guide) {
+            m_graphs.at(i)->setPen(QPen(ThemeManager::axisColor(theme), 1, Qt::DashLine));
+            continue;
+        }
         QColor colour;
         if (m_comparison) {
             colour = series.dataset == 0 ? ThemeManager::measuredColor(theme)
@@ -170,31 +242,44 @@ void ResultPlotController::setSeries(const QVector<Series> &series)
     if (!m_initialized)
         return;
 
-    // Graph by graph rather than clearGraphs(): the measuring markers are a graph too.
-    for (QCPGraph *graph : std::as_const(m_graphs))
-        m_plot->removeGraph(graph);
-    m_graphs.clear();
+    setPanelCount(m_yLabels.size());
     m_graphs.reserve(series.size());
-    // Points picked on the previous picture mean nothing on this one.
-    m_measure->clear();
+
+    // Only what the legend lists can be hidden, and brought back.
+    QSet<int> listed;
+    for (const Series &one : series) {
+        if (one.inLegend && !one.guide)
+            listed.insert(hiddenKey(one));
+    }
+    int legendCount = 0;
+    for (const Series &one : series)
+        legendCount += one.inLegend && !one.guide ? 1 : 0;
 
     for (const Series &one : series) {
-        QCPGraph *graph = m_plot->addGraph();
+        const QCPAxisRect *rect = panelRect(one.panel);
+        QCPGraph *graph = m_plot->addGraph(rect->axis(QCPAxis::atBottom),
+                                           rect->axis(QCPAxis::atLeft));
         graph->setName(one.name);
         graph->setAdaptiveSampling(true);
         // setData() sorts unless told the keys are already ascending; result files
         // are written in order, so the copy is spared.
         graph->setData(one.keys, one.values, true);
+        if (one.markers)
+            graph->setScatterStyle(QCPScatterStyle(QCPScatterStyle::ssCircle, kMarkerSize));
+        if (!one.inLegend || one.guide)
+            graph->removeFromLegend();
         // A curve hidden from the legend stays hidden on the next picture, e.g. the
         // reference after switching to another quantity.
         // A lone curve has no legend to bring it back with, so it is always shown.
-        graph->setVisible(series.size() < 2 || !m_hidden.contains(hiddenKey(one)));
+        const int key = hiddenKey(one);
+        graph->setVisible(one.guide || legendCount < 2 || !listed.contains(key)
+                          || !m_hidden.contains(key));
         m_graphs.push_back(graph);
     }
 
     applyPens(m_theme);
     PlotLegendToggle::updateItemColors(m_plot);
-    m_plot->legend->setVisible(series.size() > 1);
+    m_plot->legend->setVisible(legendCount > 1);
     rescaleAxes();
     m_plot->replot(QCustomPlot::rpQueuedReplot);
 }
@@ -204,30 +289,60 @@ void ResultPlotController::rescaleAxes()
     if (!m_initialized || m_graphs.isEmpty())
         return;
 
-    // Only the curves on show count; the markers must not stretch the view.
-    bool first = true;
-    for (QCPGraph *graph : std::as_const(m_graphs)) {
+    // Only the curves on show count; the markers must not stretch the view. The
+    // panels share the keys and have values of their own.
+    const int panels = m_lowerRect ? 2 : 1;
+    QCPRange keys;
+    bool haveKeys = false;
+    QCPRange values[2];
+    bool haveValues[2] = {false, false};
+    bool markers = false;
+    for (int i = 0; i < m_graphs.size() && i < m_series.size(); ++i) {
+        const QCPGraph *graph = m_graphs.at(i);
         if (graph->data()->isEmpty() || !graph->visible())
             continue;
-        graph->rescaleAxes(!first);
-        first = false;
+        markers = markers || m_series.at(i).markers;
+        const int panel = qBound(0, m_series.at(i).panel, panels - 1);
+        bool found = false;
+        const QCPRange keyRange = graph->getKeyRange(found);
+        if (found) {
+            if (haveKeys)
+                keys.expand(keyRange);
+            else
+                keys = keyRange;
+            haveKeys = true;
+        }
+        const QCPRange valueRange = graph->getValueRange(found);
+        if (found) {
+            if (haveValues[panel])
+                values[panel].expand(valueRange);
+            else
+                values[panel] = valueRange;
+            haveValues[panel] = true;
+        }
     }
 
-    // A flat trace rescales to a zero-height range, which QCustomPlot draws as a
-    // single line with no room around it.
-    for (QCPAxis *axis : {m_plot->xAxis, m_plot->yAxis}) {
-        QCPRange range = axis->range();
-        if (!std::isfinite(range.lower) || !std::isfinite(range.upper))
-            continue;
+    // A flat trace spans a zero-height range, which QCustomPlot draws as a single
+    // line with no room around it. Keys run edge to edge, unless the points are
+    // marked and the outer marks would be cut in half; the values get a little air
+    // above and below.
+    const auto padded = [](QCPRange range, bool margin) {
         if (qFuzzyCompare(range.lower, range.upper)) {
             const double pad = qMax(1.0, std::abs(range.lower) * 0.2);
-            axis->setRange(range.lower - pad, range.upper + pad);
-        } else if (axis == m_plot->yAxis) {
-            // Time runs edge to edge; the values get a little air above and below.
-            const double centre = (range.lower + range.upper) / 2.0;
-            const double half = (range.upper - range.lower) / 2.0 * kAxisMargin;
-            axis->setRange(centre - half, centre + half);
+            return QCPRange(range.lower - pad, range.upper + pad);
         }
+        if (!margin)
+            return range;
+        const double centre = (range.lower + range.upper) / 2.0;
+        const double half = (range.upper - range.lower) / 2.0 * kAxisMargin;
+        return QCPRange(centre - half, centre + half);
+    };
+    for (int panel = 0; panel < panels; ++panel) {
+        QCPAxisRect *rect = panelRect(panel);
+        if (haveKeys)
+            rect->axis(QCPAxis::atBottom)->setRange(padded(keys, markers));
+        if (haveValues[panel])
+            rect->axis(QCPAxis::atLeft)->setRange(padded(values[panel], true));
     }
 }
 
@@ -263,10 +378,7 @@ void ResultPlotController::clear()
     m_hidden.clear();
     if (!m_initialized)
         return;
-    for (QCPGraph *graph : std::as_const(m_graphs))
-        m_plot->removeGraph(graph);
-    m_graphs.clear();
-    m_measure->clear();
+    setPanelCount(1);
     m_plot->legend->setVisible(false);
     m_plot->replot(QCustomPlot::rpQueuedReplot);
 }
@@ -333,6 +445,8 @@ bool ResultPlotController::saveCsv(const QString &filePath, QString *error)
     // What is drawn: the curves hidden from the legend are left out.
     QVector<Series> shown;
     for (int i = 0; i < m_series.size(); ++i) {
+        if (m_series.at(i).guide)
+            continue;
         if (i >= m_graphs.size() || m_graphs.at(i)->visible())
             shown << m_series.at(i);
     }

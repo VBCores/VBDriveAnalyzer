@@ -135,6 +135,10 @@ set(PROJECT_SOURCES
     ui/result_plot_controller.h
     ui/results_card_controller.cpp
     ui/results_card_controller.h
+    ui/test_result_view.cpp
+    ui/test_result_view.h
+    ui/freq_resp_view.cpp
+    ui/freq_resp_view.h
     ui/traj_resp_view.cpp
     ui/traj_resp_view.h
     ui/transient_loader.cpp

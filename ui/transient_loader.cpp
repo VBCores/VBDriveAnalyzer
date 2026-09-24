@@ -1,8 +1,5 @@
 #include "ui/transient_loader.h"
 
-#include "storage/traj_resp_files.h"
-
-#include <QDir>
 #include <QFileInfo>
 #include <QtConcurrent/QtConcurrentRun>
 
@@ -13,16 +10,16 @@ TransientLoader::TransientLoader(QObject *parent)
     connect(m_watcher, &QFutureWatcher<Result>::finished, this, &TransientLoader::onFinished);
 }
 
-void TransientLoader::load(const QString &folder)
+void TransientLoader::load(const QString &filePath)
 {
     const int generation = ++m_generation;
     m_loading = true;
     m_loaded = false;
+    m_path = filePath;
     m_error.clear();
     m_table = storage::CsvTable{};
 
-    const QString csvPath =
-            QDir(folder).filePath(QString::fromLatin1(storage::kTrajRespTransientFile));
+    const QString csvPath = filePath;
     m_watcher->setFuture(QtConcurrent::run([csvPath, generation] {
         Result result;
         result.generation = generation;
@@ -44,6 +41,7 @@ void TransientLoader::cancel()
     ++m_generation;
     m_loading = false;
     m_loaded = false;
+    m_path.clear();
     m_error.clear();
     m_table = storage::CsvTable{};
 }

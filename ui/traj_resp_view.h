@@ -17,10 +17,18 @@ QT_BEGIN_NAMESPACE
 class QTableWidget;
 QT_END_NAMESPACE
 
+class TestResultView;
+
 /// How a stored Trajectory Response test is shown: the values of its tables, the
 /// curves of its plot and the names its plots are saved under. Shared by the
 /// results card and compare mode, so one test reads the same in both.
+///
+/// The helpers for tables, values, quantities and file names serve the other test
+/// types too: every card reads params.yaml and draws recordings the same way.
 namespace traj_resp_view {
+
+/// The results view of Trajectory Response tests.
+const TestResultView &resultView();
 
 /// The quantities of a transient recording, in the order the plot data combos list
 /// them (REQ-UI-RESULTS-08).

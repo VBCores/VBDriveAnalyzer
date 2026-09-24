@@ -23,6 +23,7 @@
 #include "ui/result_plot_controller.h"
 #include "ui/results_card_controller.h"
 #include "ui/spinbox_setup.h"
+#include "ui/test_result_view.h"
 #include "ui/theme_manager.h"
 #include "ui/translation_controller.h"
 #include "version.h"
@@ -2209,16 +2210,10 @@ void MainWindow::onFreqRespSaved()
     }
     setFreqRespStatus(status);
     showStatusMessage(tr("Test saved to %1.").arg(QDir::toNativeSeparators(result.folder)));
-    // The test is known to the list from now on; its card arrives with the next stage,
-    // so it is not opened and the list keeps showing what it shows.
+    // The finished test joins the list and its card opens (REQ-TEST-10).
     QString error;
     if (const auto entry = storage::readTestEntry(result.folder, TestType::FreqResp, &error)) {
-        m_tests.erase(std::remove_if(m_tests.begin(), m_tests.end(),
-                                     [&entry](const storage::TestEntry &other) {
-                                         return other.folder == entry->folder;
-                                     }),
-                      m_tests.end());
-        m_tests.push_back(*entry);
+        addTestToList(*entry, true);
     } else {
         showStatusMessage(error);
     }
@@ -2589,13 +2584,76 @@ void MainWindow::deleteStoredTest(QTreeWidgetItem *item)
         QMessageBox::warning(this, tr("Delete test"), error);
 }
 
+namespace {
+
+/// Reference Value of a stored test; empty when params.yaml does not say.
+std::optional<RefValue> storedRefValue(const storage::TestParams &params)
+{
+    const std::optional<double> code = params.conditionNumber(QStringLiteral("ref_value"));
+    if (code && *code >= static_cast<int>(RefValue::Position)
+        && *code <= static_cast<int>(RefValue::Torque)) {
+        return static_cast<RefValue>(static_cast<int>(*code));
+    }
+    return std::nullopt;
+}
+
+/// Puts a stored condition into its field. A field that clamps it (the drive
+/// connected now allows less than the original) is named in `adjusted`.
+void putStoredValue(QDoubleSpinBox *box, std::optional<double> value, const char *key,
+                    QStringList *adjusted)
+{
+    if (!value || !std::isfinite(*value))
+        return;
+    box->setValue(*value);
+    if (std::abs(box->value() - *value) > 0.5 * std::pow(10.0, -box->decimals()))
+        *adjusted << metric_names::displayName(QString::fromLatin1(key));
+}
+
+/// REQ-UI-RESULTS-13: the name says it is a repeat.
+QString rerunName(const storage::TestParams &params)
+{
+    const QString suffix = QStringLiteral("_rerun");
+    return storage::effectiveTestName(params.testName)
+                   .left(storage::kMaxTestNameLength - suffix.size())
+            + suffix;
+}
+
+} // namespace
+
 void MainWindow::onRunAgainClicked()
 {
     if (!m_connected || !m_resultsCard->hasTest() || testActive())
         return;
     // Taken before the page changes, which puts the card away.
     const storage::TestParams params = m_resultsCard->params();
+    const TestType type = m_resultsCard->entry().type;
 
+    QStringList adjusted;
+    switch (type) {
+    case TestType::TrajResp:
+        runAgainTrajResp(params, &adjusted);
+        break;
+    case TestType::FreqResp:
+        runAgainFreqResp(params, &adjusted);
+        break;
+    case TestType::GetKt:
+    case TestType::Performance:
+    case TestType::Bandwidth:
+        return;
+    }
+
+    updateUiState();
+    if (!adjusted.isEmpty()) {
+        QMessageBox::warning(this, tr("Run Again"),
+                             tr("These values of the original test are outside what the "
+                                "fields allow now and were adjusted:\n%1\n\nCheck them "
+                                "before running the test.")
+                                     .arg(adjusted.join(QStringLiteral(", "))));
+    }
+}
+
+void MainWindow::runAgainTrajResp(const storage::TestParams &params, QStringList *adjusted)
+{
     {
         const QSignalBlocker blocker(ui->NewTestComboBox);
         ui->NewTestComboBox->setCurrentIndex(kNewTestTrajResp);
@@ -2609,23 +2667,14 @@ void MainWindow::onRunAgainClicked()
     const auto number = [&params](const char *key) {
         return params.conditionNumber(QString::fromLatin1(key));
     };
-    QStringList adjusted;
-    const auto put = [&adjusted](QDoubleSpinBox *box, std::optional<double> value,
-                                 const char *key) {
-        if (!value || !std::isfinite(*value))
-            return;
-        box->setValue(*value);
-        // The field clamped it: the drive connected now allows less than the original.
-        if (std::abs(box->value() - *value) > 0.5 * std::pow(10.0, -box->decimals()))
-            adjusted << metric_names::displayName(QString::fromLatin1(key));
+    const auto put = [adjusted](QDoubleSpinBox *box, std::optional<double> value,
+                                const char *key) {
+        putStoredValue(box, value, key, adjusted);
     };
 
     m_updatingWidgets = true;
-    const std::optional<double> refCode = number("ref_value");
-    RefValue ref = RefValue::Position;
-    if (refCode && *refCode >= static_cast<int>(RefValue::Position)
-        && *refCode <= static_cast<int>(RefValue::Torque)) {
-        ref = static_cast<RefValue>(static_cast<int>(*refCode));
+    const RefValue ref = storedRefValue(params).value_or(RefValue::Position);
+    if (storedRefValue(params)) {
         checkRefValueRadio(ref, ui->TrajRespRefPositionRadioButton,
                            ui->TrajRespRefPositionVelocityRadioButton,
                            ui->TrajRespRefVelocityRadioButton, ui->TrajRespRefTorqueRadioButton);
@@ -2652,7 +2701,7 @@ void MainWindow::onRunAgainClicked()
     if (const std::optional<double> periods = number("n_periods")) {
         ui->TrajRespNPerSpinBox->setValue(static_cast<int>(std::lround(*periods)));
         if (ui->TrajRespNPerSpinBox->value() != std::lround(*periods))
-            adjusted << metric_names::displayName(QStringLiteral("n_periods"));
+            *adjusted << metric_names::displayName(QStringLiteral("n_periods"));
     }
     if (ui->TrajRespKpSpinBox->isEnabled())
         put(ui->TrajRespKpSpinBox, number("kp"), "kp");
@@ -2663,23 +2712,54 @@ void MainWindow::onRunAgainClicked()
     put(ui->TrajRespIKiSpinBox, number("i_ki"), "i_ki");
     put(ui->TrajRespIKdSpinBox, number("i_kd"), "i_kd");
 
-    // REQ-UI-RESULTS-13: the name says it is a repeat, the comment is kept.
-    const QString suffix = QStringLiteral("_rerun");
-    const QString name = storage::effectiveTestName(params.testName)
-                                 .left(storage::kMaxTestNameLength - suffix.size())
-            + suffix;
-    ui->TrajRespTestNameLineEdit->setText(name);
+    // The comment is kept.
+    ui->TrajRespTestNameLineEdit->setText(rerunName(params));
     ui->TrajRespCommentLineEdit->setText(params.comment);
     m_updatingWidgets = false;
+}
 
-    updateUiState();
-    if (!adjusted.isEmpty()) {
-        QMessageBox::warning(this, tr("Run Again"),
-                             tr("These values of the original test are outside what the "
-                                "fields allow now and were adjusted:\n%1\n\nCheck them "
-                                "before running the test.")
-                                     .arg(adjusted.join(QStringLiteral(", "))));
+void MainWindow::runAgainFreqResp(const storage::TestParams &params, QStringList *adjusted)
+{
+    {
+        const QSignalBlocker blocker(ui->NewTestComboBox);
+        ui->NewTestComboBox->setCurrentIndex(kNewTestFreqResp);
     }
+    showPage(ui->page7_newFreqResp);
+
+    const auto number = [&params](const char *key) {
+        return params.conditionNumber(QString::fromLatin1(key));
+    };
+    const auto put = [adjusted](QDoubleSpinBox *box, std::optional<double> value,
+                                const char *key) {
+        putStoredValue(box, value, key, adjusted);
+    };
+
+    m_updatingWidgets = true;
+    const RefValue ref = storedRefValue(params).value_or(RefValue::Position);
+    if (storedRefValue(params)) {
+        checkRefValueRadio(ref, ui->FreqRespRefPositionRadioButton,
+                           ui->FreqRespRefPositionVelocityRadioButton,
+                           ui->FreqRespRefVelocityRadioButton, ui->FreqRespRefTorqueRadioButton);
+    }
+    // Units, ranges and the gains in use follow the Reference Value just set.
+    refreshFreqRespUnits();
+
+    std::optional<double> amplitude = number("amplitude");
+    if (amplitude && ref != RefValue::Torque)
+        amplitude = units::fromRadians(*amplitude, angleUnit());
+    put(ui->FreqRespAmplitudeSpinBox, amplitude, "amplitude");
+    put(ui->FreqRespFirstFreqSpinBox, number("first_freq"), "first_freq");
+    put(ui->FreqRespLastFreqSpinBox, number("last_freq"), "last_freq");
+    put(ui->FreqRespStepSpinBox, number("step_freq"), "step_freq");
+    if (ui->FreqRespKpSpinBox->isEnabled())
+        put(ui->FreqRespKpSpinBox, number("kp"), "kp");
+    if (ui->FreqRespKdSpinBox->isEnabled())
+        put(ui->FreqRespKdSpinBox, number("kd"), "kd");
+
+    // The comment is kept.
+    ui->FreqRespTestNameLineEdit->setText(rerunName(params));
+    ui->FreqRespCommentLineEdit->setText(params.comment);
+    m_updatingWidgets = false;
 }
 
 bool MainWindow::confirmOverwrite(const QStringList &files)
@@ -2800,15 +2880,8 @@ bool MainWindow::canCompareWith(const storage::TestEntry &entry, QString *reason
         *reason = tr("Only tests of the same type can be compared.");
         return false;
     }
-    // REQ-TR-09: square, sine and triangle tests have different results.
-    const std::optional<TrajForm> form = m_compare->trajForm();
-    if (form && entry.trajForm != form) {
-        *reason = tr("Only tests with the same waveform (%1) can be compared.")
-                          .arg(metric_names::enumText(QStringLiteral("traj_form"),
-                                                      static_cast<int>(*form)));
-        return false;
-    }
-    return true;
+    const TestResultView *view = resultViewFor(main.type);
+    return !view || view->canCompare(main, entry, reason);
 }
 
 void MainWindow::selectCompareTest(const storage::TestEntry &entry)
@@ -3589,9 +3662,10 @@ void MainWindow::updateUiState()
     ui->SaveAsPushButton->setEnabled(haveCard && m_resultsCard->isLoaded());
     // Only Get k_t offers this, and only from its own card.
     ui->WriteKtPushButton->setVisible(false);
-    // Only Trajectory Response has a results card so far.
+    // Only the types with a results view have cards so far.
     for (int i = 0; i < kTestTypeCount; ++i) {
-        setComboItemEnabled(ui->CTestTypeComboBox, i, i == static_cast<int>(TestType::TrajResp),
+        setComboItemEnabled(ui->CTestTypeComboBox, i,
+                            resultViewFor(static_cast<TestType>(i)) != nullptr,
                             tr("Viewing results of this test type is not available yet."));
     }
 

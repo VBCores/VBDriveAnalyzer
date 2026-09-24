@@ -7,8 +7,9 @@
 #include <QObject>
 #include <QString>
 
-/// Reads the transient_response.csv of a stored test in the background: a long run
-/// is a million rows, and reading it must not freeze the window.
+/// Reads a CSV file of a stored test in the background, e.g. transient_response.csv
+/// or one step of a frequency sweep: a long run is a million rows, and reading it
+/// must not freeze the window.
 ///
 /// A load that is overtaken by another one, or cancelled, is dropped when it
 /// finishes, so only the test asked for last ever arrives.
@@ -19,8 +20,8 @@ class TransientLoader : public QObject
 public:
     explicit TransientLoader(QObject *parent = nullptr);
 
-    /// Starts reading the recording in `folder`; finished() follows.
-    void load(const QString &folder);
+    /// Starts reading the file at `filePath`; finished() follows.
+    void load(const QString &filePath);
     /// Forgets the recording, and any load still running.
     void cancel();
 
@@ -29,6 +30,8 @@ public:
     /// Why the recording could not be read, said briefly for the middle of a plot.
     const QString &error() const { return m_error; }
     const storage::CsvTable &table() const { return m_table; }
+    /// The file loaded or being loaded; empty after cancel().
+    const QString &path() const { return m_path; }
 
 signals:
     /// The recording was read, or error() says why not.
@@ -50,6 +53,7 @@ private:
     int m_generation = 0;
     bool m_loading = false;
     bool m_loaded = false;
+    QString m_path;
     QString m_error;
     storage::CsvTable m_table;
 };

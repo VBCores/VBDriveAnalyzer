@@ -7,8 +7,10 @@
 #include "ui/plot_measurement.h"
 
 #include <QObject>
+#include <QPointer>
 #include <QSet>
 #include <QString>
+#include <QStringList>
 #include <QVector>
 
 QT_BEGIN_NAMESPACE
@@ -17,8 +19,10 @@ class QVBoxLayout;
 class QWidget;
 QT_END_NAMESPACE
 
+class QCPAxisRect;
 class QCPGraph;
 class QCPItemText;
+class QCPMarginGroup;
 class QCustomPlot;
 
 /// The chart on the results card and in compare mode.
@@ -26,6 +30,9 @@ class QCustomPlot;
 /// Unlike LivePlotController this draws finished data: a test is read from disk and
 /// handed over as complete series, so there is no clock, no buffer and no draw timer.
 /// Compare mode is the same plot with series from two tests, told apart by `dataset`.
+///
+/// A plot type may stack panels over one another with a shared X axis, e.g. the
+/// amplitude and the phase of a Bode plot; setAxisLabels() says how many.
 ///
 /// The picture never moves, so it behaves like the Live Test plot on pause all the
 /// time: the wheel zooms, a rectangle drawn with the left button zooms into it,
@@ -54,6 +61,17 @@ public:
         Role role = Role::Measured;
         /// 0 for the test being viewed, 1 for the one it is compared against.
         int dataset = 0;
+        /// The panel the curve is drawn in, from the top; see setAxisLabels().
+        int panel = 0;
+        /// Each sample marked with a dot, for curves of a few measured points.
+        bool markers = false;
+        /// Whether the legend lists the curve. A curve left out is shown and hidden
+        /// with the listed curve of its test and role, e.g. the phase of a Bode plot
+        /// with its amplitude.
+        bool inLegend = true;
+        /// A level to read the data against, e.g. -3 dB: a thin dashed line in the
+        /// axis colour, never in the legend, never hidden and not exported as data.
+        bool guide = false;
     };
 
     explicit ResultPlotController(QObject *parent = nullptr);
@@ -71,6 +89,10 @@ public:
     /// translated and repeats the call from its own retranslate step. `keyColumn`
     /// names the shared key column of a CSV export.
     void setAxisLabels(const QString &xLabel, const QString &yLabel,
+                       const QString &keyColumn = QStringLiteral("key"));
+    /// The same for a plot of stacked panels, one Y label for each, from the top.
+    /// The panels take effect with the next setSeries().
+    void setAxisLabels(const QString &xLabel, const QStringList &yLabels,
                        const QString &keyColumn = QStringLiteral("key"));
 
     /// Compare mode: each test gets one colour for all its curves, and the role
@@ -105,6 +127,10 @@ private slots:
 private:
     void applyPens(const QString &theme);
     void rescaleAxes();
+    /// Removes the curves, and the lower panel unless `count` asks for it.
+    void setPanelCount(int count);
+    QCPAxisRect *panelRect(int panel) const;
+    void removeGraphs();
     /// What a curve is remembered by when hidden from the legend: its test and its
     /// role, which stay the same across the quantities of the data combo.
     static int hiddenKey(const Series &series);
@@ -115,13 +141,16 @@ private:
     PlotMeasurementTool *m_measure = nullptr;
     QVector<QCPGraph *> m_graphs;
     QVector<Series> m_series;
+    /// The second panel, while the plot type has one.
+    QPointer<QCPAxisRect> m_lowerRect;
+    QCPMarginGroup *m_marginGroup = nullptr;
     /// hiddenKey() of the curves the user hid by clicking the legend.
     QSet<int> m_hidden;
 
     UiSettings m_settings;
     QString m_theme = QStringLiteral("dark");
     QString m_xLabel;
-    QString m_yLabel;
+    QStringList m_yLabels;
     QString m_keyColumn = QStringLiteral("key");
     bool m_comparison = false;
     bool m_initialized = false;

@@ -5,6 +5,7 @@
 #include "savefiledialog.h"
 #include "storage/test_index.h"
 #include "storage/test_params.h"
+#include "ui/test_result_view.h"
 
 #include <QObject>
 #include <QString>
@@ -22,8 +23,9 @@ class TransientLoader;
 /// The results card, page2_results: the header, the two tables and the plot of one
 /// stored test (REQ-UI-RESULTS-01...10).
 ///
-/// Only Trajectory Response has a card so far. params.yaml is read on opening, the
-/// recording in the background, with "Loading..." on the plot meanwhile.
+/// What the card shows of a test comes from the TestResultView of its type.
+/// params.yaml is read on opening; the file of the plot picked is read in the
+/// background, with "Loading..." on the plot meanwhile.
 class ResultsCardController : public QObject
 {
     Q_OBJECT
@@ -85,12 +87,29 @@ private:
     void fillTables();
     void fillTable(QTableWidget *table, const QVector<storage::ParamValue> &values,
                    const QStringList &skip);
+    /// One file of All Plots: a plot of the test with the quantity it shows.
+    struct PlotJob
+    {
+        int kind = 0;
+        PlotSignal signal = PlotSignal::Position;
+    };
+
     void fillCombos();
+    /// The plot type combo from m_kinds, keeping the plot picked when it is still there.
+    void fillPlotTypes();
+    void onPlotTypeChanged();
+    /// The plot picked in the combo; null when the test has none.
+    const PlotKind *currentKind() const;
     PlotSignal selectedSignal() const;
+    /// Starts reading the file of the plot picked, unless it is read already.
+    void loadCurrentKind();
     /// The plot as the card's state has it: loading, an error or the selected quantity.
     void refreshPlot();
-    /// Puts `signal` of the recording on the plot, or says why there is nothing.
-    void showSignal(PlotSignal signal);
+    /// Puts `kind` drawn from `table` on the plot, or says why there is nothing.
+    void showPicture(const PlotKind &kind, const storage::CsvTable &table, PlotSignal signal);
+    QVector<PlotJob> allPlotJobs() const;
+    QString plotFileBase(const PlotKind &kind, PlotSignal signal) const;
+    void showMeasurement();
 
     Widgets m_ui;
     ResultPlotController *m_plot = nullptr;
@@ -98,7 +117,11 @@ private:
 
     storage::TestEntry m_entry;
     storage::TestParams m_params;
+    const TestResultView *m_view = nullptr;
+    QVector<PlotKind> m_kinds;
     bool m_hasTest = false;
+    /// Follows the X numbers of the measurement read-out.
+    QString m_xSuffix = QStringLiteral(" s");
 
     AngleUnit m_angleUnit = AngleUnit::Radians;
     int m_decimals = 3;

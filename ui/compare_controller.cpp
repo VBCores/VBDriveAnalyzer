@@ -7,6 +7,9 @@
 #include "ui/traj_resp_view.h"
 #include "ui/transient_loader.h"
 
+#include "storage/csv_reader.h"
+
+#include <QApplication>
 #include <QComboBox>
 #include <QDir>
 #include <QHeaderView>
@@ -19,8 +22,6 @@
 namespace view = traj_resp_view;
 
 namespace {
-
-const QString kSecondsSuffix = QStringLiteral(" s");
 
 /// Widest a table may ask the page to be; the two tables share its width.
 constexpr int kMaxTableWidth = 560;
@@ -55,6 +56,15 @@ bool isEmptyValue(const storage::ParamValue *value)
             || (value->number && !std::isfinite(*value->number));
 }
 
+const PlotKind *findKind(const QVector<PlotKind> &kinds, const QString &id)
+{
+    for (const PlotKind &kind : kinds) {
+        if (kind.id == id)
+            return &kind;
+    }
+    return nullptr;
+}
+
 /// A signed number, so a difference reads as a change: +0.35, -0.35, 0.
 QString signedText(const QString &text)
 {
@@ -86,19 +96,25 @@ CompareController::CompareController(const Widgets &widgets, ResultPlotControlle
         connect(test.loader, &TransientLoader::finished, this, &CompareController::onLoaded);
     }
 
+    // A plot per frequency swept: the combo grows to its longest name.
+    m_ui.plotType->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    connect(m_ui.plotType, &QComboBox::currentIndexChanged, this,
+            &CompareController::onPlotTypeChanged);
     connect(m_ui.plotData, &QComboBox::currentIndexChanged, this, [this] { refreshPlot(); });
     connect(m_plot, &ResultPlotController::measurementChanged, this,
-            [this](const PlotMeasurement &measurement) {
-                PlotMeasurementTool::showInLabels(measurement, m_ui.pointX, m_ui.pointY,
-                                                  m_ui.distanceX, m_ui.distanceY,
-                                                  kSecondsSuffix);
-            });
-    PlotMeasurementTool::showInLabels(PlotMeasurement{}, m_ui.pointX, m_ui.pointY,
-                                      m_ui.distanceX, m_ui.distanceY, kSecondsSuffix);
+            &CompareController::showMeasurement);
+    showMeasurement();
     showHeader();
 }
 
 // --- opening and closing ------------------------------------------------------------
+
+void CompareController::reset(int index)
+{
+    Test &test = m_tests[index];
+    test.loader->cancel();
+    test = Test{storage::TestEntry{}, storage::TestParams{}, test.loader, false, {}};
+}
 
 void CompareController::load(int index, const storage::TestEntry &entry)
 {
@@ -109,14 +125,22 @@ void CompareController::load(int index, const storage::TestEntry &entry)
     view::readParams(entry, &test.params, &problem);
     if (!problem.isEmpty())
         emit warning(problem);
-    test.loader->load(entry.folder);
+    test.kinds = m_view ? m_view->plotKinds(test.params, entry.folder) : QVector<PlotKind>();
 }
 
 void CompareController::open(const storage::TestEntry &entry)
 {
-    m_tests[1].loader->cancel();
-    m_tests[1] = Test{storage::TestEntry{}, storage::TestParams{}, m_tests[1].loader, false};
+    reset(1);
+    reset(0);
+    m_view = resultViewFor(entry.type);
     load(0, entry);
+    // Another comparison starts at its first plot.
+    {
+        const QSignalBlocker blocker(m_ui.plotType);
+        m_ui.plotType->clear();
+    }
+    fillPlotTypes();
+    loadCurrentKind();
     m_plot->clear();
     // Widths the user set for the previous comparison do not fit this one.
     m_conditionsColumns->reset();
@@ -129,27 +153,31 @@ void CompareController::setSecond(const storage::TestEntry &entry)
 {
     if (!isOpen())
         return;
+    reset(1);
     load(1, entry);
+    fillPlotTypes();
+    loadCurrentKind();
     refreshAll();
     emit stateChanged();
 }
 
 void CompareController::clearSecond()
 {
-    m_tests[1].loader->cancel();
-    m_tests[1] = Test{storage::TestEntry{}, storage::TestParams{}, m_tests[1].loader, false};
+    reset(1);
     if (!isOpen())
         return;
+    fillPlotTypes();
+    loadCurrentKind();
     refreshAll();
     emit stateChanged();
 }
 
 void CompareController::close()
 {
-    for (Test &test : m_tests) {
-        test.loader->cancel();
-        test = Test{storage::TestEntry{}, storage::TestParams{}, test.loader, false};
-    }
+    reset(0);
+    reset(1);
+    m_view = nullptr;
+    fillPlotTypes();
     m_ui.conditions->setRowCount(0);
     m_ui.numResults->setRowCount(0);
     m_plot->setMessage(QString());
@@ -178,12 +206,8 @@ void CompareController::onLoaded()
     if (!isOpen())
         return;
     refreshPlot();
+    m_plot->resetView();
     emit stateChanged();
-}
-
-std::optional<TrajForm> CompareController::trajForm() const
-{
-    return isOpen() ? view::trajForm(m_tests[0].params) : std::nullopt;
 }
 
 bool CompareController::isLoaded() const
@@ -209,7 +233,7 @@ QString CompareController::displayName(const Test &test) const
 
 void CompareController::showHeader()
 {
-    m_ui.title->setText(tr("Compare · %1").arg(tr("Trajectory Response")));
+    m_ui.title->setText(m_view ? tr("Compare · %1").arg(m_view->title()) : tr("Compare"));
     showHeader(m_ui.test1, m_tests[0]);
     if (hasSecond()) {
         showHeader(m_ui.test2, m_tests[1]);
@@ -255,10 +279,11 @@ void CompareController::fillTables()
                               QStringLiteral("date"), QStringLiteral("time")};
     fillTable(m_ui.conditions, m_tests[0].params.conditions,
               hasSecond() ? m_tests[1].params.conditions : QVector<storage::ParamValue>(), skip);
-    fillTable(m_ui.numResults, view::shownNumResults(m_tests[0].params),
-              hasSecond() ? view::shownNumResults(m_tests[1].params)
-                          : QVector<storage::ParamValue>(),
-              {});
+    const auto numResults = [this](const Test &test) {
+        return m_view ? m_view->shownNumResults(test.params) : test.params.numResults;
+    };
+    fillTable(m_ui.numResults, numResults(m_tests[0]),
+              hasSecond() ? numResults(m_tests[1]) : QVector<storage::ParamValue>(), {});
 }
 
 void CompareController::fillTable(QTableWidget *table, const QVector<storage::ParamValue> &first,
@@ -376,11 +401,7 @@ QString CompareController::difference(const QString &path, const storage::ParamV
 
 void CompareController::fillCombos()
 {
-    {
-        const QSignalBlocker blocker(m_ui.plotType);
-        m_ui.plotType->clear();
-        m_ui.plotType->addItem(view::plotTypeName());
-    }
+    fillPlotTypes();
     const QSignalBlocker blocker(m_ui.plotData);
     const int selected = m_ui.plotData->currentData().isValid()
             ? m_ui.plotData->currentData().toInt()
@@ -392,9 +413,64 @@ void CompareController::fillCombos()
     m_ui.plotData->setCurrentIndex(index >= 0 ? index : 0);
 }
 
+void CompareController::fillPlotTypes()
+{
+    // REQ-UI-CMP-09: only the plots both tests have; the main test's until a second
+    // one is picked.
+    m_kinds.clear();
+    if (isOpen()) {
+        for (const PlotKind &kind : std::as_const(m_tests[0].kinds)) {
+            if (!hasSecond() || findKind(m_tests[1].kinds, kind.id))
+                m_kinds << kind;
+        }
+    }
+    const QSignalBlocker blocker(m_ui.plotType);
+    const QString selected = m_ui.plotType->currentData().toString();
+    m_ui.plotType->clear();
+    for (const PlotKind &kind : std::as_const(m_kinds))
+        m_ui.plotType->addItem(kind.name, kind.id);
+    const int index = m_ui.plotType->findData(selected);
+    m_ui.plotType->setCurrentIndex(index >= 0 ? index : 0);
+    // REQ-UI-RESULTS-09: only a recording over time shows the quantity picked.
+    const PlotKind *kind = currentKind();
+    m_ui.plotData->setEnabled(!kind || kind->trajectory);
+}
+
+void CompareController::onPlotTypeChanged()
+{
+    const PlotKind *kind = currentKind();
+    m_ui.plotData->setEnabled(!kind || kind->trajectory);
+    if (!isOpen())
+        return;
+    loadCurrentKind();
+    refreshPlot();
+    emit stateChanged();
+}
+
+const PlotKind *CompareController::currentKind() const
+{
+    return findKind(m_kinds, m_ui.plotType->currentData().toString());
+}
+
 PlotSignal CompareController::selectedSignal() const
 {
     return static_cast<PlotSignal>(m_ui.plotData->currentData().toInt());
+}
+
+void CompareController::loadCurrentKind()
+{
+    const PlotKind *current = currentKind();
+    for (Test &test : m_tests) {
+        const PlotKind *kind = current && test.present ? findKind(test.kinds, current->id)
+                                                       : nullptr;
+        if (!kind) {
+            test.loader->cancel();
+            continue;
+        }
+        const QString path = QDir(test.entry.folder).filePath(kind->csvFile);
+        if (test.loader->path() != path)
+            test.loader->load(path);
+    }
 }
 
 void CompareController::refreshPlot()
@@ -403,10 +479,25 @@ void CompareController::refreshPlot()
         m_plot->setMessage(QString());
         return;
     }
-    showSignal(selectedSignal());
+    const PlotKind *kind = currentKind();
+    if (!kind) {
+        m_plot->clear();
+        m_plot->setMessage(tr("These tests have no plot in common."));
+        return;
+    }
+    SideData sides[2];
+    for (int index = 0; index < 2; ++index) {
+        const TransientLoader *loader = m_tests[index].loader;
+        sides[index].error = loader->error();
+        sides[index].loading = !loader->isLoaded();
+        if (loader->isLoaded())
+            sides[index].table = &loader->table();
+    }
+    showPicture(*kind, selectedSignal(), sides);
 }
 
-void CompareController::showSignal(PlotSignal signal)
+void CompareController::showPicture(const PlotKind &kind, PlotSignal signal,
+                                    const SideData sides[2])
 {
     QVector<ResultPlotController::Series> series;
     QStringList problems;
@@ -417,23 +508,33 @@ void CompareController::showSignal(PlotSignal signal)
         if (!test.present)
             continue;
         const QString name = displayName(test);
-        if (!test.loader->error().isEmpty()) {
-            problems << QStringLiteral("%1: %2").arg(name, test.loader->error());
+        const PlotKind *own = findKind(test.kinds, kind.id);
+        if (!own)
+            continue;
+        if (!sides[index].error.isEmpty()) {
+            problems << QStringLiteral("%1: %2").arg(name, sides[index].error);
             continue;
         }
-        if (!test.loader->isLoaded()) {
-            loading = true;
+        if (!sides[index].table) {
+            loading = loading || sides[index].loading;
             continue;
         }
-        const view::SignalPlot plot =
-                view::signalPlot(test.loader->table(), test.params, signal, m_angleUnit);
+        const PlotPicture picture =
+                m_view->picture(*own, *sides[index].table, test.params, signal, m_angleUnit);
         // The axes are the same for both tests; the main test's are taken first.
         if (!haveLabels) {
-            m_plot->setAxisLabels(plot.xLabel, plot.yLabel, plot.keyColumn);
+            m_plot->setAxisLabels(picture.xLabel, picture.yLabels, picture.keyColumn);
+            m_xSuffix = picture.xSuffix;
             haveLabels = true;
         }
         const QString prefix = index == 0 ? QStringLiteral("test1_") : QStringLiteral("test2_");
-        for (ResultPlotController::Series one : plot.series) {
+        for (ResultPlotController::Series one : picture.series) {
+            // A level to read against is the same for both; it is drawn once.
+            if (one.guide) {
+                if (index == 0)
+                    series << one;
+                continue;
+            }
             // One colour per test; the legend tells the tests apart by name.
             switch (one.role) {
             case ResultPlotController::Role::Measured:
@@ -451,8 +552,10 @@ void CompareController::showSignal(PlotSignal signal)
             one.dataset = index;
             series << one;
         }
-        if (plot.series.isEmpty()) {
-            problems << tr("%1 has no %2 data.").arg(name, view::signalName(signal));
+        if (picture.series.isEmpty()) {
+            problems << (kind.trajectory
+                                 ? tr("%1 has no %2 data.").arg(name, view::signalName(signal))
+                                 : tr("%1 has no data for %2.").arg(name, kind.name));
         }
     }
 
@@ -463,6 +566,13 @@ void CompareController::showSignal(PlotSignal signal)
         m_plot->setMessage(tr("Loading..."));
     else
         m_plot->setMessage(problems.join(QLatin1Char('\n')));
+    showMeasurement();
+}
+
+void CompareController::showMeasurement()
+{
+    PlotMeasurementTool::showInLabels(m_plot->measurement(), m_ui.pointX, m_ui.pointY,
+                                      m_ui.distanceX, m_ui.distanceY, m_xSuffix);
 }
 
 // --- settings -----------------------------------------------------------------------------
@@ -489,45 +599,70 @@ void CompareController::setDecimals(int decimals)
 
 void CompareController::retranslate()
 {
+    // The names of the plots are translated when they are made.
+    if (m_view) {
+        for (Test &test : m_tests) {
+            if (test.present)
+                test.kinds = m_view->plotKinds(test.params, test.entry.folder);
+        }
+    }
     fillCombos();
     // retranslateUi() has put the designer's sample texts back in the header.
     showHeader();
-    PlotMeasurementTool::showInLabels(m_plot->measurement(), m_ui.pointX, m_ui.pointY,
-                                      m_ui.distanceX, m_ui.distanceY, kSecondsSuffix);
+    showMeasurement();
     if (!isOpen())
         return;
     fillTables();
     // Series names and axis labels are plot elements, which the language change does
     // not reach, so the plot is rebuilt; the picked points go with it.
     refreshPlot();
-    PlotMeasurementTool::showInLabels(m_plot->measurement(), m_ui.pointX, m_ui.pointY,
-                                      m_ui.distanceX, m_ui.distanceY, kSecondsSuffix);
 }
 
 // --- saving -----------------------------------------------------------------------------
 
-QString CompareController::suggestedFileName() const
+QVector<CompareController::PlotJob> CompareController::allPlotJobs() const
+{
+    QVector<PlotJob> jobs;
+    // A test of one plot saves it for every quantity; a test of many saves each of
+    // them once, a recording with the quantity on screen.
+    if (m_kinds.size() == 1 && m_kinds.first().trajectory) {
+        for (PlotSignal signal : view::plotSignals())
+            jobs.push_back({0, signal});
+        return jobs;
+    }
+    for (int i = 0; i < m_kinds.size(); ++i)
+        jobs.push_back({i, selectedSignal()});
+    return jobs;
+}
+
+QString CompareController::plotFileBase(const PlotKind &kind, PlotSignal signal) const
 {
     QString name = view::safeFileName(displayName(m_tests[0]));
     if (hasSecond())
         name += QStringLiteral("_vs_") + view::safeFileName(displayName(m_tests[1]));
-    return name + QLatin1Char('_') + view::plotTypeTag() + QLatin1Char('_')
-            + view::fileTag(selectedSignal());
+    name += QLatin1Char('_') + kind.fileTag;
+    if (kind.trajectory)
+        name += QLatin1Char('_') + view::fileTag(signal);
+    return name;
+}
+
+QString CompareController::suggestedFileName() const
+{
+    const PlotKind *kind = currentKind();
+    return kind ? plotFileBase(*kind, selectedSignal())
+                : view::safeFileName(displayName(m_tests[0]));
 }
 
 QStringList CompareController::plannedFiles(const SaveFileDialog::Options &options) const
 {
     if (options.scope == SaveFileDialog::Scope::CurrentPlot)
         return {options.path};
-    QString base = view::safeFileName(displayName(m_tests[0]));
-    if (hasSecond())
-        base += QStringLiteral("_vs_") + view::safeFileName(displayName(m_tests[1]));
     const QDir folder(view::allPlotsFolder(options.path));
     const QString extension = view::extensionFor(options.format);
     QStringList files;
-    for (PlotSignal signal : view::plotSignals()) {
-        files << folder.filePath(base + QLatin1Char('_') + view::plotTypeTag() + QLatin1Char('_')
-                                 + view::fileTag(signal) + QLatin1Char('.') + extension);
+    for (const PlotJob &job : allPlotJobs()) {
+        files << folder.filePath(plotFileBase(m_kinds.at(job.kind), job.signal) + QLatin1Char('.')
+                                 + extension);
     }
     return files;
 }
@@ -548,14 +683,45 @@ bool CompareController::save(const SaveFileDialog::Options &options, QString *er
             *error = tr("Could not create the folder %1.").arg(folder);
         return false;
     }
-    // Every quantity is drawn in turn and saved; the one on screen comes back after.
+    // Every plot is drawn in turn and saved; the one on screen comes back after. The
+    // files of plots not on screen are read here, which takes a moment.
+    QApplication::setOverrideCursor(Qt::WaitCursor);
     const QStringList files = plannedFiles(options);
-    const QVector<PlotSignal> &signalList = view::plotSignals();
+    const QVector<PlotJob> jobs = allPlotJobs();
+    storage::CsvTable read[2];
+    QString readPath[2];
     bool ok = true;
     for (int i = 0; ok && i < files.size(); ++i) {
-        showSignal(signalList.at(i));
+        const PlotKind &kind = m_kinds.at(jobs.at(i).kind);
+        SideData sides[2];
+        for (int index = 0; index < 2; ++index) {
+            const Test &test = m_tests[index];
+            const PlotKind *own = test.present ? findKind(test.kinds, kind.id) : nullptr;
+            if (!own)
+                continue;
+            const QString path = QDir(test.entry.folder).filePath(own->csvFile);
+            if (path == test.loader->path()) {
+                sides[index].error = test.loader->error();
+                if (test.loader->isLoaded())
+                    sides[index].table = &test.loader->table();
+                continue;
+            }
+            if (path != readPath[index]) {
+                read[index] = storage::CsvTable{};
+                readPath[index].clear();
+                QString readError;
+                if (!storage::readCsv(path, &read[index], &readError)) {
+                    sides[index].error = tr("%1 could not be read.").arg(own->csvFile);
+                    continue;
+                }
+                readPath[index] = path;
+            }
+            sides[index].table = &read[index];
+        }
+        showPicture(kind, jobs.at(i).signal, sides);
         ok = m_plot->save(files.at(i), options, error);
     }
     refreshPlot();
+    QApplication::restoreOverrideCursor();
     return ok;
 }

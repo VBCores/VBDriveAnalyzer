@@ -3,6 +3,7 @@
 
 #include <QObject>
 #include <QPointF>
+#include <QPointer>
 #include <QString>
 
 QT_BEGIN_NAMESPACE
@@ -10,6 +11,7 @@ class QLabel;
 class QMouseEvent;
 QT_END_NAMESPACE
 
+class QCPAxisRect;
 class QCPGraph;
 class QCustomPlot;
 
@@ -29,6 +31,9 @@ struct PlotMeasurement
 /// line between them. A press and release far apart are a drag (pan or zoom
 /// rectangle), not a click.
 ///
+/// On a plot of several panels, e.g. a Bode plot, a point is taken in the panel
+/// clicked; a click in another panel than the first point's starts a new pair.
+///
 /// Shared by the paused Live Test plot and the results card.
 class PlotMeasurementTool : public QObject
 {
@@ -40,7 +45,8 @@ public:
 
     void setEnabled(bool enabled);
     bool isEnabled() const { return m_enabled; }
-    /// Forgets the points, e.g. when the picture they were taken on changes.
+    /// Forgets the points, e.g. when the picture they were taken on changes. The
+    /// markers go back to the main panel, so the others can be removed afterwards.
     void clear();
     /// Takes back the last click. A double click reaches the plot as a click first,
     /// and a plot that uses the double click for something else undoes it this way.
@@ -50,7 +56,6 @@ public:
     void applyTheme(const QString &theme);
 
     const PlotMeasurement &measurement() const { return m_measurement; }
-    QCPGraph *markerGraph() const { return m_markers; }
 
     /// Shows a measurement in the four read-out labels under a plot: the first
     /// point, and the X and Y distance to the second. `xSuffix` follows the numbers
@@ -67,13 +72,20 @@ private slots:
 
 private:
     void redrawMarkers();
+    /// Puts the marker graph on the axes of `rect`; a graph cannot change its axes,
+    /// so it is made anew.
+    void moveMarkersTo(QCPAxisRect *rect);
 
     QCustomPlot *m_plot = nullptr;
     QCPGraph *m_markers = nullptr;
+    /// The panel the markers are drawn in.
+    QPointer<QCPAxisRect> m_markerRect;
+    QString m_theme = QStringLiteral("dark");
     bool m_enabled = false;
     PlotMeasurement m_measurement;
     /// The measurement as it was before the last click.
     PlotMeasurement m_beforeClick;
+    QPointer<QCPAxisRect> m_beforeClickRect;
     bool m_canRevert = false;
     /// Where the left button went down.
     QPointF m_pressPos;

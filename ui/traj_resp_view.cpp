@@ -2,7 +2,9 @@
 
 #include "core/units.h"
 #include "storage/test_storage.h"
+#include "storage/traj_resp_files.h"
 #include "ui/metric_names.h"
+#include "ui/test_result_view.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -374,6 +376,69 @@ SignalPlot signalPlot(const storage::CsvTable &table, const storage::TestParams 
         }
     }
     return plot;
+}
+
+namespace {
+
+class TrajRespResultView final : public TestResultView
+{
+public:
+    QString title() const override
+    {
+        return translated(QT_TRANSLATE_NOOP("traj_resp_view", "Trajectory Response"));
+    }
+
+    QVector<storage::ParamValue> shownNumResults(const storage::TestParams &params) const override
+    {
+        return traj_resp_view::shownNumResults(params);
+    }
+
+    QVector<PlotKind> plotKinds(const storage::TestParams &, const QString &) const override
+    {
+        PlotKind kind;
+        kind.id = QStringLiteral("transient");
+        kind.name = plotTypeName();
+        kind.fileTag = plotTypeTag();
+        kind.csvFile = QString::fromLatin1(storage::kTrajRespTransientFile);
+        return {kind};
+    }
+
+    PlotPicture picture(const PlotKind &, const storage::CsvTable &table,
+                        const storage::TestParams &params, PlotSignal signal,
+                        AngleUnit unit) const override
+    {
+        const SignalPlot plot = signalPlot(table, params, signal, unit);
+        PlotPicture picture;
+        picture.xLabel = plot.xLabel;
+        picture.yLabels = {plot.yLabel};
+        picture.keyColumn = plot.keyColumn;
+        picture.xSuffix = QStringLiteral(" s");
+        picture.series = plot.series;
+        return picture;
+    }
+
+    bool canCompare(const storage::TestEntry &main, const storage::TestEntry &other,
+                    QString *reason) const override
+    {
+        // REQ-TR-09: square, sine and triangle tests have different results.
+        if (main.trajForm && other.trajForm != main.trajForm) {
+            *reason = translated(QT_TRANSLATE_NOOP(
+                                         "traj_resp_view",
+                                         "Only tests with the same waveform (%1) can be compared."))
+                              .arg(metric_names::enumText(QStringLiteral("traj_form"),
+                                                          static_cast<int>(*main.trajForm)));
+            return false;
+        }
+        return true;
+    }
+};
+
+} // namespace
+
+const TestResultView &resultView()
+{
+    static const TrajRespResultView kView;
+    return kView;
 }
 
 } // namespace traj_resp_view

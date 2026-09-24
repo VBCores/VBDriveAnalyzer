@@ -6,6 +6,9 @@
 #include "ui/traj_resp_view.h"
 #include "ui/transient_loader.h"
 
+#include "storage/csv_reader.h"
+
+#include <QApplication>
 #include <QComboBox>
 #include <QDir>
 #include <QHeaderView>
@@ -16,8 +19,6 @@
 namespace view = traj_resp_view;
 
 namespace {
-
-const QString kSecondsSuffix = QStringLiteral(" s");
 
 void setupTable(QTableWidget *table)
 {
@@ -51,15 +52,14 @@ ResultsCardController::ResultsCardController(const Widgets &widgets, ResultPlotC
     m_loader = new TransientLoader(this);
     connect(m_loader, &TransientLoader::finished, this, &ResultsCardController::onLoaded);
 
+    // A plot per frequency swept: the combo grows to its longest name.
+    m_ui.plotType->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    connect(m_ui.plotType, &QComboBox::currentIndexChanged, this,
+            &ResultsCardController::onPlotTypeChanged);
     connect(m_ui.plotData, &QComboBox::currentIndexChanged, this, [this] { refreshPlot(); });
     connect(m_plot, &ResultPlotController::measurementChanged, this,
-            [this](const PlotMeasurement &measurement) {
-                PlotMeasurementTool::showInLabels(measurement, m_ui.pointX, m_ui.pointY,
-                                                  m_ui.distanceX, m_ui.distanceY,
-                                                  kSecondsSuffix);
-            });
-    PlotMeasurementTool::showInLabels(PlotMeasurement{}, m_ui.pointX, m_ui.pointY,
-                                      m_ui.distanceX, m_ui.distanceY, kSecondsSuffix);
+            &ResultsCardController::showMeasurement);
+    showMeasurement();
 }
 
 bool ResultsCardController::isLoaded() const
@@ -73,16 +73,25 @@ void ResultsCardController::open(const storage::TestEntry &entry)
 {
     m_entry = entry;
     m_hasTest = true;
+    m_view = resultViewFor(entry.type);
 
     QString problem;
     view::readParams(entry, &m_params, &problem);
     if (!problem.isEmpty())
         emit warning(problem);
 
+    m_kinds = m_view ? m_view->plotKinds(m_params, entry.folder) : QVector<PlotKind>();
     showHeader();
     fillTables();
+    // Another test starts at its first plot.
+    {
+        const QSignalBlocker blocker(m_ui.plotType);
+        m_ui.plotType->clear();
+    }
+    fillPlotTypes();
     m_plot->clear();
-    m_loader->load(entry.folder);
+    m_loader->cancel();
+    loadCurrentKind();
     refreshPlot();
     emit stateChanged();
 }
@@ -100,8 +109,11 @@ void ResultsCardController::close()
 {
     m_loader->cancel();
     m_hasTest = false;
+    m_view = nullptr;
+    m_kinds.clear();
     m_params = storage::TestParams{};
     m_entry = storage::TestEntry{};
+    fillPlotTypes();
     m_plot->setMessage(QString());
     m_plot->clear();
     emit stateChanged();
@@ -109,6 +121,7 @@ void ResultsCardController::close()
 
 void ResultsCardController::updateEntry(const storage::TestEntry &entry)
 {
+    // The recording being read keeps its old path; it arrives all the same.
     m_entry = entry;
     m_params.testName = entry.testName;
     showHeader();
@@ -118,7 +131,7 @@ void ResultsCardController::updateEntry(const storage::TestEntry &entry)
 
 void ResultsCardController::showHeader()
 {
-    QString title = tr("Trajectory Response");
+    QString title = m_view ? m_view->title() : QString();
     if (m_params.interrupted)
         title += QLatin1Char(' ') + tr("(interrupted)");
     m_ui.title->setText(title);
@@ -137,7 +150,8 @@ void ResultsCardController::fillTables()
     fillTable(m_ui.conditions, m_params.conditions,
               {QStringLiteral("test_name"), QStringLiteral("comment"), QStringLiteral("date"),
                QStringLiteral("time"), QStringLiteral("device_model")});
-    fillTable(m_ui.numResults, view::shownNumResults(m_params), {});
+    fillTable(m_ui.numResults,
+              m_view ? m_view->shownNumResults(m_params) : m_params.numResults, {});
 }
 
 void ResultsCardController::fillTable(QTableWidget *table,
@@ -167,11 +181,7 @@ void ResultsCardController::fillTable(QTableWidget *table,
 
 void ResultsCardController::fillCombos()
 {
-    {
-        const QSignalBlocker blocker(m_ui.plotType);
-        m_ui.plotType->clear();
-        m_ui.plotType->addItem(view::plotTypeName());
-    }
+    fillPlotTypes();
     const QSignalBlocker blocker(m_ui.plotData);
     const int selected = m_ui.plotData->currentData().isValid()
             ? m_ui.plotData->currentData().toInt()
@@ -183,15 +193,68 @@ void ResultsCardController::fillCombos()
     m_ui.plotData->setCurrentIndex(index >= 0 ? index : 0);
 }
 
+void ResultsCardController::fillPlotTypes()
+{
+    const QSignalBlocker blocker(m_ui.plotType);
+    const QString selected = m_ui.plotType->currentData().toString();
+    m_ui.plotType->clear();
+    for (const PlotKind &kind : std::as_const(m_kinds))
+        m_ui.plotType->addItem(kind.name, kind.id);
+    const int index = m_ui.plotType->findData(selected);
+    m_ui.plotType->setCurrentIndex(index >= 0 ? index : 0);
+    // REQ-UI-RESULTS-09: only a recording over time shows the quantity picked.
+    const PlotKind *kind = currentKind();
+    m_ui.plotData->setEnabled(!kind || kind->trajectory);
+}
+
+void ResultsCardController::onPlotTypeChanged()
+{
+    const PlotKind *kind = currentKind();
+    m_ui.plotData->setEnabled(!kind || kind->trajectory);
+    if (!m_hasTest)
+        return;
+    loadCurrentKind();
+    refreshPlot();
+    emit stateChanged();
+}
+
+const PlotKind *ResultsCardController::currentKind() const
+{
+    const QString id = m_ui.plotType->currentData().toString();
+    for (const PlotKind &kind : m_kinds) {
+        if (kind.id == id)
+            return &kind;
+    }
+    return nullptr;
+}
+
 PlotSignal ResultsCardController::selectedSignal() const
 {
     return static_cast<PlotSignal>(m_ui.plotData->currentData().toInt());
+}
+
+void ResultsCardController::loadCurrentKind()
+{
+    const PlotKind *kind = currentKind();
+    if (!kind) {
+        m_loader->cancel();
+        return;
+    }
+    const QString path = QDir(m_entry.folder).filePath(kind->csvFile);
+    if (m_loader->path() != path)
+        m_loader->load(path);
 }
 
 void ResultsCardController::refreshPlot()
 {
     if (!m_hasTest) {
         m_plot->setMessage(QString());
+        return;
+    }
+    const PlotKind *kind = currentKind();
+    if (!kind) {
+        m_plot->clear();
+        m_plot->setMessage(tr("This test has nothing to plot."));
         return;
     }
     if (!m_loader->error().isEmpty()) {
@@ -203,17 +266,30 @@ void ResultsCardController::refreshPlot()
         m_plot->setMessage(tr("Loading..."));
         return;
     }
-    showSignal(selectedSignal());
+    showPicture(*kind, m_loader->table(), selectedSignal());
 }
 
-void ResultsCardController::showSignal(PlotSignal signal)
+void ResultsCardController::showPicture(const PlotKind &kind, const storage::CsvTable &table,
+                                        PlotSignal signal)
 {
-    const view::SignalPlot plot = view::signalPlot(m_loader->table(), m_params, signal, m_angleUnit);
-    m_plot->setAxisLabels(plot.xLabel, plot.yLabel, plot.keyColumn);
-    m_plot->setSeries(plot.series);
-    m_plot->setMessage(plot.series.isEmpty()
-                               ? tr("This test has no %1 data.").arg(view::signalName(signal))
-                               : QString());
+    const PlotPicture picture = m_view->picture(kind, table, m_params, signal, m_angleUnit);
+    m_xSuffix = picture.xSuffix;
+    m_plot->setAxisLabels(picture.xLabel, picture.yLabels, picture.keyColumn);
+    m_plot->setSeries(picture.series);
+    QString message;
+    if (picture.series.isEmpty()) {
+        message = kind.trajectory
+                ? tr("This test has no %1 data.").arg(view::signalName(signal))
+                : tr("This test has no data for %1.").arg(kind.name);
+    }
+    m_plot->setMessage(message);
+    showMeasurement();
+}
+
+void ResultsCardController::showMeasurement()
+{
+    PlotMeasurementTool::showInLabels(m_plot->measurement(), m_ui.pointX, m_ui.pointY,
+                                      m_ui.distanceX, m_ui.distanceY, m_xSuffix);
 }
 
 // --- settings -----------------------------------------------------------------------------
@@ -240,9 +316,11 @@ void ResultsCardController::setDecimals(int decimals)
 
 void ResultsCardController::retranslate()
 {
+    // The names of the plots are translated when they are made.
+    if (m_hasTest && m_view)
+        m_kinds = m_view->plotKinds(m_params, m_entry.folder);
     fillCombos();
-    PlotMeasurementTool::showInLabels(m_plot->measurement(), m_ui.pointX, m_ui.pointY,
-                                      m_ui.distanceX, m_ui.distanceY, kSecondsSuffix);
+    showMeasurement();
     if (!m_hasTest)
         return;
     showHeader();
@@ -250,16 +328,37 @@ void ResultsCardController::retranslate()
     // Series names and axis labels are plot elements, which the language change does
     // not reach, so the plot is rebuilt; the picked points go with it.
     refreshPlot();
-    PlotMeasurementTool::showInLabels(m_plot->measurement(), m_ui.pointX, m_ui.pointY,
-                                      m_ui.distanceX, m_ui.distanceY, kSecondsSuffix);
 }
 
 // --- saving -----------------------------------------------------------------------------
 
+QVector<ResultsCardController::PlotJob> ResultsCardController::allPlotJobs() const
+{
+    QVector<PlotJob> jobs;
+    // A test of one plot saves it for every quantity; a test of many saves each of
+    // them once, a recording with the quantity on screen.
+    if (m_kinds.size() == 1 && m_kinds.first().trajectory) {
+        for (PlotSignal signal : view::plotSignals())
+            jobs.push_back({0, signal});
+        return jobs;
+    }
+    for (int i = 0; i < m_kinds.size(); ++i)
+        jobs.push_back({i, selectedSignal()});
+    return jobs;
+}
+
+QString ResultsCardController::plotFileBase(const PlotKind &kind, PlotSignal signal) const
+{
+    QString name = view::safeFileName(m_params.testName) + QLatin1Char('_') + kind.fileTag;
+    if (kind.trajectory)
+        name += QLatin1Char('_') + view::fileTag(signal);
+    return name;
+}
+
 QString ResultsCardController::suggestedFileName() const
 {
-    return view::safeFileName(m_params.testName) + QLatin1Char('_') + view::plotTypeTag()
-            + QLatin1Char('_') + view::fileTag(selectedSignal());
+    const PlotKind *kind = currentKind();
+    return kind ? plotFileBase(*kind, selectedSignal()) : view::safeFileName(m_params.testName);
 }
 
 QStringList ResultsCardController::plannedFiles(const SaveFileDialog::Options &options) const
@@ -269,10 +368,9 @@ QStringList ResultsCardController::plannedFiles(const SaveFileDialog::Options &o
     const QDir folder(view::allPlotsFolder(options.path));
     const QString extension = view::extensionFor(options.format);
     QStringList files;
-    for (PlotSignal signal : view::plotSignals()) {
-        files << folder.filePath(view::safeFileName(m_params.testName) + QLatin1Char('_')
-                                 + view::plotTypeTag() + QLatin1Char('_') + view::fileTag(signal)
-                                 + QLatin1Char('.') + extension);
+    for (const PlotJob &job : allPlotJobs()) {
+        files << folder.filePath(plotFileBase(m_kinds.at(job.kind), job.signal) + QLatin1Char('.')
+                                 + extension);
     }
     return files;
 }
@@ -293,14 +391,38 @@ bool ResultsCardController::save(const SaveFileDialog::Options &options, QString
             *error = tr("Could not create the folder %1.").arg(folder);
         return false;
     }
-    // Every quantity is drawn in turn and saved; the one on screen comes back after.
+    // Every plot is drawn in turn and saved; the one on screen comes back after. The
+    // files of plots not on screen are read here, which takes a moment.
+    QApplication::setOverrideCursor(Qt::WaitCursor);
     const QStringList files = plannedFiles(options);
-    const QVector<PlotSignal> &signalList = view::plotSignals();
+    const QVector<PlotJob> jobs = allPlotJobs();
+    storage::CsvTable other;
+    QString otherPath;
     bool ok = true;
     for (int i = 0; ok && i < files.size(); ++i) {
-        showSignal(signalList.at(i));
+        const PlotKind &kind = m_kinds.at(jobs.at(i).kind);
+        const QString path = QDir(m_entry.folder).filePath(kind.csvFile);
+        const storage::CsvTable *table = &m_loader->table();
+        if (path != m_loader->path()) {
+            if (path != otherPath) {
+                QString readError;
+                other = storage::CsvTable{};
+                otherPath.clear();
+                if (!storage::readCsv(path, &other, &readError)) {
+                    if (error)
+                        *error = tr("%1 could not be read: %2")
+                                         .arg(QDir::toNativeSeparators(path), readError);
+                    ok = false;
+                    break;
+                }
+                otherPath = path;
+            }
+            table = &other;
+        }
+        showPicture(kind, *table, jobs.at(i).signal);
         ok = m_plot->save(files.at(i), options, error);
     }
     refreshPlot();
+    QApplication::restoreOverrideCursor();
     return ok;
 }

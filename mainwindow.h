@@ -27,6 +27,10 @@
 #include <functional>
 #include <limits>
 
+namespace storage {
+struct TestParams;
+}
+
 QT_BEGIN_NAMESPACE
 namespace Ui {
 class MainWindow;
@@ -273,8 +277,12 @@ private:
     void onTestListContextMenu(const QPoint &pos);
     void renameStoredTest(QTreeWidgetItem *item);
     void deleteStoredTest(QTreeWidgetItem *item);
-    /// Fills the Trajectory Response panel with the conditions of the open card.
+    /// Opens the panel of the open card's test type, filled with its conditions.
     void onRunAgainClicked();
+    /// Run Again for each type; `adjusted` gets the fields that could not take the
+    /// stored value.
+    void runAgainTrajResp(const storage::TestParams &params, QStringList *adjusted);
+    void runAgainFreqResp(const storage::TestParams &params, QStringList *adjusted);
     void onResultsSaveClicked();
 
     // --- compare mode ---------------------------------------------------------
@@ -283,8 +291,8 @@ private:
     /// Page3_compare is on screen: the list picks the second test rather than
     /// opening a card (REQ-UI-RECENT-05).
     bool compareActive() const;
-    /// Whether `entry` may be put beside the main test: same waveform, and not the
-    /// main test itself. `reason` says why not.
+    /// Whether `entry` may be put beside the main test: the same type, whatever its
+    /// view asks besides, and not the main test itself. `reason` says why not.
     bool canCompareWith(const storage::TestEntry &entry, QString *reason) const;
     void selectCompareTest(const storage::TestEntry &entry);
     void onCompareSaveClicked();
