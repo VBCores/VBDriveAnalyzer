@@ -546,20 +546,3 @@ QString ConfigManager::resolveRecentTestsPath(const StorageSettings &storage)
         dir = QCoreApplication::applicationDirPath();
     return QDir(dir).filePath(QStringLiteral("recent_tests"));
 }
-
-QString ConfigManager::subfolderForTestType(TestType type)
-{
-    switch (type) {
-    case TestType::GetKt:
-        return QStringLiteral("get_kt");
-    case TestType::Performance:
-        return QStringLiteral("performance");
-    case TestType::Bandwidth:
-        return QStringLiteral("bandwidth");
-    case TestType::FreqResp:
-        return QStringLiteral("freq_resp");
-    case TestType::TrajResp:
-        return QStringLiteral("traj_resp");
-    }
-    return QString();
-}

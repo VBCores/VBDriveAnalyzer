@@ -10,6 +10,7 @@
 #include <memory>
 
 class DriveLink;
+class SafetyMonitor;
 class TrajectoryWorker;
 
 /// One run of the Live Test panel, from Run to Stop.
@@ -21,9 +22,9 @@ class TrajectoryWorker;
 /// thread is stopped, a command with zero torque and zero gains is sent, the brake is
 /// released and is_on = false is written.
 ///
-/// It also watches the 50 Hz status registers while running and aborts on an
-/// over-temperature or a drive fault. No watchdog on the set-point is kept: Live Test
-/// is a service mode and the specification asks for none.
+/// A SafetyMonitor watches the 50 Hz status registers while the drive may be moving
+/// and aborts the run on an over-temperature or a drive fault. No watchdog on the
+/// set-point is kept: Live Test is a service mode and the specification asks for none.
 class LiveTestSession : public QObject
 {
     Q_OBJECT
@@ -45,7 +46,7 @@ public:
     bool isRunning() const { return m_state == State::Running; }
     quint8 nodeId() const { return m_nodeId; }
 
-    void setSafetyLimits(const SafetySettings &limits) { m_limits = limits; }
+    void setSafetyLimits(const SafetySettings &limits);
 
     /// Enables the drive and, once it has accepted, starts sending `params`.
     void start(quint8 nodeId, const TrajectoryParams &params);
@@ -71,8 +72,6 @@ signals:
     void statusMessage(const QString &message);
 
 private:
-    void onRegisterRead(quint8 nodeId, const QString &name, const RegisterValue &value, bool ok,
-                        const QString &error);
     void onWriteBatchFinished(quint8 nodeId, int batchId, bool ok, const QString &error);
 
     void setState(State state);
@@ -85,7 +84,7 @@ private:
     void releaseBrake();
 
     DriveLink *m_link;
-    SafetySettings m_limits;
+    SafetyMonitor *m_safety;
     std::unique_ptr<TrajectoryWorker> m_worker;
     TrajectoryParams m_params;
     State m_state = State::Idle;

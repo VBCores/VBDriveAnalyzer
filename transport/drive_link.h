@@ -53,6 +53,10 @@ public:
     /// A node that has not sent a heartbeat for this long counts as lost.
     static constexpr int kHeartbeatTimeoutMs = 3000;
     static constexpr int kAccessTimeoutMs = 1000;
+    /// How long the transfer id of a request that timed out is kept out of use. An
+    /// answer that is merely late would otherwise be taken for the answer to a newer
+    /// request under the same id - the value of one register reported as another's.
+    static constexpr int kLateAnswerMs = 3000;
     /// Reads outstanding per node at once. Measured on VBDrive: it answers four
     /// concurrent register.Access requests, and a fifth goes unanswered.
     static constexpr int kMaxReadsInFlight = 4;
@@ -87,6 +91,10 @@ public:
 
     void sendMitCommand(quint8 nodeId, float position, float velocity, float torque,
                         float positionGain, float velocityGain);
+
+    /// The newest telemetry sample of `nodeId`, readable from any thread while the
+    /// link is open. False when the drive has not sent any yet.
+    bool latestTelemetry(quint8 nodeId, TelemetrySample *sample) const;
 
 signals:
     /// End of the discovery window. `drives` is sorted by node id and may be empty;
@@ -162,6 +170,10 @@ private:
         QList<PendingAccess> inFlight;
         /// Registers rejected so far, per write batch still in progress.
         QHash<int, QStringList> batchFailures;
+        /// Next transfer id to try, and ids that may still be answered late, with the
+        /// time (m_clock) they become usable again.
+        quint8 nextTransferId = 0;
+        QHash<int, qint64> quarantinedIds;
         Probe probe;
     };
 
@@ -170,6 +182,11 @@ private:
     bool probesPending() const;
     void tryFinishDiscovery();
 
+    /// A transfer id for a new request to `node` that no answer can be under way
+    /// for: neither in flight nor quarantined. -1 when all 32 are taken.
+    int allocateTransferId(NodeState &node);
+    /// Keeps `transferId` of `node` unused for kLateAnswerMs.
+    void quarantine(NodeState &node, int transferId);
     void enqueue(PendingAccess request);
     void pump(quint8 nodeId);
     /// Takes the in-flight request with `transferId` off the node and completes it.

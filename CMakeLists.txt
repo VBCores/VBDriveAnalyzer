@@ -12,8 +12,9 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Qt 6 only: the application needs qt_add_translations() for runtime language
-# switching, which Qt 5 does not provide. PrintSupport is a QCustomPlot dependency.
-find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Network PrintSupport LinguistTools)
+# switching, which Qt 5 does not provide. PrintSupport is a QCustomPlot dependency;
+# Concurrent runs the analysis and file writing of a finished test off the GUI thread.
+find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Network PrintSupport Concurrent LinguistTools)
 # SVG export of plots only; without the module the save dialog reports that SVG is
 # unavailable instead of the build failing (Ubuntu package: qt6-svg-dev).
 find_package(Qt6 6.4 QUIET OPTIONAL_COMPONENTS Svg)
@@ -47,8 +48,21 @@ set(PROJECT_SOURCES
     savefiledialog.h
     savefiledialog.ui
 
+    analysis/transient_analysis.cpp
+    analysis/transient_analysis.h
+    analysis/traj_resp_analysis.cpp
+    analysis/traj_resp_analysis.h
+
     control/live_test_session.cpp
     control/live_test_session.h
+    control/safety_monitor.cpp
+    control/safety_monitor.h
+    control/traj_response.cpp
+    control/traj_response.h
+    control/traj_response_session.cpp
+    control/traj_response_session.h
+    control/traj_response_worker.cpp
+    control/traj_response_worker.h
     control/trajectory.cpp
     control/trajectory.h
     control/trajectory_worker.cpp
@@ -57,6 +71,11 @@ set(PROJECT_SOURCES
     core/drive_registers.h
     core/register_value.h
     core/units.h
+
+    storage/test_storage.cpp
+    storage/test_storage.h
+    storage/traj_resp_files.cpp
+    storage/traj_resp_files.h
 
     transport/can_interface_list.cpp
     transport/can_interface_list.h
@@ -126,6 +145,7 @@ target_link_libraries(VBDriveAnalyzer PRIVATE
     Qt6::Widgets
     Qt6::Network
     Qt6::PrintSupport
+    Qt6::Concurrent
     libcxxcanard
     yaml-cpp
     Threads::Threads

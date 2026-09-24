@@ -2,9 +2,12 @@
 #include "./ui_mainwindow.h"
 
 #include "control/live_test_session.h"
+#include "control/safety_monitor.h"
+#include "control/traj_response_session.h"
 #include "core/drive_registers.h"
 #include "core/units.h"
 #include "savefiledialog.h"
+#include "storage/test_storage.h"
 #include "transport/can_interface_list.h"
 #include "transport/drive_link.h"
 #include "ui/config_manager.h"
@@ -22,9 +25,13 @@
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QComboBox>
+#include <QDir>
 #include <QDoubleSpinBox>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QLabel>
+#include <QLayout>
+#include <QLineEdit>
 #include <QMessageBox>
 #include <QRadioButton>
 #include <QScreen>
@@ -34,8 +41,10 @@
 #include <QStatusBar>
 #include <QStyle>
 #include <QTimer>
+#include <QtConcurrent/QtConcurrentRun>
 
 #include <cmath>
+#include <functional>
 
 namespace {
 
@@ -86,6 +95,15 @@ constexpr int kWriteGraceMs = DriveLink::kHeartbeatTimeoutMs + 3000;
 constexpr int kRestartWaitMs = 15000;
 /// How long closing the window waits for Live Test to switch the actuator off.
 constexpr int kCloseWaitMs = 1500;
+/// The same for Trajectory Response, whose finishing sequence also pauses for half a
+/// second and writes the original registers back.
+constexpr int kTrajCloseWaitMs = 4000;
+
+/// A test starts only with the shaft at rest (REQ-SAFE-06).
+constexpr double kMaxStartVelocity = 0.5; // rad/s
+/// Past this distance from zero the user is asked before a position test pulls the
+/// shaft to the absolute zero its reference starts from.
+constexpr double kPositionStartWarning = 0.1; // rad
 
 /// Registers read whenever an actuator becomes the selected one.
 QStringList identityRegisters()
@@ -242,6 +260,7 @@ MainWindow::MainWindow(TranslationController *translation, QWidget *parent)
     setupSpinBoxesUi();
     setupHeaderUi();
     setupLiveTestUi();
+    setupTrajRespUi();
     setupSaveUi();
 
     loadSettings();
@@ -613,6 +632,7 @@ void MainWindow::applyUiSettings()
     }
     m_appliedAngleUnit = unit;
     m_haveAppliedAngleUnit = true;
+    updateTrajRespTexts();
     lockConnectButtonWidth();
 }
 
@@ -681,6 +701,7 @@ void MainWindow::retranslateDynamicTexts()
     // measurement labels and the Run button.
     onMeasurementChanged(m_measurement);
     onLiveSessionStateChanged();
+    updateTrajRespTexts();
     ui->verLbl->setText(QStringLiteral("v") + QStringLiteral(VBDRIVEANALYZER_VERSION));
     lockConnectButtonWidth();
     updateHeaderLabels();
@@ -716,6 +737,15 @@ void MainWindow::showPage(QWidget *page)
     if (page == ui->page9_newLiveTest && previous != page && m_registerPanel
         && m_registerPanel->pendingWrites().isEmpty()) {
         refreshLiveRegisters();
+    }
+    // Trajectory Response starts from what the drive runs with: its torque constant
+    // and current-loop gains are read into the panel whenever it is opened.
+    if (page == ui->page8_newTrajResp && previous != page) {
+        refreshTrajRespRegisters();
+        // Opening the panel starts a new test: the progress of the previous one is
+        // put away until Run Test.
+        if (!m_trajSession->isActive() && !m_trajSaveWatcher->isRunning())
+            setTrajRespRunVisible(false);
     }
 }
 
@@ -936,8 +966,10 @@ void MainWindow::applyRefValue(RefValue ref, QDoubleSpinBox *amplitude, QDoubleS
                                QDoubleSpinBox *kd)
 {
     spinbox_setup::configureAmplitude(amplitude, ref, angleUnit(), m_driveLimits);
-    // In torque mode the drive ignores the position-loop gains entirely.
-    spinbox_setup::setGainsActive(kp, kd, ref != RefValue::Torque);
+    // Velocity mode sends no position gain, and torque mode neither gain
+    // (REQ-TEST-15).
+    spinbox_setup::setGainActive(kp, ref != RefValue::Torque && ref != RefValue::Velocity);
+    spinbox_setup::setGainActive(kd, ref != RefValue::Torque);
 }
 
 void MainWindow::refreshFreqRespUnits()
@@ -970,6 +1002,11 @@ void MainWindow::refreshTrajRespUnits()
                                      ui->TrajRespRefVelocityRadioButton,
                                      ui->TrajRespRefTorqueRadioButton),
                   ui->TrajRespAmplitudeSpinBox, ui->TrajRespKpSpinBox, ui->TrajRespKdSpinBox);
+    // A new unit or new drive limits must not unlock the gains of a run in progress.
+    if (m_trajSession && m_trajSession->isActive()) {
+        ui->TrajRespKpSpinBox->setEnabled(false);
+        ui->TrajRespKdSpinBox->setEnabled(false);
+    }
 }
 
 void MainWindow::refreshLiveTestUnits()
@@ -1120,32 +1157,18 @@ void MainWindow::onRunLiveTestClicked()
         m_liveSession->stop();
         return;
     }
-    if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart)
+    if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart
+        || m_trajSession->isActive()) {
         return;
+    }
 
     // The same checks the running session makes, so a drive that is already out of
     // bounds is refused with a reason instead of being enabled and stopped at once.
-    if (currentValue(registers::kIsFault).toBool()) {
-        QMessageBox::critical(this, tr("Live Test"),
-                              tr("The actuator reports a fault (is_fault = 1). Clear the fault "
-                                 "before running Live Test."));
-        return;
-    }
-    const auto overheated = [this](const char *name, double limitC, const QString &what) {
-        const double kelvin = currentValue(name).toDouble();
-        if (!std::isfinite(kelvin) || units::kelvinToCelsius(kelvin) <= limitC)
-            return false;
-        QMessageBox::critical(this, tr("Live Test"),
-                              tr("%1 temperature %2 °C is above the limit of %3 °C set in "
-                                 "Preferences.")
-                                      .arg(what)
-                                      .arg(units::kelvinToCelsius(kelvin), 0, 'f', 1)
-                                      .arg(limitC, 0, 'f', 1));
-        return true;
-    };
-    if (overheated(registers::kTempStator, m_config.safety.max_stator_temp_c, tr("Stator"))
-        || overheated(registers::kTempMcu, m_config.safety.max_mcu_temp_c,
-                      tr("Microcontroller"))) {
+    const QString problem = SafetyMonitor::preStartProblem(
+            currentValue(registers::kIsFault), currentValue(registers::kTempStator),
+            currentValue(registers::kTempMcu), m_config.safety);
+    if (!problem.isEmpty()) {
+        QMessageBox::critical(this, tr("Live Test"), problem);
         return;
     }
 
@@ -1183,7 +1206,7 @@ void MainWindow::onLiveSessionStateChanged()
     if (m_closePending && !m_liveSession->isActive())
         QTimer::singleShot(0, this, [this] { close(); });
     // Deferred: the state change may come from inside a register answer.
-    if (m_disconnectPending && !m_liveSession->isActive()) {
+    if (m_disconnectPending && !testActive()) {
         QTimer::singleShot(0, this, [this] {
             if (m_disconnectPending)
                 disconnectLink();
@@ -1195,24 +1218,36 @@ void MainWindow::onLiveSetpoints(const TrajectoryBatch &outputs)
 {
     if (!m_liveSession->isRunning())
         return;
+    appendSetpoints(m_liveTestPlot, outputs);
+}
+
+void MainWindow::appendSetpoints(LivePlotController *plot, const TrajectoryBatch &outputs)
+{
     // Only what is really commanded gets a reference line; the plot keeps the one
     // that belongs to the signal on screen.
     for (const TrajectoryOutput &output : outputs) {
         if (output.positionCommanded)
-            m_liveTestPlot->appendSetpoint(PlotSignal::Position, output.position, output.t_us);
+            plot->appendSetpoint(PlotSignal::Position, output.position, output.t_us);
         if (output.velocityCommanded)
-            m_liveTestPlot->appendSetpoint(PlotSignal::Velocity, output.velocity, output.t_us);
+            plot->appendSetpoint(PlotSignal::Velocity, output.velocity, output.t_us);
         if (output.torqueCommanded)
-            m_liveTestPlot->appendSetpoint(PlotSignal::Torque, output.torque, output.t_us);
+            plot->appendSetpoint(PlotSignal::Torque, output.torque, output.t_us);
     }
 }
 
 void MainWindow::onTelemetry(quint8 nodeId, const TelemetryBatch &samples)
 {
-    // The plot follows the selected drive whether or not Live Test is running, so
-    // the shaft can be watched before Run; only the set-point needs a run.
-    if (m_connected && nodeId == m_currentNode)
-        m_liveTestPlot->appendTelemetry(samples);
+    if (!m_connected || nodeId != m_currentNode || samples.isEmpty())
+        return;
+    // The Live Test plot follows the selected drive whether or not Live Test is
+    // running, so the shaft can be watched before Run; only the set-point needs a run.
+    m_liveTestPlot->appendTelemetry(samples);
+    // A test page shows the run and nothing else (REQ-UI-RUN-02).
+    if (m_trajSession->state() == TrajRespSession::State::Running) {
+        m_trajRespPlot->appendTelemetry(samples);
+        m_trajLiveSample = samples.last();
+        m_trajLiveDirty = true;
+    }
 }
 
 void MainWindow::feedLivePlotStatus(const QString &name, const RegisterValue &value)
@@ -1228,6 +1263,8 @@ void MainWindow::feedLivePlotStatus(const QString &name, const RegisterValue &va
     else
         return;
     m_liveTestPlot->appendStatus(status);
+    if (m_trajSession->state() == TrajRespSession::State::Running)
+        m_trajRespPlot->appendStatus(status);
 }
 
 void MainWindow::refreshLiveRegisters()
@@ -1322,18 +1359,466 @@ void MainWindow::updateBenchAvailability()
 
     const QString reason =
             tr("The DYN-200 torque sensor is not connected: the testbench board does not answer.");
-    QComboBox *combo = ui->DataTypeLiveSignalComboBox;
-    for (PlotSignal signal : {PlotSignal::ExtVelocity, PlotSignal::ExtTorque}) {
-        setComboItemEnabled(combo, combo->findData(static_cast<int>(signal)),
-                            m_benchTorqueSensorConnected, reason);
+    for (QComboBox *combo : {ui->DataTypeLiveSignalComboBox, ui->GetKtLiveSignalComboBox,
+                             ui->PerfLiveSignalComboBox, ui->BwLiveSignalComboBox,
+                             ui->FreqRespLiveSignalComboBox, ui->TrajRespLiveSignalComboBox}) {
+        for (PlotSignal signal : {PlotSignal::ExtVelocity, PlotSignal::ExtTorque}) {
+            setComboItemEnabled(combo, combo->findData(static_cast<int>(signal)),
+                                m_benchTorqueSensorConnected, reason);
+        }
+        // A choice restored from the config, or left from a session with the board,
+        // falls back to the drive's own torque.
+        const auto selected = static_cast<PlotSignal>(combo->currentData().toInt());
+        if (!m_benchTorqueSensorConnected
+            && (selected == PlotSignal::ExtVelocity || selected == PlotSignal::ExtTorque)) {
+            combo->setCurrentIndex(combo->findData(static_cast<int>(PlotSignal::Torque)));
+        }
     }
-    // A choice restored from the config, or left from a session with the board, falls
-    // back to the drive's own torque.
-    const auto selected = static_cast<PlotSignal>(combo->currentData().toInt());
-    if (!m_benchTorqueSensorConnected
-        && (selected == PlotSignal::ExtVelocity || selected == PlotSignal::ExtTorque)) {
-        combo->setCurrentIndex(combo->findData(static_cast<int>(PlotSignal::Torque)));
+}
+
+// --- trajectory response ------------------------------------------------------------------
+
+void MainWindow::setupTrajRespUi()
+{
+    // Characters a folder name cannot hold simply cannot be typed (REQ-FS-06).
+    ui->TrajRespTestNameLineEdit->setValidator(storage::createTestNameValidator(this));
+    ui->TrajRespTestNameLineEdit->setMaxLength(storage::kMaxTestNameLength);
+    ui->TrajRespTestNameLineEdit->setPlaceholderText(storage::defaultTestName());
+    ui->TrajRespProgressBar->setRange(0, 100);
+    ui->TrajRespProgressBar->setValue(0);
+
+    // Run Test follows the validity of the conditions as they are typed.
+    for (QDoubleSpinBox *box : {ui->TrajRespAmplitudeSpinBox, ui->TrajRespFreqSpinBox}) {
+        connect(box, &QDoubleSpinBox::valueChanged, this, [this] {
+            if (!m_updatingWidgets)
+                updateUiState();
+        });
     }
+
+    m_trajSession = new TrajRespSession(m_link, this);
+    connect(m_trajSession, &TrajRespSession::stateChanged, this,
+            &MainWindow::onTrajRespStateChanged);
+    connect(m_trajSession, &TrajRespSession::statusText, this, &MainWindow::setTrajRespStatus);
+    connect(m_trajSession, &TrajRespSession::progressChanged, this,
+            &MainWindow::onTrajRespProgress);
+    connect(m_trajSession, &TrajRespSession::setpointsProduced, this,
+            [this](const TrajectoryBatch &outputs) {
+                if (m_trajSession->state() == TrajRespSession::State::Running)
+                    appendSetpoints(m_trajRespPlot, outputs);
+            });
+    connect(m_trajSession, &TrajRespSession::startFailed, this,
+            &MainWindow::onTrajRespStartFailed);
+    connect(m_trajSession, &TrajRespSession::finished, this, &MainWindow::onTrajRespFinished);
+    connect(ui->TrajRespRunTestPushButton, &QPushButton::clicked, this,
+            &MainWindow::onTrajRespRunClicked);
+
+    m_trajSaveWatcher = new QFutureWatcher<TrajRespSaveResult>(this);
+    connect(m_trajSaveWatcher, &QFutureWatcher<TrajRespSaveResult>::finished, this,
+            &MainWindow::onTrajRespSaved);
+
+    // The live readings are redrawn with the header, at 30 Hz.
+    connect(m_headerTimer, &QTimer::timeout, this, &MainWindow::updateTrajRespLiveValues);
+
+    // Nothing has run yet: the progress side of the panel stays hidden until Run Test.
+    m_trajRespPlot->setLiveMode(false);
+    setTrajRespRunVisible(false);
+    updateTrajRespTexts();
+}
+
+void MainWindow::setTrajRespRunVisible(bool visible)
+{
+    // Everything in TrajRespRunLayout, nested layouts included; the Run Test button
+    // sits in a layout of its own and is not touched.
+    const std::function<void(QLayout *)> apply = [&](QLayout *layout) {
+        for (int i = 0; i < layout->count(); ++i) {
+            QLayoutItem *item = layout->itemAt(i);
+            if (QWidget *widget = item->widget())
+                widget->setVisible(visible);
+            else if (QLayout *child = item->layout())
+                apply(child);
+        }
+    };
+    apply(ui->TrajRespRunLayout);
+}
+
+bool MainWindow::validateTrajRespConditions()
+{
+    const auto check = [](QWidget *field, bool ok, const QString &problem) {
+        setStyleState(field, ok ? "" : "error");
+        field->setToolTip(ok ? QString() : problem);
+        return ok;
+    };
+    const bool amplitudeOk = check(ui->TrajRespAmplitudeSpinBox,
+                                   ui->TrajRespAmplitudeSpinBox->value() > 0.0,
+                                   tr("The amplitude must be greater than zero."));
+    const bool frequencyOk = check(ui->TrajRespFreqSpinBox, ui->TrajRespFreqSpinBox->value() > 0.0,
+                                   tr("The frequency must be greater than zero."));
+    return amplitudeOk && frequencyOk;
+}
+
+TrajRespSpec MainWindow::collectTrajRespSpec() const
+{
+    TrajRespSpec spec;
+    spec.ref = refValueFromRadios(ui->TrajRespRefPositionRadioButton,
+                                  ui->TrajRespRefPositionVelocityRadioButton,
+                                  ui->TrajRespRefVelocityRadioButton,
+                                  ui->TrajRespRefTorqueRadioButton);
+    if (ui->TrajRespFormSineRadioButton->isChecked())
+        spec.form = TrajForm::Sine;
+    else if (ui->TrajRespFormTriangleRadioButton->isChecked())
+        spec.form = TrajForm::Triangle;
+    else
+        spec.form = TrajForm::Square;
+
+    // The angle unit is a display choice only; the drive and the files get radians.
+    // A torque amplitude goes to MIT.torq as typed, the way Live Test sends it.
+    const double amplitude = ui->TrajRespAmplitudeSpinBox->value();
+    spec.amplitude = spec.ref == RefValue::Torque ? amplitude
+                                                  : units::toRadians(amplitude, angleUnit());
+    spec.frequency = ui->TrajRespFreqSpinBox->value();
+    spec.nPeriods = ui->TrajRespNPerSpinBox->value();
+    // The boxes of unused gains already show zero; the mode is what decides.
+    const bool positionMode =
+            spec.ref == RefValue::Position || spec.ref == RefValue::PositionVelocity;
+    spec.kp = positionMode ? ui->TrajRespKpSpinBox->value() : 0.0;
+    spec.kd = spec.ref != RefValue::Torque ? ui->TrajRespKdSpinBox->value() : 0.0;
+    return spec;
+}
+
+TrajRespRegisters MainWindow::collectTrajRespRegisters() const
+{
+    // A field still showing what was read from the drive stands for the register's
+    // exact value, not for its rounded or clamped picture: otherwise opening the
+    // panel and pressing Run would overwrite, say, kd = 0.0012 with the 0.00 the
+    // two-decimal field shows.
+    const auto value = [this](const char *name, const QDoubleSpinBox *field) {
+        const auto it = m_trajRegisterBaseline.constFind(QString::fromLatin1(name));
+        const double resolution = 0.5 * std::pow(10.0, -field->decimals());
+        if (it != m_trajRegisterBaseline.constEnd()
+            && std::abs(field->value() - it->first) <= resolution) {
+            return it->second;
+        }
+        return field->value();
+    };
+    TrajRespRegisters result;
+    result.kt = value(registers::kTorqueConstant, ui->TrajRespKtSpinBox);
+    result.iKp = value(registers::kCurrentKp, ui->TrajRespIKpSpinBox);
+    result.iKi = value(registers::kCurrentKi, ui->TrajRespIKiSpinBox);
+    result.iKd = value(registers::kCurrentKd, ui->TrajRespIKdSpinBox);
+    return result;
+}
+
+void MainWindow::onTrajRespRunClicked()
+{
+    if (m_trajSession->isActive()) {
+        m_trajSession->stop();
+        return;
+    }
+    if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart
+        || m_liveSession->isActive() || m_trajSaveWatcher->isRunning()
+        || !validateTrajRespConditions()) {
+        return;
+    }
+    const auto nodeId = static_cast<quint8>(m_currentNode);
+    const QString title = tr("Trajectory Response");
+
+    const QString problem = SafetyMonitor::preStartProblem(
+            currentValue(registers::kIsFault), currentValue(registers::kTempStator),
+            currentValue(registers::kTempMcu), m_config.safety);
+    if (!problem.isEmpty()) {
+        QMessageBox::critical(this, title, problem);
+        return;
+    }
+
+    TelemetrySample state;
+    if (!m_link->latestTelemetry(nodeId, &state)) {
+        QMessageBox::critical(this, title,
+                              tr("The actuator sends no telemetry (voltbro.foc.State), so the "
+                                 "test would record nothing."));
+        return;
+    }
+    if (std::abs(state.velocity) > kMaxStartVelocity) {
+        QMessageBox::critical(this, title,
+                              tr("The shaft is turning at %1 rad/s. Wait until it stops before "
+                                 "starting the test.")
+                                      .arg(state.velocity, 0, 'f', 2));
+        return;
+    }
+
+    const TrajRespSpec spec = collectTrajRespSpec();
+    // The position reference is absolute, as in the prototype: during the first pause
+    // the drive pulls the shaft to zero with the gains of the test.
+    const bool positionMode =
+            spec.ref == RefValue::Position || spec.ref == RefValue::PositionVelocity;
+    if (positionMode && std::abs(state.position) > kPositionStartWarning) {
+        const AngleUnit unit = angleUnit();
+        const auto answer = QMessageBox::question(
+                this, title,
+                tr("The shaft is at %1 %2. The position reference starts from zero, so the "
+                   "actuator will move the shaft to zero as the test starts.\n\nStart the "
+                   "test?")
+                        .arg(units::fromRadians(state.position, unit), 0, 'f', 3)
+                        .arg(QString::fromLatin1(units::angleSuffix(unit))));
+        if (answer != QMessageBox::Yes)
+            return;
+    }
+
+    // What params.yaml says about the run is fixed now, not when it has finished.
+    m_trajRecord = TrajRespRecord{};
+    m_trajRecord.testName = ui->TrajRespTestNameLineEdit->text();
+    m_trajRecord.comment = ui->TrajRespCommentLineEdit->text();
+    m_trajRecord.deviceModel = m_drives.value(nodeId).model;
+    m_trajRecord.nodeId = nodeId;
+    if (const double gear = currentValue(registers::kGear).toDouble(); std::isfinite(gear))
+        m_trajRecord.gear = gear;
+
+    // The fields are the run's conditions from here on; a late register read must not
+    // replace what the user is about to run with.
+    m_trajRegistersToRefresh.clear();
+    m_trajDriveLost = false;
+    m_trajLiveSample = TelemetrySample{};
+    m_trajLiveDirty = true;
+    ui->TrajRespProgressBar->setValue(0);
+    m_trajRespPlot->clear();
+    m_trajRespPlot->setLiveMode(true);
+    setTrajRespRunVisible(true);
+
+    m_trajSession->setSafetyLimits(m_config.safety);
+    m_trajSession->start(nodeId, spec, collectTrajRespRegisters());
+}
+
+void MainWindow::onTrajRespStateChanged()
+{
+    const bool active = m_trajSession->isActive();
+    switch (m_trajSession->state()) {
+    case TrajRespSession::State::Preparing:
+        setTrajRespStatus(tr("Preparing..."));
+        break;
+    case TrajRespSession::State::Finishing:
+        setTrajRespStatus(tr("Finishing..."));
+        break;
+    case TrajRespSession::State::Running:
+        // The time axis counts from the start of the recording, the same zero as the
+        // time column of transient_response.csv. The worker starts right after this.
+        m_trajRespPlot->restartClock();
+        break;
+    case TrajRespSession::State::Idle:
+        break;
+    }
+    // The conditions describe the run, so they are locked for as long as it lasts
+    // (REQ-UI-RUN-03).
+    if (active == ui->TrajRespAmplitudeSpinBox->isEnabled())
+        setTrajRespConditionsEnabled(!active);
+    updateTrajRespTexts();
+    updateUiState();
+
+    if (active)
+        return;
+    // Deferred: the state change may come from inside a register answer or from the
+    // link closing.
+    if (m_trajDriveLost) {
+        m_trajDriveLost = false;
+        QTimer::singleShot(0, this, [this] {
+            if (m_currentNode >= 0 && m_link->isOpen())
+                handleCurrentDriveLost(static_cast<quint8>(m_currentNode));
+        });
+    }
+    if (m_closePending)
+        QTimer::singleShot(0, this, [this] { close(); });
+    // Queued ahead of the question about the data, which onTrajRespFinished() defers
+    // too: the link is closed first, then the user decides.
+    if (m_disconnectPending) {
+        QTimer::singleShot(0, this, [this] {
+            if (m_disconnectPending)
+                disconnectLink();
+        });
+    }
+}
+
+void MainWindow::onTrajRespProgress(int completedPeriods, int totalPeriods)
+{
+    if (totalPeriods <= 0)
+        return;
+    ui->TrajRespProgressBar->setValue(100 * completedPeriods / totalPeriods);
+    // The period being sent, not the ones already done; the closing pause stays on the
+    // last one.
+    setTrajRespStatus(tr("Running: period %1/%2")
+                              .arg(qMin(completedPeriods + 1, totalPeriods))
+                              .arg(totalPeriods));
+}
+
+void MainWindow::onTrajRespStartFailed(const QString &reason)
+{
+    m_trajRespPlot->setLiveMode(false);
+    if (reason.isEmpty()) {
+        setTrajRespStatus(tr("Cancelled."));
+        return;
+    }
+    setTrajRespStatus(tr("The test did not start."));
+    showStatusMessage(reason);
+    // Deferred: the failure may be reported from inside a register answer.
+    QTimer::singleShot(0, this, [this, reason] {
+        QMessageBox::critical(this, tr("Trajectory Response"),
+                              tr("The test did not start: %1").arg(reason));
+    });
+}
+
+void MainWindow::onTrajRespFinished(const TrajRespRun &run)
+{
+    // Telemetry still waiting for its set-point is drawn, then the plot stops where
+    // the run ended so that it can be looked at.
+    m_trajRespPlot->clearSetpoints();
+    m_trajRespPlot->setLiveMode(false);
+
+    // Deferred: the run may end inside the link closing, and the questions below are
+    // modal.
+    QTimer::singleShot(0, this, [this, run]() mutable {
+        if (!run.restoreError.isEmpty()) {
+            QMessageBox::warning(this, tr("Trajectory Response"),
+                                 tr("The original values of kt, kp, ki and kd may not have "
+                                    "been written back: %1\n\nCheck them in the Live Test "
+                                    "panel.")
+                                         .arg(run.restoreError));
+        }
+        if (!run.disableError.isEmpty())
+            QMessageBox::warning(this, tr("Trajectory Response"), run.disableError);
+        // Closing the window discards the run; the user agreed to that.
+        if (m_closePending)
+            return;
+        if (run.samples.empty()) {
+            setTrajRespStatus(run.failure.isEmpty()
+                                      ? tr("Stopped.")
+                                      : tr("Stopped: %1").arg(run.failure));
+            return;
+        }
+        if (run.interrupted) {
+            QMessageBox box(this);
+            box.setIcon(run.failure.isEmpty() ? QMessageBox::Question : QMessageBox::Warning);
+            box.setWindowTitle(tr("Trajectory Response stopped"));
+            box.setText(run.failure.isEmpty()
+                                ? tr("The test was stopped before the end.")
+                                : tr("The test was stopped: %1").arg(run.failure));
+            box.setInformativeText(tr("Save the data collected so far?"));
+            box.setStandardButtons(QMessageBox::Save | QMessageBox::Discard);
+            box.setDefaultButton(QMessageBox::Save);
+            if (box.exec() != QMessageBox::Save) {
+                setTrajRespStatus(tr("Stopped; the data were discarded."));
+                return;
+            }
+        }
+        saveTrajRespRun(std::move(run));
+    });
+}
+
+void MainWindow::saveTrajRespRun(TrajRespRun run)
+{
+    TrajRespRecord record = m_trajRecord;
+    record.started = run.started;
+    if (std::isfinite(run.ktRegister))
+        record.ktRegister = run.ktRegister;
+    record.spec = run.spec;
+    record.registers = run.registers;
+    record.interrupted = run.interrupted;
+
+    const QString root = ConfigManager::resolveRecentTestsPath(m_config.storage);
+    const int logRateHz = m_config.storage.log_rate_hz;
+    setTrajRespStatus(tr("Calculating..."));
+    // A long run is a million samples; neither the analysis nor the CSV should
+    // freeze the window.
+    m_trajSaveWatcher->setFuture(QtConcurrent::run([this, record, run = std::move(run), root,
+                                                    logRateHz] {
+        TrajRespRecord complete = record;
+        complete.results = analysis::analyzeTrajResp(run.spec, run.samples);
+        QMetaObject::invokeMethod(
+                this, [this] { setTrajRespStatus(tr("Saving...")); }, Qt::QueuedConnection);
+        TrajRespSaveResult result;
+        result.folder =
+                storage::saveTrajResp(root, complete, run.samples, logRateHz, &result.error);
+        return result;
+    }));
+    updateUiState();
+}
+
+void MainWindow::onTrajRespSaved()
+{
+    const TrajRespSaveResult result = m_trajSaveWatcher->result();
+    if (result.folder.isEmpty()) {
+        setTrajRespStatus(tr("The test could not be saved."));
+        QMessageBox::critical(this, tr("Trajectory Response"),
+                              tr("The test could not be saved: %1").arg(result.error));
+    } else {
+        setTrajRespStatus(tr("Done: %1").arg(QFileInfo(result.folder).fileName()));
+        showStatusMessage(tr("Test saved to %1.").arg(QDir::toNativeSeparators(result.folder)));
+    }
+    updateUiState();
+}
+
+void MainWindow::refreshTrajRespRegisters()
+{
+    if (!m_connected || m_currentNode < 0 || m_trajSession->isActive())
+        return;
+    const QStringList names = liveTestRegisters();
+    for (const QString &name : names)
+        m_trajRegistersToRefresh.insert(name);
+    m_link->readRegisters(static_cast<quint8>(m_currentNode), names);
+}
+
+void MainWindow::setTrajRespConditionsEnabled(bool enabled)
+{
+    const QList<QWidget *> fields = {
+            ui->TrajRespTestNameLineEdit, ui->TrajRespCommentLineEdit, ui->TrajRespFormGroupBox,
+            ui->TrajRespRefValueGroupBox, ui->TrajRespAmplitudeSpinBox, ui->TrajRespFreqSpinBox,
+            ui->TrajRespNPerSpinBox,      ui->TrajRespKtSpinBox,       ui->TrajRespIKpSpinBox,
+            ui->TrajRespIKiSpinBox,       ui->TrajRespIKdSpinBox,      ui->TrajRespKpSpinBox,
+            ui->TrajRespKdSpinBox};
+    for (QWidget *field : fields)
+        field->setEnabled(enabled);
+    // Which gains the Reference Value leaves usable is decided in one place.
+    if (enabled)
+        refreshTrajRespUnits();
+}
+
+void MainWindow::setTrajRespStatus(const QString &text)
+{
+    m_trajStatusText = text;
+    ui->TrajRespStatusLabel->setText(text);
+}
+
+void MainWindow::updateTrajRespTexts()
+{
+    QString caption = tr("Run Test");
+    if (m_trajSession && m_trajSession->isActive()) {
+        caption = m_trajSession->state() == TrajRespSession::State::Finishing ? tr("Stopping...")
+                                                                              : tr("Stop Test");
+    }
+    ui->TrajRespRunTestPushButton->setText(caption);
+    ui->TrajRespStatusLabel->setText(m_trajStatusText.isEmpty() ? tr("Ready") : m_trajStatusText);
+
+    const AngleUnit unit = angleUnit();
+    ui->TrajRespPositionUnitLabel->setText(QString::fromLatin1(units::angleSuffix(unit)));
+    ui->TrajRespVelocityUnitLabel->setText(QString::fromLatin1(units::angularVelocitySuffix(unit)));
+    m_trajLiveDirty = true;
+    updateTrajRespLiveValues();
+}
+
+void MainWindow::updateTrajRespLiveValues()
+{
+    if (!m_trajLiveDirty)
+        return;
+    m_trajLiveDirty = false;
+    const AngleUnit unit = angleUnit();
+    const auto number = [](double value) { return QString::number(value, 'f', 3); };
+    ui->TrajRespPositionValueLabel->setText(
+            number(units::fromRadians(m_trajLiveSample.position, unit)));
+    ui->TrajRespVelocityValueLabel->setText(
+            number(units::fromRadians(m_trajLiveSample.velocity, unit)));
+    ui->TrajRespTorqueValueLabel->setText(number(m_trajLiveSample.torque));
+}
+
+bool MainWindow::testActive() const
+{
+    return (m_liveSession && m_liveSession->isActive())
+            || (m_trajSession && m_trajSession->isActive());
 }
 
 // --- plots --------------------------------------------------------------------------------
@@ -1411,6 +1896,7 @@ void MainWindow::applyConfig(const AppConfig &config)
     m_translation->applyConfiguredLanguage(m_config.ui.language);
     // New limits take effect on a run that is already going.
     m_liveSession->setSafetyLimits(m_config.safety);
+    m_trajSession->setSafetyLimits(m_config.safety);
     applyUiSettings();
     updateHeaderLabels();
     saveSettings();
@@ -1510,16 +1996,24 @@ void MainWindow::requestDisconnect()
 {
     if (m_disconnectPending)
         return;
-    if (!m_liveSession->isActive()) {
+    const bool trajActive = m_trajSession->isActive();
+    if (!m_liveSession->isActive() && !trajActive) {
         disconnectLink();
         return;
     }
-    // Stop takes the set-point off and writes is_on = false; its answer, seen in
-    // onLiveSessionStateChanged(), is what lets the link close.
+    // Stop takes the set-point off, restores what the test changed and writes is_on =
+    // false; the session going idle, seen in onLiveSessionStateChanged() or
+    // onTrajRespStateChanged(), is what lets the link close. A Trajectory Response
+    // run then asks whether to keep its data, as after any other stop.
     m_disconnectPending = true;
-    m_disconnectTimer->start();
-    m_liveSession->stop();
-    showStatusMessage(tr("Stopping Live Test before disconnecting..."));
+    m_disconnectTimer->start(trajActive ? kTrajCloseWaitMs : kCloseWaitMs);
+    if (trajActive) {
+        m_trajSession->stop();
+        showStatusMessage(tr("Stopping the test before disconnecting..."));
+    } else {
+        m_liveSession->stop();
+        showStatusMessage(tr("Stopping Live Test before disconnecting..."));
+    }
     updateUiState();
 }
 
@@ -1665,8 +2159,12 @@ void MainWindow::onNodeIdSelected(int index)
     m_liveTestPlot->clear();
     m_registerPanel->reset();
     m_liveRegistersToRefresh.clear();
+    m_trajRegistersToRefresh.clear();
+    m_trajRegisterBaseline.clear();
     if (ui->MainStackedWidget->currentWidget() == ui->page9_newLiveTest)
         refreshLiveRegisters();
+    if (ui->MainStackedWidget->currentWidget() == ui->page8_newTrajResp)
+        refreshTrajRespRegisters();
     updateHeaderLabels();
     updateUiState();
 }
@@ -1683,6 +2181,7 @@ void MainWindow::onRegisterRead(quint8 nodeId, const QString &name, const Regist
     }
 
     const bool refreshing = nodeId == m_currentNode && m_liveRegistersToRefresh.remove(name);
+    const bool trajRefreshing = nodeId == m_currentNode && m_trajRegistersToRefresh.remove(name);
 
     if (!ok) {
         // A failed status poll is retried 50 times a second; only the one-off reads
@@ -1706,6 +2205,20 @@ void MainWindow::onRegisterRead(quint8 nodeId, const QString &name, const Regist
         m_registerPanel->setDeviceValue(name, value);
         updateUiState();
     }
+    if (trajRefreshing) {
+        const QHash<QString, QDoubleSpinBox *> fields = {
+                {QString::fromLatin1(registers::kTorqueConstant), ui->TrajRespKtSpinBox},
+                {QString::fromLatin1(registers::kCurrentKp), ui->TrajRespIKpSpinBox},
+                {QString::fromLatin1(registers::kCurrentKi), ui->TrajRespIKiSpinBox},
+                {QString::fromLatin1(registers::kCurrentKd), ui->TrajRespIKdSpinBox}};
+        const double v = value.toDouble();
+        if (QDoubleSpinBox *field = fields.value(name); field && std::isfinite(v)) {
+            field->setValue(v);
+            // What the field shows after rounding and clamping, and what the drive
+            // really holds; see collectTrajRespRegisters().
+            m_trajRegisterBaseline.insert(name, {field->value(), v});
+        }
+    }
     feedLivePlotStatus(name, value);
     if (name == QLatin1String(registers::kMinAngle) || name == QLatin1String(registers::kMaxAngle)
         || name == QLatin1String(registers::kMaxSpeed)
@@ -1726,6 +2239,13 @@ void MainWindow::onDeviceLost(quint8 nodeId)
         const QSignalBlocker blocker(ui->NodeIdComboBox);
         ui->NodeIdComboBox->removeItem(ui->NodeIdComboBox->findData(nodeId));
         showStatusMessage(tr("Actuator node %1 stopped sending heartbeats.").arg(nodeId));
+        return;
+    }
+
+    // Trajectory Response writes registers before it starts and waits out a restart
+    // of its own; the session decides when the drive is really gone.
+    if (m_trajSession->expectsRestart()) {
+        m_trajDriveLost = true;
         return;
     }
 
@@ -1770,6 +2290,8 @@ void MainWindow::handleCurrentDriveLost(quint8 nodeId)
 
 void MainWindow::onDeviceReappeared(quint8 nodeId)
 {
+    if (nodeId == m_currentNode)
+        m_trajDriveLost = false;
     if (m_waitingForRestart && nodeId == m_currentNode) {
         // Back from the restart that applied the registers: read everything again,
         // which also confirms what the drive now runs with.
@@ -1803,6 +2325,9 @@ void MainWindow::onLinkClosed()
 
     m_registerPanel->reset();
     m_liveRegistersToRefresh.clear();
+    m_trajRegistersToRefresh.clear();
+    m_trajRegisterBaseline.clear();
+    m_trajDriveLost = false;
     m_registerWriteBatch = -1;
     m_registerWritesInFlight.clear();
     m_writeGraceTimer->stop();
@@ -1963,16 +2488,21 @@ void MainWindow::updateUiState()
     // While Live Test may be driving the actuator nothing else may start, switch
     // drives or drop the link from under it.
     const bool liveActive = m_liveSession && m_liveSession->isActive();
+    const bool trajActive = m_trajSession && m_trajSession->isActive();
+    const bool trajSaving = m_trajSaveWatcher && m_trajSaveWatcher->isRunning();
+    const bool anyTest = liveActive || trajActive;
     const bool writing = m_registerWriteBatch >= 0;
     const bool driveBusy = writing || m_waitingForRestart;
 
-    // Disconnect stays available during Live Test: it stops the test first.
+    // Disconnect stays available during a test: it stops the test first. Preferences
+    // are locked for an automated test (REQ-TEST-08).
     ui->connectBtn->setEnabled(!m_connecting && !m_disconnectPending);
+    ui->PreferencesPushButton->setEnabled(!trajActive);
     ui->connectBtn->setText(m_disconnectPending ? tr("Disconnecting...")
                                     : connected       ? tr("Disconnect")
                                     : m_connecting    ? tr("Connecting...")
                                                       : tr("Connect"));
-    ui->NodeIdComboBox->setEnabled(connected && !liveActive && !driveBusy);
+    ui->NodeIdComboBox->setEnabled(connected && !anyTest && !driveBusy);
 
     // The other tests arrive in later stages, so they cannot be run yet even with a
     // drive connected. Their conditions are still editable: they are saved between
@@ -1982,16 +2512,24 @@ void MainWindow::updateUiState()
     ui->PerfRunTestPushButton->setEnabled(testsAvailable);
     ui->BwRunTestPushButton->setEnabled(testsAvailable);
     ui->FreqRespRunTestPushButton->setEnabled(testsAvailable);
-    ui->TrajRespRunTestPushButton->setEnabled(testsAvailable);
+
+    // Run Test doubles as Stop Test; only the finishing sequence leaves nothing to
+    // press. Invalid conditions keep it blocked (REQ-TEST-05).
+    m_trajConditionsValid = validateTrajRespConditions();
+    ui->TrajRespRunTestPushButton->setEnabled(
+            trajActive ? m_trajSession->state() != TrajRespSession::State::Finishing
+                       : haveDrive && !driveBusy && !liveActive && !trajSaving
+                               && m_trajConditionsValid);
 
     // Run doubles as Stop, so it stays usable while starting; only the moment the
     // drive is being switched off leaves nothing to press.
     const bool stopping = m_liveSession
             && m_liveSession->state() == LiveTestSession::State::Stopping;
-    ui->RunLiveTestPushButton->setEnabled(liveActive ? !stopping : haveDrive && !driveBusy);
-    ui->RegistersGroupBox->setEnabled(haveDrive && !liveActive && !driveBusy);
+    ui->RunLiveTestPushButton->setEnabled(liveActive ? !stopping
+                                                     : haveDrive && !driveBusy && !trajActive);
+    ui->RegistersGroupBox->setEnabled(haveDrive && !anyTest && !driveBusy);
     ui->WriteRegisterLiveTestPushButton->setEnabled(
-            haveDrive && !liveActive && !driveBusy && m_registerPanel
+            haveDrive && !anyTest && !driveBusy && m_registerPanel
             && m_registerPanel->isLoaded() && m_liveRegistersToRefresh.isEmpty());
 
     // Live Test cannot be opened without a drive.
@@ -2005,14 +2543,13 @@ void MainWindow::updateUiState()
     // Only Get k_t offers this, and only from its own card.
     ui->WriteKtPushButton->setVisible(false);
 
-    ui->NewTestComboBox->setEnabled(!liveActive);
-    ui->CTestTypeComboBox->setEnabled(!liveActive);
-    ui->TestListTreeWidget->setEnabled(!liveActive);
+    ui->NewTestComboBox->setEnabled(!anyTest);
+    ui->CTestTypeComboBox->setEnabled(!anyTest);
+    ui->TestListTreeWidget->setEnabled(!anyTest);
 
     // Always available, connection or not.
     ui->PausePltBtn->setEnabled(true);
     ui->SavePltBtn->setEnabled(true);
-    ui->PreferencesPushButton->setEnabled(true);
 }
 
 void MainWindow::showStatusMessage(const QString &message)
@@ -2025,14 +2562,26 @@ void MainWindow::showStatusMessage(const QString &message)
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
-    // A running Live Test is switched off first; the window closes once is_on = false
-    // has been answered, or when the wait runs out.
-    if (m_liveSession->isActive() && !m_closeWaitExpired) {
+    // A running test is switched off first; the window closes once is_on = false has
+    // been answered, or when the wait runs out.
+    const bool trajActive = m_trajSession->isActive();
+    if ((m_liveSession->isActive() || trajActive) && !m_closeWaitExpired) {
         if (!m_closePending) {
+            if (trajActive
+                && QMessageBox::question(this, tr("Trajectory Response"),
+                                         tr("A Trajectory Response test is running. Stop it "
+                                            "and close the program? The data collected so "
+                                            "far will be discarded."))
+                        != QMessageBox::Yes) {
+                event->ignore();
+                return;
+            }
             m_closePending = true;
             m_liveSession->stop();
-            showStatusMessage(tr("Stopping Live Test before closing..."));
-            QTimer::singleShot(kCloseWaitMs, this, [this] {
+            m_trajSession->stop();
+            showStatusMessage(trajActive ? tr("Stopping the test before closing...")
+                                         : tr("Stopping Live Test before closing..."));
+            QTimer::singleShot(trajActive ? kTrajCloseWaitMs : kCloseWaitMs, this, [this] {
                 m_closeWaitExpired = true;
                 close();
             });
@@ -2041,10 +2590,14 @@ void MainWindow::closeEvent(QCloseEvent *event)
         return;
     }
 
+    // A finished run still being written is let through: its folder would be left
+    // half written otherwise.
+    m_trajSaveWatcher->waitForFinished();
     saveSettings();
     // The link below closes with its signals blocked, so a session the wait above
     // gave up on is shut down here rather than through DriveLink::aboutToClose.
     m_liveSession->shutdown();
+    m_trajSession->shutdown();
     // Nothing is shown for a link closed on the way out.
     {
         const QSignalBlocker blocker(m_link);

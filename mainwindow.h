@@ -2,12 +2,15 @@
 #define MAINWINDOW_H
 
 #include "app_types.h"
+#include "control/traj_response.h"
 #include "control/trajectory.h"
 #include "core/register_value.h"
+#include "storage/traj_resp_files.h"
 #include "transport/drive_link.h"
 #include "ui/live_plot_controller.h"
 #include "ui/spinbox_setup.h"
 
+#include <QFutureWatcher>
 #include <QHash>
 #include <QList>
 #include <QMainWindow>
@@ -33,6 +36,8 @@ class LivePlotController;
 class RegisterPanel;
 class ResultPlotController;
 class TranslationController;
+class TrajRespSession;
+struct TrajRespRun;
 
 /// The one window of the application.
 ///
@@ -57,6 +62,7 @@ private:
     void setupPlotUi();
     void setupSpinBoxesUi();
     void setupLiveTestUi();
+    void setupTrajRespUi();
     void setupSaveUi();
     void setupHeaderUi();
 
@@ -153,8 +159,11 @@ private:
     void onRunLiveTestClicked();
     void onLiveSessionStateChanged();
     void onLiveSetpoints(const TrajectoryBatch &outputs);
+    /// Draws the commanded targets of a batch on a plot; a target that is merely left
+    /// at zero gets no reference line.
+    static void appendSetpoints(LivePlotController *plot, const TrajectoryBatch &outputs);
     void onTelemetry(quint8 nodeId, const TelemetryBatch &samples);
-    /// Feeds the 50 Hz status registers to the Live Test plot while it runs.
+    /// Feeds the 50 Hz status registers to the live plots that are showing the drive.
     void feedLivePlotStatus(const QString &name, const RegisterValue &value);
     /// Reads kt, kp, ki and kd into RegistersGroupBox.
     void refreshLiveRegisters();
@@ -166,6 +175,36 @@ private:
     void onMeasurementChanged(const PlotMeasurement &measurement);
     /// Enables what depends on the testbench board: the brake and the DYN-200 signals.
     void updateBenchAvailability();
+
+    // --- trajectory response ----------------------------------------------------
+    /// Checks the conditions that make a run meaningless (REQ-TEST-05), marks the
+    /// fields at fault and returns whether Run Test may be pressed.
+    bool validateTrajRespConditions();
+    /// The panel's conditions in drive-native units.
+    TrajRespSpec collectTrajRespSpec() const;
+    TrajRespRegisters collectTrajRespRegisters() const;
+    void onTrajRespRunClicked();
+    void onTrajRespStateChanged();
+    void onTrajRespProgress(int completedPeriods, int totalPeriods);
+    void onTrajRespStartFailed(const QString &reason);
+    void onTrajRespFinished(const TrajRespRun &run);
+    /// Analyses the run and writes its folder off the GUI thread.
+    void saveTrajRespRun(TrajRespRun run);
+    void onTrajRespSaved();
+    /// Reads kt, kp, ki and kd into the panel's register fields.
+    void refreshTrajRespRegisters();
+    /// Enables the conditions on the left of the panel, or locks them for a run.
+    void setTrajRespConditionsEnabled(bool enabled);
+    void setTrajRespStatus(const QString &text);
+    /// Shows or hides the progress side of the panel: status, progress, live readings
+    /// and plot. They appear with Run Test and are hidden again on reopening.
+    void setTrajRespRunVisible(bool visible);
+    /// Button caption, status line and live readings, which retranslateUi() resets.
+    void updateTrajRespTexts();
+    /// 30 Hz: the drive's position, velocity and torque while a run is on.
+    void updateTrajRespLiveValues();
+    /// Live Test or an automated test holds the drive.
+    bool testActive() const;
 
     // --- plots ----------------------------------------------------------------
     /// Fills a live-signal combo with the signals a test page can show. The entries
@@ -244,6 +283,29 @@ private:
     /// Limits that follow the connected drive. Until a drive is connected these stay
     /// at the defaults of the [REQ-UI-SPIN-01] table.
     spinbox_setup::DriveLimits m_driveLimits;
+
+    TrajRespSession *m_trajSession = nullptr;
+    /// Name, comment and drive of the run in progress, as they were at Run Test.
+    TrajRespRecord m_trajRecord;
+    /// Registers of the Trajectory Response panel whose next read fills its fields.
+    QSet<QString> m_trajRegistersToRefresh;
+    /// Per register filled in from the drive: the value its field showed, and the
+    /// value the drive holds.
+    QHash<QString, QPair<double, double>> m_trajRegisterBaseline;
+    bool m_trajConditionsValid = true;
+    /// The drive dropped off while the run waited for it to restart.
+    bool m_trajDriveLost = false;
+    /// Result of analysing and saving a run: the folder, or why there is none.
+    struct TrajRespSaveResult
+    {
+        QString folder;
+        QString error;
+    };
+    QFutureWatcher<TrajRespSaveResult> *m_trajSaveWatcher = nullptr;
+    QString m_trajStatusText;
+    /// The latest reading shown under the Trajectory Response status line.
+    TelemetrySample m_trajLiveSample;
+    bool m_trajLiveDirty = false;
 
     LivePlotController *m_getKtPlot = nullptr;
     LivePlotController *m_perfPlot = nullptr;

@@ -1,17 +1,16 @@
 #include "control/live_test_session.h"
 
+#include "control/safety_monitor.h"
 #include "control/trajectory_worker.h"
 #include "core/drive_registers.h"
-#include "core/units.h"
 #include "transport/drive_link.h"
-
-#include <cmath>
 
 LiveTestSession::LiveTestSession(DriveLink *link, QObject *parent)
     : QObject(parent)
     , m_link(link)
+    , m_safety(new SafetyMonitor(link, this))
 {
-    connect(m_link, &DriveLink::registerRead, this, &LiveTestSession::onRegisterRead);
+    connect(m_safety, &SafetyMonitor::tripped, this, &LiveTestSession::abort);
     connect(m_link, &DriveLink::writeBatchFinished, this,
             &LiveTestSession::onWriteBatchFinished);
     // Direct, and emitted while the bus is still open: the command thread has to be
@@ -28,11 +27,21 @@ LiveTestSession::~LiveTestSession()
         m_worker->stop();
 }
 
+void LiveTestSession::setSafetyLimits(const SafetySettings &limits)
+{
+    m_safety->setLimits(limits);
+}
+
 void LiveTestSession::setState(State state)
 {
     if (m_state == state)
         return;
     m_state = state;
+    // Watched from the moment is_on is asked for until the motion has been stopped.
+    if (state == State::Starting)
+        m_safety->arm(m_nodeId);
+    else if (state != State::Running)
+        m_safety->disarm();
     emit stateChanged(state);
 }
 
@@ -184,35 +193,4 @@ void LiveTestSession::onWriteBatchFinished(quint8 nodeId, int batchId, bool ok,
         if (!ok)
             emit statusMessage(tr("Could not disable the actuator (is_on): %1").arg(error));
     }
-}
-
-void LiveTestSession::onRegisterRead(quint8 nodeId, const QString &name,
-                                     const RegisterValue &value, bool ok, const QString &error)
-{
-    Q_UNUSED(error)
-    if (!ok || nodeId != m_nodeId || (m_state != State::Running && m_state != State::Starting))
-        return;
-
-    if (name == QLatin1String(registers::kIsFault)) {
-        if (value.toBool())
-            abort(tr("The actuator reports a fault (is_fault = 1)."));
-        return;
-    }
-
-    const auto checkTemperature = [&](const QString &what, double limitC) {
-        const double kelvin = value.toDouble();
-        if (!std::isfinite(kelvin))
-            return;
-        const double celsius = units::kelvinToCelsius(kelvin);
-        if (celsius > limitC) {
-            abort(tr("%1 temperature %2 °C exceeded the limit of %3 °C set in Preferences.")
-                          .arg(what)
-                          .arg(celsius, 0, 'f', 1)
-                          .arg(limitC, 0, 'f', 1));
-        }
-    };
-    if (name == QLatin1String(registers::kTempStator))
-        checkTemperature(tr("Stator"), m_limits.max_stator_temp_c);
-    else if (name == QLatin1String(registers::kTempMcu))
-        checkTemperature(tr("Microcontroller"), m_limits.max_mcu_temp_c);
 }

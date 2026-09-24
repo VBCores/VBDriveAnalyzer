@@ -332,7 +332,7 @@
       <item>
        <widget class="QStackedWidget" name="MainStackedWidget">
         <property name="currentIndex">
-         <number>4</number>
+         <number>0</number>
         </property>
         <widget class="QWidget" name="page2_results">
          <layout class="QVBoxLayout" name="ResultsPageLayout">
@@ -389,7 +389,27 @@
               </layout>
              </item>
              <item>
-              <layout class="QHBoxLayout" name="ResultsInfoLayout" stretch="0,1,0,1,0,0,0,0,30">
+              <layout class="QHBoxLayout" name="ResultsInfoLayout" stretch="1,1,1,1,0,1,0,0,0,0,30">
+               <item>
+                <widget class="QLabel" name="ResultsModelLabel">
+                 <property name="text">
+                  <string>Model</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <spacer name="ResultsInfoSpacer1_2">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>40</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
                <item>
                 <widget class="QLabel" name="ResultsTestNameLabel">
                  <property name="text">
@@ -623,7 +643,7 @@
               <property name="title">
                <string/>
               </property>
-              <layout class="QVBoxLayout" name="ResultsPlotLayout" stretch="1,20">
+              <layout class="QVBoxLayout" name="verticalLayout_5">
                <item>
                 <layout class="QHBoxLayout" name="ResultsPlotControlsLayout" stretch="0,0,1,0,0,15">
                  <property name="sizeConstraint">
@@ -744,6 +764,107 @@
                  </property>
                 </widget>
                </item>
+               <item>
+                <layout class="QHBoxLayout" name="horizontalLayout_7">
+                 <item>
+                  <spacer name="horizontalSpacer_12">
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>40</width>
+                     <height>20</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                 <item>
+                  <widget class="Line" name="line_5">
+                   <property name="orientation">
+                    <enum>Qt::Vertical</enum>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QLabel" name="label_2">
+                   <property name="text">
+                    <string>X:</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QLabel" name="PlotXPosLabel_2">
+                   <property name="text">
+                    <string>00.00</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="Line" name="line_6">
+                   <property name="orientation">
+                    <enum>Qt::Vertical</enum>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QLabel" name="label_4">
+                   <property name="text">
+                    <string>Y:</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QLabel" name="PlotYPosLabel_2">
+                   <property name="text">
+                    <string>00.00</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="Line" name="line_7">
+                   <property name="orientation">
+                    <enum>Qt::Vertical</enum>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QLabel" name="label_7">
+                   <property name="text">
+                    <string>Dist X:</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QLabel" name="PlotDistLabel_3">
+                   <property name="text">
+                    <string>00.00</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="Line" name="line_8">
+                   <property name="orientation">
+                    <enum>Qt::Vertical</enum>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QLabel" name="label_11">
+                   <property name="text">
+                    <string>Dist Y:</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QLabel" name="PlotDistLabel_4">
+                   <property name="text">
+                    <string>00.00</string>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </item>
               </layout>
              </widget>
             </item>
@@ -809,10 +930,7 @@
             <property name="title">
              <string/>
             </property>
-            <layout class="QVBoxLayout" name="verticalLayout" stretch="1,1,7,1,20">
-             <property name="topMargin">
-              <number>6</number>
-             </property>
+            <layout class="QVBoxLayout" name="verticalLayout" stretch="1,1,10,1,25,1">
              <item>
               <layout class="QHBoxLayout" name="horizontalLayout">
                <item>
@@ -1434,6 +1552,114 @@
                 </sizepolicy>
                </property>
               </widget>
+             </item>
+             <item>
+              <layout class="QHBoxLayout" name="horizontalLayout_8">
+               <item>
+                <widget class="QPushButton" name="SavePltBtn_2">
+                 <property name="text">
+                  <string>Save Plot</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <spacer name="horizontalSpacer_13">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>40</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item>
+                <widget class="Line" name="line_9">
+                 <property name="orientation">
+                  <enum>Qt::Vertical</enum>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QLabel" name="label_12">
+                 <property name="text">
+                  <string>X:</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QLabel" name="PlotXPosLabel_3">
+                 <property name="text">
+                  <string>00.00</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="Line" name="line_10">
+                 <property name="orientation">
+                  <enum>Qt::Vertical</enum>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QLabel" name="label_13">
+                 <property name="text">
+                  <string>Y:</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QLabel" name="PlotYPosLabel_3">
+                 <property name="text">
+                  <string>00.00</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="Line" name="line_11">
+                 <property name="orientation">
+                  <enum>Qt::Vertical</enum>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QLabel" name="label_14">
+                 <property name="text">
+                  <string>Dist X:</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QLabel" name="PlotDistLabel_5">
+                 <property name="text">
+                  <string>00.00</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="Line" name="line_12">
+                 <property name="orientation">
+                  <enum>Qt::Vertical</enum>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QLabel" name="label_15">
+                 <property name="text">
+                  <string>Dist Y:</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QLabel" name="PlotDistLabel_6">
+                 <property name="text">
+                  <string>00.00</string>
+                 </property>
+                </widget>
+               </item>
+              </layout>
              </item>
             </layout>
            </widget>
@@ -2155,7 +2381,7 @@
                       <double>0.100000000000000</double>
                      </property>
                      <property name="maximum">
-                      <double>200.000000000000000</double>
+                      <double>60.000000000000000</double>
                      </property>
                      <property name="singleStep">
                       <double>0.500000000000000</double>
@@ -2165,7 +2391,7 @@
                    <item row="8" column="1">
                     <widget class="QDoubleSpinBox" name="TrajRespKdSpinBox">
                      <property name="decimals">
-                      <number>3</number>
+                      <number>2</number>
                      </property>
                      <property name="minimum">
                       <double>0.000000000000000</double>
@@ -2223,7 +2449,7 @@
                    <item row="10" column="1">
                     <widget class="QDoubleSpinBox" name="TrajRespIKdSpinBox">
                      <property name="decimals">
-                      <number>5</number>
+                      <number>2</number>
                      </property>
                      <property name="minimum">
                       <double>0.000000000000000</double>
@@ -2232,7 +2458,7 @@
                       <double>10.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>0.001000000000000</double>
+                      <double>0.010000000000000</double>
                      </property>
                     </widget>
                    </item>
@@ -2315,16 +2541,16 @@
                       <string> rad</string>
                      </property>
                      <property name="decimals">
-                      <number>3</number>
+                      <number>2</number>
                      </property>
                      <property name="minimum">
-                      <double>0.001000000000000</double>
+                      <double>0.000000000000000</double>
                      </property>
                      <property name="maximum">
                       <double>30.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>0.050000000000000</double>
+                      <double>0.100000000000000</double>
                      </property>
                     </widget>
                    </item>
@@ -2368,7 +2594,7 @@
                    <item row="11" column="1">
                     <widget class="QDoubleSpinBox" name="TrajRespIKiSpinBox">
                      <property name="decimals">
-                      <number>5</number>
+                      <number>1</number>
                      </property>
                      <property name="minimum">
                       <double>0.000000000000000</double>
@@ -2377,14 +2603,14 @@
                       <double>5000.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>0.001000000000000</double>
+                      <double>1.000000000000000</double>
                      </property>
                     </widget>
                    </item>
                    <item row="9" column="1">
                     <widget class="QDoubleSpinBox" name="TrajRespIKpSpinBox">
                      <property name="decimals">
-                      <number>3</number>
+                      <number>2</number>
                      </property>
                      <property name="minimum">
                       <double>0.000000000000000</double>
@@ -2403,10 +2629,10 @@
                       <string> N·m/A</string>
                      </property>
                      <property name="decimals">
-                      <number>4</number>
+                      <number>2</number>
                      </property>
                      <property name="minimum">
-                      <double>0.000100000000000</double>
+                      <double>0.000000000000000</double>
                      </property>
                      <property name="maximum">
                       <double>10.000000000000000</double>

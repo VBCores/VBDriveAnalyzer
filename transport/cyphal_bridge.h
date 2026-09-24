@@ -52,9 +52,12 @@ public:
     void sendMit(quint8 nodeId, float position, float velocity, float torque,
                  float positionGain, float velocityGain);
 
-    /// Sends a register.Access request. An empty `value` reads; anything else writes.
-    /// Returns the 5-bit transfer id used for correlation, or -1 if it could not be sent.
-    int sendAccessRequest(quint8 nodeId, const QString &name, const RegisterValue &value);
+    /// Sends a register.Access request under `transferId` (0...31), which the answer
+    /// carries back for correlation. The caller picks the id: only it knows which ids
+    /// may still be answered. An empty `value` reads; anything else writes. False if
+    /// the request could not be sent.
+    bool sendAccessRequest(quint8 nodeId, const QString &name, const RegisterValue &value,
+                           quint8 transferId);
 
     /// Publishes our own uavcan.node.Heartbeat so the drives can see this node.
     void publishHeartbeat();
@@ -66,6 +69,11 @@ public:
     /// sample would swamp the GUI thread, so samples accumulate on the RX thread and
     /// the link drains them on its own timer.
     QHash<quint8, TelemetryBatch> takeTelemetry();
+
+    /// The newest State sample of `nodeId`, whether or not it has been drained yet.
+    /// False until the node has sent one. The 1 kHz test loops read it on their own
+    /// thread instead of waiting for the next batch.
+    bool latestTelemetry(quint8 nodeId, TelemetrySample *sample) const;
 
 signals:
     /// A heartbeat arrived from `nodeId`. `health` and `mode` are the raw
@@ -79,17 +87,17 @@ signals:
 private:
     void subscribeAll();
 
-    /// Guards m_telemetry, which is written on the RX thread and drained on the
-    /// GUI thread.
-    QMutex m_telemetryMutex;
+    /// Guards m_telemetry and m_latest, which are written on the RX thread and read
+    /// on the GUI thread and on the test threads.
+    mutable QMutex m_telemetryMutex;
     QHash<quint8, TelemetryBatch> m_telemetry;
+    QHash<quint8, TelemetrySample> m_latest;
 
     std::shared_ptr<CyphalInterface> m_interface;
     quint8 m_localNodeId = 101;
     quint32 m_uptimeSeconds = 0;
 
     // One transfer-id counter per peer node, masked to the 5 bits CAN carries.
-    std::array<std::uint8_t, 128> m_accessTransferId{};
     std::array<std::uint8_t, 128> m_mitTransferId{};
     std::uint8_t m_heartbeatTransferId = 0;
 };

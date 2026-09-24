@@ -6,6 +6,7 @@
 #include <QSignalBlocker>
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 namespace {
@@ -222,7 +223,8 @@ void DriveLink::onMaintenanceTick()
 
         // The oldest request is the first to expire; any others follow on later ticks.
         if (!node.inFlight.isEmpty() && now > node.inFlight.first().deadlineMs) {
-            const PendingAccess &oldest = node.inFlight.first();
+            const PendingAccess oldest = node.inFlight.first();
+            quarantine(node, oldest.transferId);
             finish(nodeId, oldest.transferId, false, RegisterValue{},
                    tr("The actuator did not answer register '%1' in time.").arg(oldest.name));
             continue;
@@ -234,6 +236,40 @@ void DriveLink::onMaintenanceTick()
 }
 
 // --- register access ------------------------------------------------------------------
+
+int DriveLink::allocateTransferId(NodeState &node)
+{
+    const qint64 now = m_clock.elapsed();
+    for (auto it = node.quarantinedIds.begin(); it != node.quarantinedIds.end();) {
+        if (it.value() <= now)
+            it = node.quarantinedIds.erase(it);
+        else
+            ++it;
+    }
+    // Ids are handed out in order, as a sequential counter would, skipping any that
+    // an answer may still arrive under.
+    constexpr int kIdCount = 32; // the 5-bit transfer id of Cyphal/CAN
+    for (int step = 0; step < kIdCount; ++step) {
+        const int id = (node.nextTransferId + step) % kIdCount;
+        if (node.quarantinedIds.contains(id))
+            continue;
+        const bool inFlight = std::any_of(node.inFlight.cbegin(), node.inFlight.cend(),
+                                          [id](const PendingAccess &pending) {
+                                              return pending.transferId == id;
+                                          });
+        if (inFlight)
+            continue;
+        node.nextTransferId = static_cast<quint8>((id + 1) % kIdCount);
+        return id;
+    }
+    return -1;
+}
+
+void DriveLink::quarantine(NodeState &node, int transferId)
+{
+    if (transferId >= 0)
+        node.quarantinedIds.insert(transferId, m_clock.elapsed() + kLateAnswerMs);
+}
 
 void DriveLink::enqueue(PendingAccess request)
 {
@@ -262,26 +298,22 @@ void DriveLink::pump(quint8 nodeId)
             break;
         }
 
+        // Transfer ids wrap every 32 requests, which the 50 Hz poll gets through in
+        // about a tenth of a second. An answer carries nothing but its id - not the
+        // register's name - so an id is never reused while an answer to it may still
+        // arrive; with none free, the queue waits.
+        const int transferId = allocateTransferId(node);
+        if (transferId < 0)
+            break;
+
         PendingAccess request = node.queue.dequeue();
+        request.transferId = transferId;
         // An empty value reads the register; anything else writes it.
-        request.transferId = m_bridge->sendAccessRequest(
-                nodeId, request.name, request.isWrite ? request.value : RegisterValue{});
-        if (request.transferId < 0) {
+        if (!m_bridge->sendAccessRequest(nodeId, request.name,
+                                         request.isWrite ? request.value : RegisterValue{},
+                                         static_cast<quint8>(transferId))) {
             failed.append({request, tr("Could not send the request.")});
             break;
-        }
-
-        // Transfer ids wrap every 32 requests, which pipelined reads get through in
-        // well under the access timeout. A request still waiting under the same id
-        // can no longer be told apart from this one, and would take its answer.
-        const auto stale = std::find_if(node.inFlight.begin(), node.inFlight.end(),
-                                        [&request](const PendingAccess &pending) {
-                                            return pending.transferId == request.transferId;
-                                        });
-        if (stale != node.inFlight.end()) {
-            failed.append({*stale, tr("The actuator did not answer register '%1' in time.")
-                                           .arg(stale->name)});
-            node.inFlight.erase(stale);
         }
 
         request.deadlineMs = m_clock.elapsed() + kAccessTimeoutMs;
@@ -295,16 +327,34 @@ void DriveLink::pump(quint8 nodeId)
 void DriveLink::onAccessResponse(quint8 nodeId, int transferId, const RegisterValue &value,
                                  bool writable)
 {
-    const auto it = m_nodes.constFind(nodeId);
-    if (it == m_nodes.constEnd())
+    const auto it = m_nodes.find(nodeId);
+    if (it == m_nodes.end())
         return;
     const auto match = std::find_if(
             it->inFlight.cbegin(), it->inFlight.cend(),
             [transferId](const PendingAccess &request) { return request.transferId == transferId; });
-    if (match == it->inFlight.cend())
-        return;  // a late answer to a request that already timed out
+    if (match == it->inFlight.cend()) {
+        // A late answer to a request that already timed out. Its id was kept out of
+        // use for exactly this; now that the answer is in, it can be used again.
+        it->quarantinedIds.remove(transferId);
+        return;
+    }
 
     const PendingAccess request = *match;
+
+    // Two requests can only be told apart by their transfer ids. Should an answer ever
+    // be paired with the wrong one anyway, its type gives it away in most cases, and it
+    // is dropped instead of being reported as the value of another register.
+    // Discovery is left out: it runs before anything else is on the wire, and a
+    // firmware that serves vbdrive_model differently must not hide the drive.
+    const RegisterType expected = registers::expectedType(request.name);
+    if (!request.isProbe && !value.isEmpty() && expected != RegisterType::Empty
+        && value.type() != expected) {
+        finish(nodeId, transferId, false, RegisterValue{},
+               tr("The answer for register '%1' is of the wrong type and was ignored.")
+                       .arg(request.name));
+        return;
+    }
 
     if (request.isWrite) {
         // The firmware echoes the stored value. An empty answer means the write was
@@ -393,10 +443,13 @@ void DriveLink::failAllFor(quint8 nodeId, const QString &reason)
     if (it == m_nodes.end())
         return;
 
-    // Taken out first: the signals below may reach slots that touch the queue.
+    // Taken out first: the signals below may reach slots that touch the queue. The
+    // node may be only slow rather than gone, so what was sent may still be answered.
     QQueue<PendingAccess> pending;
-    for (const PendingAccess &request : std::as_const(it->inFlight))
+    for (const PendingAccess &request : std::as_const(it->inFlight)) {
+        quarantine(*it, request.transferId);
         pending.enqueue(request);
+    }
     it->inFlight.clear();
     while (!it->queue.isEmpty())
         pending.enqueue(it->queue.dequeue());
@@ -444,6 +497,29 @@ void DriveLink::readRegisters(quint8 nodeId, const QStringList &names)
 int DriveLink::writeRegisters(quint8 nodeId, const RegisterWrites &writes)
 {
     const int batchId = m_nextBatchId++;
+
+    // A value of another type than the register's, or a real that is not a number, is
+    // never sent: the firmware could take the bits for something else entirely. The
+    // whole batch is refused, so nothing of it is applied half-way.
+    QStringList refused;
+    for (const RegisterWrite &write : writes) {
+        const RegisterType expected = registers::expectedType(write.first);
+        const bool wrongType = expected != RegisterType::Empty && write.second.type() != expected;
+        const bool notANumber = write.second.type() == RegisterType::Real32
+                && !std::isfinite(write.second.toDouble());
+        if (wrongType || notANumber || write.second.isEmpty())
+            refused << write.first;
+    }
+    if (!refused.isEmpty()) {
+        const QString message = tr("These values were not sent because they do not fit the "
+                                   "register: %1")
+                                        .arg(refused.join(QStringLiteral(", ")));
+        QTimer::singleShot(0, this, [this, nodeId, batchId, message] {
+            emit writeBatchFinished(nodeId, batchId, false, message);
+        });
+        return batchId;
+    }
+
     if (writes.isEmpty()) {
         // Deferred, so the caller has the id before the answer arrives.
         QTimer::singleShot(0, this, [this, nodeId, batchId] {
@@ -467,12 +543,27 @@ int DriveLink::writeRegisters(quint8 nodeId, const RegisterWrites &writes)
 
 void DriveLink::writeRegisterNow(quint8 nodeId, const QString &name, const RegisterValue &value)
 {
-    if (m_open)
-        m_bridge->sendAccessRequest(nodeId, name, value);
+    if (!m_open)
+        return;
+    NodeState &node = m_nodes[nodeId];
+    // The answer is never looked at, but it must not be taken for another request's.
+    int transferId = allocateTransferId(node);
+    if (transferId < 0) {
+        // Every id is busy; the link is about to close, so this word goes out anyway.
+        transferId = node.nextTransferId;
+        node.nextTransferId = static_cast<quint8>((transferId + 1) % 32);
+    }
+    quarantine(node, transferId);
+    m_bridge->sendAccessRequest(nodeId, name, value, static_cast<quint8>(transferId));
 }
 
 void DriveLink::sendMitCommand(quint8 nodeId, float position, float velocity, float torque,
                                float positionGain, float velocityGain)
 {
     m_bridge->sendMit(nodeId, position, velocity, torque, positionGain, velocityGain);
+}
+
+bool DriveLink::latestTelemetry(quint8 nodeId, TelemetrySample *sample) const
+{
+    return m_bridge->latestTelemetry(nodeId, sample);
 }

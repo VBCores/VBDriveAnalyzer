@@ -435,6 +435,13 @@ void LivePlotController::clear()
     m_plot->replot(QCustomPlot::rpQueuedReplot);
 }
 
+void LivePlotController::restartClock()
+{
+    // The offsets and the last key belong to the old time base; clear() drops them.
+    clear();
+    m_clock.restart();
+}
+
 void LivePlotController::clearSetpoints()
 {
     releaseTelemetry(true);

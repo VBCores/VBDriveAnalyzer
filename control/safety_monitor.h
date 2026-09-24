@@ -1,0 +1,54 @@
+#ifndef CONTROL_SAFETY_MONITOR_H
+#define CONTROL_SAFETY_MONITOR_H
+
+#include "app_types.h"
+#include "core/register_value.h"
+
+#include <QObject>
+#include <QString>
+
+class DriveLink;
+
+/// Watches the 50 Hz status registers of the drive a test is moving and reports the
+/// first over-temperature or fault.
+///
+/// Every session that powers the drive - Live Test and the automated tests - arms one
+/// of these for the duration of the run, so the limits from Preferences are applied
+/// the same way everywhere. The monitor only reports; stopping the drive is up to the
+/// session, which knows what has to be undone.
+class SafetyMonitor : public QObject
+{
+    Q_OBJECT
+
+public:
+    explicit SafetyMonitor(DriveLink *link, QObject *parent = nullptr);
+
+    void setLimits(const SafetySettings &limits) { m_limits = limits; }
+    const SafetySettings &limits() const { return m_limits; }
+
+    /// Starts watching `nodeId`. A monitor that has tripped stays quiet until it is
+    /// armed again, so one fault is reported once.
+    void arm(quint8 nodeId);
+    void disarm();
+    bool isArmed() const { return m_armed; }
+
+    /// Why a drive with these last-known readings must not be started, or an empty
+    /// string. Readings that are not known yet do not block the start: the running
+    /// monitor catches them as soon as they arrive.
+    static QString preStartProblem(const RegisterValue &isFault, const RegisterValue &tempStator,
+                                   const RegisterValue &tempMcu, const SafetySettings &limits);
+
+signals:
+    void tripped(const QString &reason);
+
+private:
+    void onRegisterRead(quint8 nodeId, const QString &name, const RegisterValue &value, bool ok,
+                        const QString &error);
+    void trip(const QString &reason);
+
+    SafetySettings m_limits;
+    quint8 m_nodeId = 0;
+    bool m_armed = false;
+};
+
+#endif // CONTROL_SAFETY_MONITOR_H

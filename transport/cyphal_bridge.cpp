@@ -121,13 +121,13 @@ bool CyphalBridge::open(const QString &interfaceName, quint8 localNodeId, QStrin
     }
 
     m_localNodeId = localNodeId;
-    m_accessTransferId.fill(0);
     m_mitTransferId.fill(0);
     m_heartbeatTransferId = 0;
     m_uptimeSeconds = 0;
     {
         QMutexLocker locker(&m_telemetryMutex);
         m_telemetry.clear();
+        m_latest.clear();
     }
 
     // The error handler is called from deep inside the CAN loop. The upstream
@@ -197,6 +197,7 @@ void CyphalBridge::subscribeAll()
         if (batch.size() >= kMaxBufferedSamples)
             batch.remove(0, batch.size() - kMaxBufferedSamples + 1);
         batch.push_back(sample);
+        m_latest.insert(nodeId, sample);
     });
 
     m_interface->subscribe(kRegisterAccessPort, CanardTransferKindResponse,
@@ -208,22 +209,19 @@ void CyphalBridge::subscribeAll()
                            });
 }
 
-int CyphalBridge::sendAccessRequest(quint8 nodeId, const QString &name,
-                                    const RegisterValue &value)
+bool CyphalBridge::sendAccessRequest(quint8 nodeId, const QString &name,
+                                     const RegisterValue &value, quint8 transferId)
 {
-    if (!m_interface || nodeId >= m_accessTransferId.size())
-        return -1;
+    if (!m_interface || nodeId > CANARD_NODE_ID_MAX || transferId > CANARD_TRANSFER_ID_MAX)
+        return false;
 
     AccessRequest request{};
     setName(request.name, name);
     fromRegisterValue(request.value, value);
 
-    // Only the low 5 bits reach the wire, so correlation must use the masked value.
-    CanardTransferID transferId = m_accessTransferId[nodeId] & CANARD_TRANSFER_ID_MAX;
-    const int used = transferId;
-    m_interface->send_request(&request, kRegisterAccessPort, &transferId, nodeId);
-    m_accessTransferId[nodeId] = (used + 1) & CANARD_TRANSFER_ID_MAX;
-    return used;
+    CanardTransferID id = transferId;
+    m_interface->send_request(&request, kRegisterAccessPort, &id, nodeId);
+    return true;
 }
 
 void CyphalBridge::sendMit(quint8 nodeId, float position, float velocity, float torque,
@@ -251,6 +249,17 @@ QHash<quint8, TelemetryBatch> CyphalBridge::takeTelemetry()
     QHash<quint8, TelemetryBatch> drained;
     drained.swap(m_telemetry);
     return drained;
+}
+
+bool CyphalBridge::latestTelemetry(quint8 nodeId, TelemetrySample *sample) const
+{
+    QMutexLocker locker(&m_telemetryMutex);
+    const auto it = m_latest.constFind(nodeId);
+    if (it == m_latest.constEnd())
+        return false;
+    if (sample)
+        *sample = *it;
+    return true;
 }
 
 void CyphalBridge::publishHeartbeat()

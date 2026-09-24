@@ -1,0 +1,146 @@
+#include "control/traj_response_worker.h"
+
+#include "transport/drive_link.h"
+
+#include <QMutexLocker>
+
+#include <chrono>
+#include <cmath>
+#include <thread>
+
+namespace {
+/// Set-points are handed to the plot in batches at about this rate, as in
+/// TrajectoryWorker.
+constexpr int kSetpointReportHz = 100;
+} // namespace
+
+TrajRespWorker::TrajRespWorker(quint8 nodeId, DriveLink *link, const TrajRespSpec &spec)
+    : m_nodeId(nodeId)
+    , m_link(link)
+    , m_spec(spec)
+{
+    moveToThread(&m_thread);
+    connect(&m_thread, &QThread::started, this, &TrajRespWorker::run);
+}
+
+TrajRespWorker::~TrajRespWorker()
+{
+    stop();
+}
+
+void TrajRespWorker::start()
+{
+    if (m_thread.isRunning())
+        return;
+    m_stopRequested.store(false);
+    m_samples.clear();
+    // One row per millisecond, plus a margin for the cycle that ends the recording.
+    m_samples.reserve(static_cast<size_t>(std::ceil(m_spec.duration() * kRateHz)) + 16);
+    m_thread.start(QThread::TimeCriticalPriority);
+}
+
+void TrajRespWorker::stop()
+{
+    if (m_thread.isRunning()) {
+        m_stopRequested.store(true);
+        m_thread.quit();
+        m_thread.wait();
+    }
+}
+
+void TrajRespWorker::setStatus(double temperatureC, double busVoltage)
+{
+    QMutexLocker locker(&m_statusMutex);
+    if (!std::isnan(temperatureC))
+        m_temperature = temperatureC;
+    if (!std::isnan(busVoltage))
+        m_busVoltage = busVoltage;
+}
+
+TrajRespSamples TrajRespWorker::takeSamples()
+{
+    if (m_thread.isRunning())
+        return {};
+    TrajRespSamples samples;
+    samples.swap(m_samples);
+    return samples;
+}
+
+void TrajRespWorker::run()
+{
+    using clock = std::chrono::steady_clock;
+    const auto period = std::chrono::nanoseconds(1'000'000'000LL / kRateHz);
+    const int reportEvery = qMax(1, kRateHz / kSetpointReportHz);
+    const double duration = m_spec.duration();
+
+    const auto start = clock::now();
+    auto nextDeadline = start;
+    TrajectoryBatch batch;
+    batch.reserve(reportEvery);
+    int reportedPeriods = 0;
+    bool finished = false;
+
+    while (!m_stopRequested.load(std::memory_order_relaxed)) {
+        nextDeadline += period;
+
+        // The reference is taken at the measured instant rather than at a counted
+        // one, so a cycle that overran does not stretch the signal.
+        const auto stepTime = clock::now();
+        const double t = std::chrono::duration<double>(stepTime - start).count();
+        if (t > duration) {
+            finished = true;
+            break;
+        }
+
+        const traj_response::Reference reference = traj_response::reference(m_spec, t);
+        TrajectoryOutput output = traj_response::command(m_spec, reference);
+        output.t_us =
+                std::chrono::duration_cast<std::chrono::microseconds>(stepTime.time_since_epoch())
+                        .count();
+        m_link->sendMitCommand(m_nodeId, static_cast<float>(output.position),
+                               static_cast<float>(output.velocity),
+                               static_cast<float>(output.torque),
+                               static_cast<float>(output.positionGain),
+                               static_cast<float>(output.velocityGain));
+
+        TrajRespSample sample;
+        sample.t = t;
+        sample.positionRef = output.position;
+        sample.velocityRef = output.velocity;
+        sample.torqueRef = output.torque;
+        TelemetrySample state;
+        if (m_link->latestTelemetry(m_nodeId, &state)) {
+            sample.position = state.position;
+            sample.velocity = state.velocity;
+            sample.torque = state.torque;
+        }
+        {
+            QMutexLocker locker(&m_statusMutex);
+            sample.temperature = m_temperature;
+            sample.busVoltage = m_busVoltage;
+        }
+        m_samples.push_back(sample);
+
+        batch.push_back(output);
+        if (batch.size() >= reportEvery) {
+            emit setpointsProduced(batch);
+            batch.clear();
+        }
+        const int done = traj_response::completedPeriods(m_spec, t);
+        if (done != reportedPeriods) {
+            reportedPeriods = done;
+            emit progress(done);
+        }
+
+        const auto now = clock::now();
+        if (nextDeadline < now)
+            nextDeadline = now;
+        else
+            std::this_thread::sleep_until(nextDeadline);
+    }
+
+    if (!batch.isEmpty())
+        emit setpointsProduced(batch);
+    if (finished)
+        emit completed();
+}

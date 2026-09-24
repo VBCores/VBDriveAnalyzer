@@ -55,6 +55,9 @@ void setDecimals(QDoubleSpinBox *box, int decimals);
 /// disabled rather than left showing a value that has no effect.
 void setGainsActive(QDoubleSpinBox *kp, QDoubleSpinBox *kd, bool active);
 
+/// The same for one gain: in velocity mode only Kp is unused (REQ-TEST-15).
+void setGainActive(QDoubleSpinBox *gain, bool active);
+
 /// Couples a slider to a spin box: the slider works in hundredths of the spin box's
 /// value, and its range follows the spin box's.
 void pairWithSlider(QSlider *slider, QDoubleSpinBox *box);

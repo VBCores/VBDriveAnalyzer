@@ -101,14 +101,18 @@ void setDecimals(QDoubleSpinBox *box, int decimals)
 
 void setGainsActive(QDoubleSpinBox *kp, QDoubleSpinBox *kd, bool active)
 {
-    for (QDoubleSpinBox *box : {kp, kd}) {
-        if (!box)
-            continue;
-        box->setEnabled(active);
-        if (!active) {
-            const QSignalBlocker blocker(box);
-            box->setValue(0.0);
-        }
+    setGainActive(kp, active);
+    setGainActive(kd, active);
+}
+
+void setGainActive(QDoubleSpinBox *gain, bool active)
+{
+    if (!gain)
+        return;
+    gain->setEnabled(active);
+    if (!active) {
+        const QSignalBlocker blocker(gain);
+        gain->setValue(0.0);
     }
 }
 

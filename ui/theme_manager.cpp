@@ -382,6 +382,9 @@ QString inputStyle()
             "QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled,"
             " QDoubleSpinBox:disabled { background-color: @baseDisabled; color: @textDisabled;"
             " border-color: @border; }"
+            // A test condition that blocks Run Test until it is corrected.
+            "QLineEdit[state=\"error\"], QSpinBox[state=\"error\"],"
+            " QDoubleSpinBox[state=\"error\"] { border-color: @danger; }"
             "QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: center right;"
             " width: 20px; border: none; }"
             "QComboBox::down-arrow { image: url(:/icons/spin_down_@icons.svg);"

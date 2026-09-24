@@ -41,10 +41,6 @@ public:
     /// recent_tests in a development build, otherwise to the per-user data location.
     static QString resolveRecentTestsPath(const StorageSettings &storage);
 
-    /// Canonical subfolder name of a test type. Part of the on-disk format, never
-    /// translated.
-    static QString subfolderForTestType(TestType type);
-
 private:
     static void sanitize(AppConfig *config);
 };

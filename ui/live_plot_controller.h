@@ -69,6 +69,9 @@ public:
     void clearMeasurement();
 
     void clear();
+    /// Clears the plot and starts its time axis again from zero now, so that a test
+    /// page shows the time since the test began.
+    void restartClock();
 
     // --- ingest; each is a no-op unless it feeds the selected signal ---
     void appendTelemetry(const TelemetryBatch &samples);
