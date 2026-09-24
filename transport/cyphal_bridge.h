@@ -1,0 +1,97 @@
+#ifndef TRANSPORT_CYPHAL_BRIDGE_H
+#define TRANSPORT_CYPHAL_BRIDGE_H
+
+#include "app_types.h"
+#include "core/register_value.h"
+
+#include <QHash>
+#include <QMutex>
+#include <QObject>
+#include <QString>
+
+#include <array>
+#include <cstdint>
+#include <memory>
+
+class CyphalInterface;
+
+/// Owns one Cyphal stack on one SocketCAN interface and turns it into Qt signals.
+///
+/// Ported from VBDriveWizard's CyphalBridge. libcxxcanard runs its own RX and TX
+/// threads (CyphalInterface::start_threads), so there is no Qt worker thread here:
+/// the subscription callbacks fire on the library's RX thread and every signal below
+/// reaches the GUI thread through a queued connection. That is what keeps the GUI
+/// responsive through the five-second discovery window. Sending is safe from any
+/// thread because CyphalInterface guards the canard instance with a mutex.
+///
+/// Only the MIT protocol is used to drive the actuator; voltbro.foc.Servo is not.
+class CyphalBridge : public QObject
+{
+    Q_OBJECT
+
+public:
+    /// Fixed and computed Cyphal port ids used by VBDrive.
+    static constexpr quint16 kHeartbeatPort = 7509;
+    static constexpr quint16 kStatePort = 3811;   ///< shared by every drive
+    static constexpr quint16 kMitPortBase = 2107; ///< + node id
+    static constexpr quint16 kRegisterAccessPort = 384;
+
+    explicit CyphalBridge(QObject *parent = nullptr);
+    ~CyphalBridge() override;
+
+    /// Binds the SocketCAN interface and starts the RX/TX threads.
+    /// Returns false and fills `error` when the interface cannot be used.
+    bool open(const QString &interfaceName, quint8 localNodeId, QString *error);
+    void close();
+    bool isOpen() const { return static_cast<bool>(m_interface); }
+
+    quint8 localNodeId() const { return m_localNodeId; }
+
+    // --- callable from any thread ---
+
+    void sendMit(quint8 nodeId, float position, float velocity, float torque,
+                 float positionGain, float velocityGain);
+
+    /// Sends a register.Access request. An empty `value` reads; anything else writes.
+    /// Returns the 5-bit transfer id used for correlation, or -1 if it could not be sent.
+    int sendAccessRequest(quint8 nodeId, const QString &name, const RegisterValue &value);
+
+    /// Publishes our own uavcan.node.Heartbeat so the drives can see this node.
+    void publishHeartbeat();
+
+    /// Hands over the telemetry buffered since the last call, keyed by node id, and
+    /// empties it.
+    ///
+    /// voltbro.foc.State arrives at 1 kHz per drive. Emitting a queued signal per
+    /// sample would swamp the GUI thread, so samples accumulate on the RX thread and
+    /// the link drains them on its own timer.
+    QHash<quint8, TelemetryBatch> takeTelemetry();
+
+signals:
+    /// A heartbeat arrived from `nodeId`. `health` and `mode` are the raw
+    /// uavcan.node.Health / Mode values. Emitted from the library's RX thread.
+    void heartbeatReceived(quint8 nodeId, quint8 health, quint8 mode);
+    /// Answer to sendAccessRequest(); `transferId` correlates it with the request.
+    void accessResponse(quint8 nodeId, int transferId, const RegisterValue &value,
+                        bool writable);
+    void bridgeError(const QString &message);
+
+private:
+    void subscribeAll();
+
+    /// Guards m_telemetry, which is written on the RX thread and drained on the
+    /// GUI thread.
+    QMutex m_telemetryMutex;
+    QHash<quint8, TelemetryBatch> m_telemetry;
+
+    std::shared_ptr<CyphalInterface> m_interface;
+    quint8 m_localNodeId = 101;
+    quint32 m_uptimeSeconds = 0;
+
+    // One transfer-id counter per peer node, masked to the 5 bits CAN carries.
+    std::array<std::uint8_t, 128> m_accessTransferId{};
+    std::array<std::uint8_t, 128> m_mitTransferId{};
+    std::uint8_t m_heartbeatTransferId = 0;
+};
+
+#endif // TRANSPORT_CYPHAL_BRIDGE_H

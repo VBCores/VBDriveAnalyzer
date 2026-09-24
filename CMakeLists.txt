@@ -1,6 +1,8 @@
-cmake_minimum_required(VERSION 3.5)
+cmake_minimum_required(VERSION 3.16)
 
-project(VBDriveAnalyzer VERSION 0.1 LANGUAGES CXX)
+# The single definition of the application version: configure_file() turns it into
+# version.h, which is what verLbl shows. Never hard-code it in the sources.
+project(VBDriveAnalyzer VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
@@ -9,71 +11,140 @@ set(CMAKE_AUTORCC ON)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets LinguistTools)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets LinguistTools)
+# Qt 6 only: the application needs qt_add_translations() for runtime language
+# switching, which Qt 5 does not provide. PrintSupport is a QCustomPlot dependency.
+find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Network PrintSupport LinguistTools)
+# SVG export of plots only; without the module the save dialog reports that SVG is
+# unavailable instead of the build failing (Ubuntu package: qt6-svg-dev).
+find_package(Qt6 6.4 QUIET OPTIONAL_COMPONENTS Svg)
 
-set(TS_FILES VBDriveAnalyzer_en_US.ts)
+find_package(yaml-cpp REQUIRED)
+find_package(Threads REQUIRED)
 
-set(PROJECT_SOURCES
-        main.cpp
-        mainwindow.cpp
-        mainwindow.h
-        mainwindow.ui
-        ${TS_FILES}
+configure_file(version.h.in version.h @ONLY)
+
+# libcxxcanard bundles libcanard + o1heap and exports the Nunavut templates that
+# cyphal_types.cmake needs, so it must be added before cyphal_add_dsdl_types().
+set(LIBCXXCANARD_POSITION_INDEPENDENT_CODE ON CACHE BOOL "" FORCE)
+add_subdirectory(third_party/libcxxcanard)
+include(${CMAKE_CURRENT_SOURCE_DIR}/third_party/cyphal_types/cyphal_types.cmake)
+
+set(TS_FILES
+    translations/VBDriveAnalyzer_en_US.ts
+    translations/VBDriveAnalyzer_ru_RU.ts
+    translations/VBDriveAnalyzer_zh_CN.ts
 )
 
-if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
-    qt_add_executable(VBDriveAnalyzer
-        MANUAL_FINALIZATION
-        ${PROJECT_SOURCES}
+set(PROJECT_SOURCES
+    main.cpp
+    app_types.h
+
+    mainwindow.cpp
+    mainwindow.h
+    mainwindow.ui
+
+    savefiledialog.cpp
+    savefiledialog.h
+    savefiledialog.ui
+
+    control/live_test_session.cpp
+    control/live_test_session.h
+    control/trajectory.cpp
+    control/trajectory.h
+    control/trajectory_worker.cpp
+    control/trajectory_worker.h
+
+    core/drive_registers.h
+    core/register_value.h
+    core/units.h
+
+    transport/can_interface_list.cpp
+    transport/can_interface_list.h
+    transport/cyphal_bridge.cpp
+    transport/cyphal_bridge.h
+    transport/drive_link.cpp
+    transport/drive_link.h
+
+    ui/config_manager.cpp
+    ui/config_manager.h
+    ui/language_manager.cpp
+    ui/language_manager.h
+    ui/live_plot_controller.cpp
+    ui/live_plot_controller.h
+    ui/plot_export.cpp
+    ui/plot_export.h
+    ui/preferences_dialog.cpp
+    ui/preferences_dialog.h
+    ui/preferences_dialog.ui
+    ui/register_panel.cpp
+    ui/register_panel.h
+    ui/restore_label.cpp
+    ui/restore_label.h
+    ui/result_plot_controller.cpp
+    ui/result_plot_controller.h
+    ui/spinbox_setup.cpp
+    ui/spinbox_setup.h
+    ui/theme_manager.cpp
+    ui/theme_manager.h
+    ui/translation_controller.cpp
+    ui/translation_controller.h
+
+    # QCustomPlot ships as two files and is compiled straight into the target, so
+    # AUTOMOC handles it and there is no separate library or ABI to match.
+    third_party/qcustomplot/qcustomplot.cpp
+    third_party/qcustomplot/qcustomplot.h
+
+    icons.qrc
+)
+
+qt_add_executable(VBDriveAnalyzer MANUAL_FINALIZATION ${PROJECT_SOURCES})
+
+target_include_directories(VBDriveAnalyzer PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_BINARY_DIR}          # version.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/qcustomplot
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/libcxxcanard
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/libcxxcanard/libs
+)
+
+cyphal_add_dsdl_types(VBDriveAnalyzer
+    TYPE_REPOS
+        ${CMAKE_CURRENT_SOURCE_DIR}/third_party/cyphal_types/public_regulated_data_types
+        ${CMAKE_CURRENT_SOURCE_DIR}/third_party/cyphal_types/voltbro_types
+)
+
+# ON for development builds so recent_tests and config.yaml resolve from the source
+# tree; OFF when packaging, so an installed binary never prefers a stale checkout.
+option(VBDRIVEANALYZER_DEV_PATHS "Look up recent_tests and config in the source tree" ON)
+if(VBDRIVEANALYZER_DEV_PATHS)
+    target_compile_definitions(VBDriveAnalyzer PRIVATE
+        VBDRIVEANALYZER_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
     )
-# Define target properties for Android with Qt 6 as:
-#    set_property(TARGET VBDriveAnalyzer APPEND PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR
-#                 ${CMAKE_CURRENT_SOURCE_DIR}/android)
-# For more information, see https://doc.qt.io/qt-6/qt-add-executable.html#target-creation
-
-    qt_create_translation(QM_FILES ${CMAKE_SOURCE_DIR} ${TS_FILES})
-else()
-    if(ANDROID)
-        add_library(VBDriveAnalyzer SHARED
-            ${PROJECT_SOURCES}
-        )
-# Define properties for Android with Qt 5 after find_package() calls as:
-#    set(ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android")
-    else()
-        add_executable(VBDriveAnalyzer
-            ${PROJECT_SOURCES}
-            savefiledialog.h savefiledialog.cpp savefiledialog.ui
-
-        )
-    endif()
-
-    qt5_create_translation(QM_FILES ${CMAKE_SOURCE_DIR} ${TS_FILES})
 endif()
 
-target_link_libraries(VBDriveAnalyzer PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
+target_link_libraries(VBDriveAnalyzer PRIVATE
+    Qt6::Widgets
+    Qt6::Network
+    Qt6::PrintSupport
+    libcxxcanard
+    yaml-cpp
+    Threads::Threads
+)
 
-# Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.
-# If you are developing for iOS or macOS you should consider setting an
-# explicit, fixed bundle identifier manually though.
-if(${QT_VERSION} VERSION_LESS 6.1.0)
-  set(BUNDLE_ID_OPTION MACOSX_BUNDLE_GUI_IDENTIFIER com.example.VBDriveAnalyzer)
+if(TARGET Qt6::Svg)
+    target_link_libraries(VBDriveAnalyzer PRIVATE Qt6::Svg)
+    target_compile_definitions(VBDriveAnalyzer PRIVATE VBDA_HAVE_SVG)
 endif()
-set_target_properties(VBDriveAnalyzer PROPERTIES
-    ${BUNDLE_ID_OPTION}
-    MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
-    MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
-    MACOSX_BUNDLE TRUE
-    WIN32_EXECUTABLE TRUE
+
+# en_US is the source language and stays in the list so lupdate keeps it in sync;
+# the .qm files are embedded under :/i18n and loaded by TranslationController.
+qt_add_translations(VBDriveAnalyzer
+    SOURCE_TARGETS VBDriveAnalyzer
+    TS_FILES ${TS_FILES}
+    RESOURCE_PREFIX "/i18n"
 )
 
 include(GNUInstallDirs)
-install(TARGETS VBDriveAnalyzer
-    BUNDLE DESTINATION .
-    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-)
+install(TARGETS VBDriveAnalyzer RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
-if(QT_VERSION_MAJOR EQUAL 6)
-    qt_finalize_executable(VBDriveAnalyzer)
-endif()
+qt_finalize_executable(VBDriveAnalyzer)

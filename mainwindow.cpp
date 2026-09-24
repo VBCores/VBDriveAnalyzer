@@ -1,14 +1,2054 @@
 #include "mainwindow.h"
 #include "./ui_mainwindow.h"
 
-MainWindow::MainWindow(QWidget *parent)
+#include "control/live_test_session.h"
+#include "core/drive_registers.h"
+#include "core/units.h"
+#include "savefiledialog.h"
+#include "transport/can_interface_list.h"
+#include "transport/drive_link.h"
+#include "ui/config_manager.h"
+#include "ui/language_manager.h"
+#include "ui/live_plot_controller.h"
+#include "ui/preferences_dialog.h"
+#include "ui/register_panel.h"
+#include "ui/restore_label.h"
+#include "ui/result_plot_controller.h"
+#include "ui/spinbox_setup.h"
+#include "ui/theme_manager.h"
+#include "ui/translation_controller.h"
+#include "version.h"
+
+#include <QCheckBox>
+#include <QCloseEvent>
+#include <QComboBox>
+#include <QDoubleSpinBox>
+#include <QGuiApplication>
+#include <QLabel>
+#include <QMessageBox>
+#include <QRadioButton>
+#include <QScreen>
+#include <QSignalBlocker>
+#include <QSlider>
+#include <QStandardItemModel>
+#include <QStatusBar>
+#include <QStyle>
+#include <QTimer>
+
+#include <cmath>
+
+namespace {
+
+/// Entries of NewTestComboBox, in the order mainwindow.ui declares them. Index 0 is
+/// the placeholder, which is why selecting the first real test always fires
+/// currentIndexChanged.
+constexpr int kNewTestPlaceholder = 0;
+constexpr int kNewTestLiveTest = 1;
+constexpr int kNewTestGetKt = 2;
+constexpr int kNewTestPerformance = 3;
+constexpr int kNewTestBandwidth = 4;
+constexpr int kNewTestFreqResp = 5;
+constexpr int kNewTestTrajResp = 6;
+
+/// Pages of MitTargetsStack, in the order mainwindow.ui declares them.
+constexpr int kMitStepPage = 0;
+constexpr int kMitTrajectoryPage = 1;
+
+/// Live Test slider spans. They are a comfortable dragging range, not the drive's
+/// limits: a value typed beyond them is still accepted and the handle sits at the end.
+/// Angular spans are in radians and follow the angle unit on screen.
+constexpr double kLivePositionSpan = 6.28;  // rad
+constexpr double kLiveVelocitySpan = 60.0;  // rad/s
+constexpr double kLiveTorqueSpan = 20.0;    // as MIT.torq takes it
+constexpr double kLiveKpSpan = 30.0;
+constexpr double kLiveKdSpan = 10.0;
+constexpr double kLiveFrequencySpan = 10.0; // Hz
+constexpr double kLiveAmplitudeStep = 0.1;
+/// Live Test shows every value to hundredths, whatever the unit, matching the
+/// sliders' resolution.
+constexpr int kLiveDecimals = 2;
+
+/// How long a status bar message stays up.
+constexpr int kStatusMessageMs = 6000;
+
+/// Status registers are polled at 50 Hz, the header is redrawn at 30 Hz.
+constexpr int kRegisterPollHz = 50;
+constexpr int kHeaderRefreshHz = 30;
+
+/// Shown in the header for a value that is not known.
+const QString kNoValue = QStringLiteral("—");
+
+/// After a register write, an actuator that stops sending heartbeats within this
+/// window is taken to be restarting to apply the values. It covers the heartbeat
+/// timeout plus a margin.
+constexpr int kWriteGraceMs = DriveLink::kHeartbeatTimeoutMs + 3000;
+/// How long a restarting actuator is waited for before it counts as lost.
+constexpr int kRestartWaitMs = 15000;
+/// How long closing the window waits for Live Test to switch the actuator off.
+constexpr int kCloseWaitMs = 1500;
+
+/// Registers read whenever an actuator becomes the selected one.
+QStringList identityRegisters()
+{
+    return {QString::fromLatin1(registers::kModel),      QString::fromLatin1(registers::kGear),
+            QString::fromLatin1(registers::kTorqueConstant),
+            QString::fromLatin1(registers::kMinAngle),   QString::fromLatin1(registers::kMaxAngle),
+            QString::fromLatin1(registers::kMaxSpeed),   QString::fromLatin1(registers::kMaxTorque),
+            QString::fromLatin1(registers::kMaxCurrent)};
+}
+
+/// Registers edited in RegistersGroupBox of the Live Test panel.
+QStringList liveTestRegisters()
+{
+    return {QString::fromLatin1(registers::kTorqueConstant),
+            QString::fromLatin1(registers::kCurrentKp), QString::fromLatin1(registers::kCurrentKi),
+            QString::fromLatin1(registers::kCurrentKd)};
+}
+
+/// Registers polled at 50 Hz. None of them is carried by the telemetry message.
+QStringList statusRegisters()
+{
+    return {QString::fromLatin1(registers::kBusVoltage), QString::fromLatin1(registers::kTempStator),
+            QString::fromLatin1(registers::kTempMcu),    QString::fromLatin1(registers::kIsFault),
+            QString::fromLatin1(registers::kBusCurrent)};
+}
+
+/// Sets a dynamic property only when it changes: the restyle it forces is not free,
+/// and the header refreshes 30 times a second.
+void setStyleState(QWidget *widget, const char *state)
+{
+    const QVariant value = QString::fromLatin1(state);
+    if (widget->property("state") == value)
+        return;
+    widget->setProperty("state", value);
+    widget->style()->unpolish(widget);
+    widget->style()->polish(widget);
+}
+
+/// The signals every test page can plot, per [REQ-UI-RUN-04].
+QVector<PlotSignal> testPageSignals()
+{
+    return {PlotSignal::Position,    PlotSignal::Velocity,    PlotSignal::Torque,
+            PlotSignal::ExtTorque,   PlotSignal::Current,     PlotSignal::Temperature,
+            PlotSignal::BusVoltage};
+}
+
+/// The Live Test panel also exposes the raw DYN-200 velocity.
+QVector<PlotSignal> liveTestSignals()
+{
+    return {PlotSignal::Position,    PlotSignal::Velocity,    PlotSignal::Torque,
+            PlotSignal::ExtVelocity, PlotSignal::ExtTorque,   PlotSignal::Temperature};
+}
+
+QString plotSignalName(PlotSignal signal)
+{
+    switch (signal) {
+    case PlotSignal::Position:
+        return MainWindow::tr("Position");
+    case PlotSignal::Velocity:
+        return MainWindow::tr("Velocity");
+    case PlotSignal::Torque:
+        return MainWindow::tr("Torque");
+    case PlotSignal::ExtTorque:
+        return MainWindow::tr("Torque (DYN-200)");
+    case PlotSignal::ExtVelocity:
+        return MainWindow::tr("Velocity (DYN-200)");
+    case PlotSignal::Current:
+        return MainWindow::tr("Current");
+    case PlotSignal::Temperature:
+        return MainWindow::tr("Motor Temp");
+    case PlotSignal::BusVoltage:
+        return MainWindow::tr("Bus Voltage");
+    }
+    return QString();
+}
+
+/// Enables or disables one entry of a combo box built on the default item model, with
+/// the reason in its tooltip. A disabled entry cannot be picked from the popup.
+void setComboItemEnabled(QComboBox *combo, int row, bool enabled, const QString &reason)
+{
+    auto *model = qobject_cast<QStandardItemModel *>(combo->model());
+    if (!model || row < 0 || row >= model->rowCount())
+        return;
+    QStandardItem *item = model->item(row);
+    item->setEnabled(enabled);
+    item->setToolTip(enabled ? QString() : reason);
+}
+
+/// Which of the four Reference Value radio buttons is on.
+RefValue refValueFromRadios(const QRadioButton *position, const QRadioButton *positionVelocity,
+                            const QRadioButton *velocity, const QRadioButton *torque)
+{
+    if (positionVelocity && positionVelocity->isChecked())
+        return RefValue::PositionVelocity;
+    if (velocity && velocity->isChecked())
+        return RefValue::Velocity;
+    if (torque && torque->isChecked())
+        return RefValue::Torque;
+    Q_UNUSED(position)
+    return RefValue::Position;
+}
+
+void checkRefValueRadio(RefValue ref, QRadioButton *position, QRadioButton *positionVelocity,
+                        QRadioButton *velocity, QRadioButton *torque)
+{
+    QRadioButton *target = position;
+    switch (ref) {
+    case RefValue::PositionVelocity:
+        target = positionVelocity;
+        break;
+    case RefValue::Velocity:
+        target = velocity;
+        break;
+    case RefValue::Torque:
+        target = torque;
+        break;
+    case RefValue::Position:
+        break;
+    }
+    if (target)
+        target->setChecked(true);
+}
+
+} // namespace
+
+// --- construction -----------------------------------------------------------------
+
+MainWindow::MainWindow(TranslationController *translation, QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
+    , m_translation(translation)
 {
     ui->setupUi(this);
+
+    // Tagged before the first polish, so the stylesheet picks the variant up without
+    // an explicit unpolish/polish round.
+    for (QPushButton *button : {ui->connectBtn, ui->GetKtRunTestPushButton,
+                                ui->PerfRunTestPushButton, ui->BwRunTestPushButton,
+                                ui->FreqRespRunTestPushButton, ui->TrajRespRunTestPushButton,
+                                ui->RunLiveTestPushButton}) {
+        button->setProperty("variant", "primary");
+    }
+
+    m_statusMessageLabel = new QLabel(this);
+    m_statusMessageLabel->setProperty("role", "caption");
+    statusBar()->addWidget(m_statusMessageLabel, 1);
+    m_statusMessageTimer = new QTimer(this);
+    m_statusMessageTimer->setSingleShot(true);
+    connect(m_statusMessageTimer, &QTimer::timeout, m_statusMessageLabel, &QLabel::clear);
+
+    setupNavigationUi();
+    setupPlotUi();
+    setupSpinBoxesUi();
+    setupHeaderUi();
+    setupLiveTestUi();
+    setupSaveUi();
+
+    loadSettings();
+
+    updateUiState();
+    retranslateDynamicTexts();
+
+    // Deferred so the window is up before discovery starts; a failure is only
+    // reported in the status bar, since nobody asked for this connection.
+    if (m_config.can.auto_connect && !m_config.can.drive_interface.isEmpty())
+        QTimer::singleShot(0, this, [this] { startConnection(true); });
 }
 
 MainWindow::~MainWindow()
 {
     delete ui;
+}
+
+void MainWindow::setupNavigationUi()
+{
+    connect(ui->NewTestComboBox, &QComboBox::currentIndexChanged, this,
+            &MainWindow::onNewTestSelected);
+
+    // Both close buttons lead back to the start page, which is the neutral state.
+    connect(ui->closePage2PushButton, &QPushButton::clicked, this, &MainWindow::showStartPage);
+    connect(ui->closeComparePushButton, &QPushButton::clicked, this, &MainWindow::showStartPage);
+
+    ui->NewTestComboBox->setCurrentIndex(kNewTestPlaceholder);
+    showPage(ui->page1_start);
+}
+
+void MainWindow::setupPlotUi()
+{
+    m_getKtPlot = new LivePlotController(this);
+    m_perfPlot = new LivePlotController(this);
+    m_bwPlot = new LivePlotController(this);
+    m_freqRespPlot = new LivePlotController(this);
+    m_trajRespPlot = new LivePlotController(this);
+    m_liveTestPlot = new LivePlotController(this);
+    m_resultsPlot = new ResultPlotController(this);
+    m_comparePlot = new ResultPlotController(this);
+
+    // The placeholders from the .ui are bare native widgets; each controller installs
+    // its own layout and QCustomPlot on the one it is given.
+    m_getKtPlot->setupPlot(ui->GetKtLivePlotLabel);
+    m_perfPlot->setupPlot(ui->PerfLivePlotLabel);
+    m_bwPlot->setupPlot(ui->BwLivePlotLabel);
+    m_freqRespPlot->setupPlot(ui->FreqRespLivePlotLabel);
+    m_trajRespPlot->setupPlot(ui->TrajRespLivePlotLabel);
+    m_liveTestPlot->setupPlot(ui->TrajRespLivePlotLabel_2);
+    m_resultsPlot->setupPlot(ui->ResultsPlotLabel);
+    m_comparePlot->setupPlot(ui->ComparePlotLabel);
+
+    const QVector<PlotSignal> pageSignals = testPageSignals();
+    const QVector<QPair<QComboBox *, LivePlotController *>> pageCombos = {
+        {ui->GetKtLiveSignalComboBox, m_getKtPlot},
+        {ui->PerfLiveSignalComboBox, m_perfPlot},
+        {ui->BwLiveSignalComboBox, m_bwPlot},
+        {ui->FreqRespLiveSignalComboBox, m_freqRespPlot},
+        {ui->TrajRespLiveSignalComboBox, m_trajRespPlot},
+    };
+    for (const auto &[combo, plot] : pageCombos) {
+        fillLiveSignalCombo(combo, pageSignals);
+        connect(combo, &QComboBox::currentIndexChanged, this,
+                [this, combo, plot] { onLiveSignalChanged(combo, plot); });
+    }
+
+    fillLiveSignalCombo(ui->DataTypeLiveSignalComboBox, liveTestSignals());
+    connect(ui->DataTypeLiveSignalComboBox, &QComboBox::currentIndexChanged, this,
+            [this] { onLiveSignalChanged(ui->DataTypeLiveSignalComboBox, m_liveTestPlot); });
+
+    // Measuring by clicking the plot is only allowed while it is paused, so pause is
+    // wired here and the measurement itself arrives with the Live Test panel.
+    ui->PausePltBtn->setCheckable(true);
+    connect(ui->PausePltBtn, &QPushButton::toggled, this, &MainWindow::setLivePlotPaused);
+    setMeasurementReadoutVisible(ui->PausePltBtn->isChecked());
+}
+
+void MainWindow::setupSpinBoxesUi()
+{
+    // A dot decimal separator whatever the interface language is, so what is typed
+    // matches what is written to YAML and CSV.
+    spinbox_setup::applyCLocale(this);
+
+    const QVector<QPair<QRadioButton *, void (MainWindow::*)()>> refRadios = {
+        {ui->FreqRespRefPositionRadioButton, &MainWindow::refreshFreqRespUnits},
+        {ui->FreqRespRefPositionVelocityRadioButton, &MainWindow::refreshFreqRespUnits},
+        {ui->FreqRespRefVelocityRadioButton, &MainWindow::refreshFreqRespUnits},
+        {ui->FreqRespRefTorqueRadioButton, &MainWindow::refreshFreqRespUnits},
+        {ui->BwRefPositionRadioButton, &MainWindow::refreshBandwidthUnits},
+        {ui->BwRefPositionVelocityRadioButton, &MainWindow::refreshBandwidthUnits},
+        {ui->BwRefVelocityRadioButton, &MainWindow::refreshBandwidthUnits},
+        {ui->BwRefTorqueRadioButton, &MainWindow::refreshBandwidthUnits},
+        {ui->TrajRespRefPositionRadioButton, &MainWindow::refreshTrajRespUnits},
+        {ui->TrajRespRefPositionVelocityRadioButton, &MainWindow::refreshTrajRespUnits},
+        {ui->TrajRespRefVelocityRadioButton, &MainWindow::refreshTrajRespUnits},
+        {ui->TrajRespRefTorqueRadioButton, &MainWindow::refreshTrajRespUnits},
+    };
+    for (const auto &[radio, handler] : refRadios) {
+        connect(radio, &QRadioButton::toggled, this, [this, handler](bool checked) {
+            if (checked && !m_updatingWidgets)
+                (this->*handler)();
+        });
+    }
+
+    // Performance drives the shaft by velocity only, so its reference never changes
+    // units and is configured once.
+    spinbox_setup::configureAngularVelocity(ui->PerfRefVelocitySpinBox, angleUnit(),
+                                            m_driveLimits, false);
+}
+
+void MainWindow::setupLiveTestUi()
+{
+    const QVector<QPair<QSlider *, QDoubleSpinBox *>> pairs = {
+        {ui->MitStepPosSlider, ui->MitStepPosDoubleSpinBox},
+        {ui->MitStepVelSlider, ui->MitStepVelDoubleSpinBox},
+        {ui->MitStepTorqSlider, ui->MitStepTorqDoubleSpinBox},
+        {ui->MitStepKpSlider, ui->MitStepKpDoubleSpinBox},
+        {ui->MitStepKdSlider, ui->MitStepKdDoubleSpinBox},
+        {ui->MitTrajAmpSlider, ui->MitTrajAmpDoubleSpinBox},
+        {ui->MitTrajFreqSlider, ui->MitTrajFreqDoubleSpinBox},
+        {ui->MitTrajKpSlider, ui->MitTrajKpDoubleSpinBox},
+        {ui->MitTrajKdSlider, ui->MitTrajKdDoubleSpinBox},
+        // Despite its name this is the brake voltage spin box, not a group box.
+        {ui->brakeVoltageSlider, ui->brakeVoltageGroupBox},
+    };
+    for (const auto &[slider, box] : pairs)
+        spinbox_setup::pairWithSlider(slider, box);
+
+    for (QRadioButton *radio : {ui->MitStepRadioBtn, ui->MitSinRadioBtn, ui->MitMeanderRadioBtn,
+                                ui->MitTriangleRadioBtn}) {
+        connect(radio, &QRadioButton::toggled, this, [this](bool checked) {
+            if (!checked)
+                return;
+            syncMitTargetsStack();
+            onLiveParamsEdited();
+        });
+    }
+
+    for (QRadioButton *radio : {ui->MitTrajPositionRadioBtn, ui->MitTrajVelocityRadioBtn,
+                                ui->MitTrajTorqueRadioBtn}) {
+        connect(radio, &QRadioButton::toggled, this, [this](bool checked) {
+            if (!checked || m_updatingWidgets)
+                return;
+            onMitTrajectoryKindChanged();
+            onLiveParamsEdited();
+        });
+    }
+
+    // Every control of the set-point reaches a running drive at once.
+    for (QDoubleSpinBox *box :
+         {ui->MitStepPosDoubleSpinBox, ui->MitStepVelDoubleSpinBox, ui->MitStepTorqDoubleSpinBox,
+          ui->MitStepKpDoubleSpinBox, ui->MitStepKdDoubleSpinBox, ui->MitTrajAmpDoubleSpinBox,
+          ui->MitTrajFreqDoubleSpinBox, ui->MitTrajKpDoubleSpinBox, ui->MitTrajKdDoubleSpinBox}) {
+        connect(box, &QDoubleSpinBox::valueChanged, this, &MainWindow::onLiveParamsEdited);
+    }
+    connect(ui->MitDerivativeCheckBox, &QCheckBox::toggled, this,
+            &MainWindow::onLiveParamsEdited);
+
+    // The stack is synchronised at start-up too, not only on a later toggle, so the
+    // panel opens showing the page its radio button already selects.
+    syncMitTargetsStack();
+    onMitTrajectoryKindChanged();
+
+    m_registerPanel = new RegisterPanel(this);
+    m_registerPanel->addBinding(registers::kTorqueConstant, ui->TorqueConstDoubleSpinBox,
+                                ui->ArrowKtLabel);
+    m_registerPanel->addBinding(registers::kCurrentKp, ui->CurrentKpDoubleSpinBox, ui->label_8);
+    m_registerPanel->addBinding(registers::kCurrentKi, ui->CurrentKiDoubleSpinBox, ui->label_9);
+    m_registerPanel->addBinding(registers::kCurrentKd, ui->CurrentKdDoubleSpinBox, ui->label_10);
+    connect(ui->WriteRegisterLiveTestPushButton, &QPushButton::clicked, this,
+            &MainWindow::onWriteLiveRegistersClicked);
+
+    m_writeGraceTimer = new QTimer(this);
+    m_writeGraceTimer->setSingleShot(true);
+    m_restartTimer = new QTimer(this);
+    m_restartTimer->setSingleShot(true);
+    connect(m_restartTimer, &QTimer::timeout, this, &MainWindow::onRestartWaitExpired);
+    // Gives up waiting for is_on = false; closing the link still sends it, unconfirmed.
+    m_disconnectTimer = new QTimer(this);
+    m_disconnectTimer->setSingleShot(true);
+    m_disconnectTimer->setInterval(kCloseWaitMs);
+    connect(m_disconnectTimer, &QTimer::timeout, this, &MainWindow::disconnectLink);
+
+    m_liveSession = new LiveTestSession(m_link, this);
+    connect(m_liveSession, &LiveTestSession::stateChanged, this,
+            &MainWindow::onLiveSessionStateChanged);
+    connect(m_liveSession, &LiveTestSession::setpointsProduced, this,
+            &MainWindow::onLiveSetpoints);
+    connect(m_liveSession, &LiveTestSession::statusMessage, this,
+            &MainWindow::showStatusMessage);
+    connect(m_liveSession, &LiveTestSession::startFailed, this, [this](const QString &reason) {
+        showStatusMessage(reason);
+        QMessageBox::critical(this, tr("Live Test"), reason);
+    });
+    connect(m_liveSession, &LiveTestSession::aborted, this, [this](const QString &reason) {
+        const QString text = tr("Live Test was stopped: %1").arg(reason);
+        showStatusMessage(text);
+        // Deferred: the abort may come from inside a register answer.
+        QTimer::singleShot(0, this, [this, text] {
+            QMessageBox::warning(this, tr("Live Test stopped"), text);
+        });
+    });
+    connect(ui->RunLiveTestPushButton, &QPushButton::clicked, this,
+            &MainWindow::onRunLiveTestClicked);
+
+    m_liveTestPlot->setMeasurementEnabled(true);
+    connect(m_liveTestPlot, &LivePlotController::measurementChanged, this,
+            &MainWindow::onMeasurementChanged);
+    onMeasurementChanged(PlotMeasurement{});
+}
+
+void MainWindow::setupSaveUi()
+{
+    const QVector<QPair<QPushButton *, ResultPlotController *>> savers = {
+        {ui->SaveAsPushButton, m_resultsPlot},
+        {ui->CompareSaveAsPushButton, m_comparePlot},
+    };
+    for (const auto &[button, plot] : savers) {
+        connect(button, &QPushButton::clicked, this, [this, plot] {
+            SaveFileDialog dialog(this);
+            dialog.setDefaults(m_config.ui, m_config.ui.theme);
+            dialog.setSuggestedName(QStringLiteral("plot"));
+            if (dialog.exec() != QDialog::Accepted)
+                return;
+            // Writing the file needs the loaded test behind the plot, which arrives
+            // with the results card.
+            Q_UNUSED(plot)
+            showStatusMessage(tr("Saving plots is not available yet."));
+        });
+    }
+
+    connect(ui->SavePltBtn, &QPushButton::clicked, this, [this] {
+        SaveFileDialog dialog(this);
+        dialog.setDefaults(m_config.ui, m_config.ui.theme);
+        dialog.setSuggestedName(QStringLiteral("live_test"));
+        if (dialog.exec() != QDialog::Accepted)
+            return;
+        const SaveFileDialog::Options options = dialog.options();
+        if (options.path.isEmpty()) {
+            showStatusMessage(tr("No file was selected."));
+            return;
+        }
+        QString error;
+        bool ok = false;
+        switch (options.format) {
+        case SaveFileDialog::Format::Csv:
+            ok = m_liveTestPlot->saveCsv(options.path, &error);
+            break;
+        case SaveFileDialog::Format::Png:
+            ok = m_liveTestPlot->saveImage(options.path, plot_export::ImageFormat::Png,
+                                           options.theme, options.dpi, &error);
+            break;
+        case SaveFileDialog::Format::Jpg:
+            ok = m_liveTestPlot->saveImage(options.path, plot_export::ImageFormat::Jpg,
+                                           options.theme, options.dpi, &error);
+            break;
+        case SaveFileDialog::Format::Svg:
+            ok = m_liveTestPlot->saveImage(options.path, plot_export::ImageFormat::Svg,
+                                           options.theme, options.dpi, &error);
+            break;
+        }
+        showStatusMessage(ok ? tr("Saved to %1.").arg(options.path) : error);
+        if (!ok)
+            QMessageBox::warning(this, tr("Save plot"), error);
+    });
+}
+
+// --- settings, theme and language ---------------------------------------------------
+
+void MainWindow::loadSettings()
+{
+    m_configPath = ConfigManager::resolveConfigFilePath();
+
+    QString message;
+    ConfigManager::LoadStatus status = ConfigManager::LoadStatus::Loaded;
+    m_config = ConfigManager::loadConfig(m_configPath, &message, &status);
+    if (status != ConfigManager::LoadStatus::Loaded)
+        showStatusMessage(message);
+
+    // Restore the window geometry only if it still lands on an attached screen: a
+    // position saved on a monitor that is now unplugged would open off-screen.
+    const QRect stored(m_config.window.x, m_config.window.y, m_config.window.width,
+                       m_config.window.height);
+    bool visible = false;
+    for (const QScreen *screen : QGuiApplication::screens()) {
+        if (screen->availableGeometry().intersects(stored)) {
+            visible = true;
+            break;
+        }
+    }
+    if (visible)
+        setGeometry(stored);
+    else
+        resize(m_config.window.width, m_config.window.height);
+    if (m_config.window.maximized)
+        showMaximized();
+
+    restoreConditions();
+    applyUiSettings();
+}
+
+void MainWindow::saveSettings()
+{
+    // normalGeometry() is the size the window would return to; geometry() while
+    // maximized would store the screen size and lose the user's real layout.
+    const QRect geo = isMaximized() ? normalGeometry() : geometry();
+    m_config.window.x = geo.x();
+    m_config.window.y = geo.y();
+    m_config.window.width = geo.width();
+    m_config.window.height = geo.height();
+    m_config.window.maximized = isMaximized();
+
+    storeConditions();
+
+    QString error;
+    if (!ConfigManager::saveConfig(m_configPath, m_config, &error))
+        showStatusMessage(error);
+}
+
+void MainWindow::applyUiSettings()
+{
+    auto *application = qobject_cast<QApplication *>(QCoreApplication::instance());
+    if (application)
+        ThemeManager::applyApplicationTheme(*application, m_config.ui);
+
+    const AngleUnit unit = angleUnit();
+    for (LivePlotController *plot : {m_getKtPlot, m_perfPlot, m_bwPlot, m_freqRespPlot,
+                                     m_trajRespPlot, m_liveTestPlot}) {
+        plot->applySettings(m_config.ui);
+        plot->applyTheme(m_config.ui.theme);
+        plot->setAngleUnit(unit);
+    }
+    for (ResultPlotController *plot : {m_resultsPlot, m_comparePlot}) {
+        plot->applySettings(m_config.ui);
+        plot->applyTheme(m_config.ui.theme);
+    }
+
+    const QColor restoreNormal = ThemeManager::restoreIconColor(m_config.ui.theme);
+    const QColor restoreHover = ThemeManager::restoreIconHoverColor(m_config.ui.theme);
+    for (RestoreLabel *label : findChildren<RestoreLabel *>())
+        label->applyColors(restoreNormal, restoreHover);
+
+    ui->PausePltBtn->setIcon(ThemeManager::icon(
+            ui->PausePltBtn->isChecked() ? QStringLiteral("play_white")
+                                         : QStringLiteral("pause_white"),
+            m_config.ui.theme));
+
+    // Values typed in the old unit are converted rather than reinterpreted: 90 deg
+    // must not become 90 rad, least of all on a drive Live Test is moving. They are
+    // read before the new ranges are applied, which would clamp them.
+    QVector<QPair<QDoubleSpinBox *, double>> angular;
+    const bool unitChanged = m_haveAppliedAngleUnit && m_appliedAngleUnit != unit;
+    if (unitChanged) {
+        for (QDoubleSpinBox *box : angularEditors())
+            angular.append({box, box->value()});
+    }
+
+    // The angle unit reaches the spin boxes through the same path a Reference Value
+    // change does.
+    refreshDriveDependentRanges();
+
+    if (unitChanged) {
+        m_updatingWidgets = true;
+        for (const auto &[box, value] : std::as_const(angular))
+            box->setValue(units::fromRadians(units::toRadians(value, m_appliedAngleUnit), unit));
+        m_updatingWidgets = false;
+        onLiveParamsEdited();
+    }
+    m_appliedAngleUnit = unit;
+    m_haveAppliedAngleUnit = true;
+    lockConnectButtonWidth();
+}
+
+QVector<QDoubleSpinBox *> MainWindow::angularEditors() const
+{
+    QVector<QDoubleSpinBox *> boxes = {ui->MitStepPosDoubleSpinBox, ui->MitStepVelDoubleSpinBox,
+                                       ui->PerfRefVelocitySpinBox};
+    if (!ui->MitTrajTorqueRadioBtn->isChecked())
+        boxes << ui->MitTrajAmpDoubleSpinBox;
+    if (!ui->FreqRespRefTorqueRadioButton->isChecked())
+        boxes << ui->FreqRespAmplitudeSpinBox;
+    if (!ui->BwRefTorqueRadioButton->isChecked())
+        boxes << ui->BwAmplitudeSpinBox;
+    if (!ui->TrajRespRefTorqueRadioButton->isChecked())
+        boxes << ui->TrajRespAmplitudeSpinBox;
+    return boxes;
+}
+
+void MainWindow::refreshDriveDependentRanges()
+{
+    refreshFreqRespUnits();
+    refreshBandwidthUnits();
+    refreshTrajRespUnits();
+    refreshLiveTestUnits();
+    spinbox_setup::configureAngularVelocity(ui->PerfRefVelocitySpinBox, angleUnit(),
+                                            m_driveLimits, false);
+}
+
+AngleUnit MainWindow::angleUnit() const
+{
+    return units::angleUnitFromString(m_config.ui.angle_unit);
+}
+
+void MainWindow::retranslateDynamicTexts()
+{
+    for (LivePlotController *plot : {m_getKtPlot, m_perfPlot, m_bwPlot, m_freqRespPlot,
+                                     m_trajRespPlot, m_liveTestPlot}) {
+        plot->retranslate();
+    }
+    for (ResultPlotController *plot : {m_resultsPlot, m_comparePlot})
+        plot->retranslate();
+
+    // The signal combos are filled from code, so QEvent::LanguageChange does not
+    // reach their entries. Rewriting the text keeps the selection and the item data.
+    const QVector<QComboBox *> combos = {
+        ui->GetKtLiveSignalComboBox,    ui->PerfLiveSignalComboBox,
+        ui->BwLiveSignalComboBox,       ui->FreqRespLiveSignalComboBox,
+        ui->TrajRespLiveSignalComboBox, ui->DataTypeLiveSignalComboBox,
+    };
+    for (QComboBox *combo : combos) {
+        const QSignalBlocker blocker(combo);
+        for (int i = 0; i < combo->count(); ++i) {
+            const auto signal = static_cast<PlotSignal>(combo->itemData(i).toInt());
+            combo->setItemText(i, plotSignalName(signal));
+        }
+    }
+
+    // retranslateUi() has just reset the suffixes the .ui declares, so the ones that
+    // follow Reference Value and the angle unit are applied again.
+    refreshFreqRespUnits();
+    refreshBandwidthUnits();
+    refreshTrajRespUnits();
+    refreshLiveTestUnits();
+
+    // It also put back the placeholder texts of the header, the start page, the
+    // measurement labels and the Run button.
+    onMeasurementChanged(m_measurement);
+    onLiveSessionStateChanged();
+    ui->verLbl->setText(QStringLiteral("v") + QStringLiteral(VBDRIVEANALYZER_VERSION));
+    lockConnectButtonWidth();
+    updateHeaderLabels();
+    updateStartPage();
+    updateUiState();
+}
+
+void MainWindow::changeEvent(QEvent *event)
+{
+    QMainWindow::changeEvent(event);
+    if (event->type() != QEvent::LanguageChange)
+        return;
+    ui->retranslateUi(this);
+    retranslateDynamicTexts();
+}
+
+// --- navigation ---------------------------------------------------------------------
+
+void MainWindow::showPage(QWidget *page)
+{
+    if (!page)
+        return;
+    QWidget *previous = ui->MainStackedWidget->currentWidget();
+    // Leaving the panel ends the run: the drive is never left moving on a set-point
+    // that is no longer on screen.
+    if (previous == ui->page9_newLiveTest && page != previous && m_liveSession
+        && m_liveSession->isActive()) {
+        m_liveSession->stop();
+    }
+    ui->MainStackedWidget->setCurrentWidget(page);
+    // The registers are read on opening, unless edits that were not written yet are
+    // waiting there: coming back to the panel must not throw them away.
+    if (page == ui->page9_newLiveTest && previous != page && m_registerPanel
+        && m_registerPanel->pendingWrites().isEmpty()) {
+        refreshLiveRegisters();
+    }
+}
+
+void MainWindow::showStartPage()
+{
+    // Leaving a mode always returns the selector to the placeholder, so picking the
+    // same test again still opens its panel.
+    const QSignalBlocker blocker(ui->NewTestComboBox);
+    ui->NewTestComboBox->setCurrentIndex(kNewTestPlaceholder);
+    showPage(ui->page1_start);
+    updateUiState();
+}
+
+void MainWindow::onNewTestSelected(int index)
+{
+    switch (index) {
+    case kNewTestLiveTest:
+        // The entry is disabled without a drive; this also covers a keyboard pick.
+        if (!m_connected || m_currentNode < 0) {
+            showStatusMessage(tr("Connect an actuator to open Live Test."));
+            showStartPage();
+            return;
+        }
+        showPage(ui->page9_newLiveTest);
+        break;
+    case kNewTestGetKt:
+        showPage(ui->page4_newGetKt);
+        break;
+    case kNewTestPerformance:
+        showPage(ui->page5_newPerformance);
+        break;
+    case kNewTestBandwidth:
+        showPage(ui->page6_newBandwidth);
+        break;
+    case kNewTestFreqResp:
+        showPage(ui->page7_newFreqResp);
+        break;
+    case kNewTestTrajResp:
+        showPage(ui->page8_newTrajResp);
+        break;
+    case kNewTestPlaceholder:
+    default:
+        showPage(ui->page1_start);
+        break;
+    }
+    updateUiState();
+}
+
+// --- test conditions ------------------------------------------------------------------
+
+void MainWindow::restoreConditions()
+{
+    const LastConditions &c = m_config.last_conditions;
+    m_updatingWidgets = true;
+
+    ui->GetKtFirstTorqueSpinBox->setValue(c.get_kt.first_current);
+    ui->GetKtLastTorqueSpinBox->setValue(c.get_kt.last_current);
+    ui->GetKtStepSpinBox->setValue(c.get_kt.step_current);
+
+    ui->PerfFirstExtCurrentSpinBox->setValue(c.performance.first_brake_voltage);
+    ui->PerfLastExtCurrentSpinBox->setValue(c.performance.last_brake_voltage);
+    ui->PerfStepSpinBox->setValue(c.performance.step_brake_voltage);
+    ui->PerfRefVelocitySpinBox->setValue(c.performance.ref_velocity);
+    ui->PerfKdSpinBox->setValue(c.performance.kd);
+
+    checkRefValueRadio(static_cast<RefValue>(c.bandwidth.ref_value), ui->BwRefPositionRadioButton,
+                       ui->BwRefPositionVelocityRadioButton, ui->BwRefVelocityRadioButton,
+                       ui->BwRefTorqueRadioButton);
+    ui->BwAmplitudeSpinBox->setValue(c.bandwidth.amplitude);
+    ui->BwFirstFreqSpinBox->setValue(c.bandwidth.first_freq);
+    ui->BwLastFreqSpinBox->setValue(c.bandwidth.last_freq);
+    ui->BwStepFreqSpinBox->setValue(c.bandwidth.step_freq);
+    ui->BwFirstKpSpinBox->setValue(c.bandwidth.first_kp);
+    ui->BwLastKpSpinBox->setValue(c.bandwidth.last_kp);
+    ui->BwStepKpSpinBox->setValue(c.bandwidth.step_kp);
+    ui->BwFirstKdSpinBox->setValue(c.bandwidth.first_kd);
+    ui->BwLastKdSpinBox->setValue(c.bandwidth.last_kd);
+    ui->BwStepKdSpinBox->setValue(c.bandwidth.step_kd);
+
+    checkRefValueRadio(static_cast<RefValue>(c.freq_resp.ref_value),
+                       ui->FreqRespRefPositionRadioButton,
+                       ui->FreqRespRefPositionVelocityRadioButton,
+                       ui->FreqRespRefVelocityRadioButton, ui->FreqRespRefTorqueRadioButton);
+    ui->FreqRespAmplitudeSpinBox->setValue(c.freq_resp.amplitude);
+    ui->FreqRespFirstFreqSpinBox->setValue(c.freq_resp.first_freq);
+    ui->FreqRespLastFreqSpinBox->setValue(c.freq_resp.last_freq);
+    ui->FreqRespStepSpinBox->setValue(c.freq_resp.step_freq);
+    ui->FreqRespKpSpinBox->setValue(c.freq_resp.kp);
+    ui->FreqRespKdSpinBox->setValue(c.freq_resp.kd);
+
+    checkRefValueRadio(static_cast<RefValue>(c.traj_resp.ref_value),
+                       ui->TrajRespRefPositionRadioButton,
+                       ui->TrajRespRefPositionVelocityRadioButton,
+                       ui->TrajRespRefVelocityRadioButton, ui->TrajRespRefTorqueRadioButton);
+    switch (static_cast<TrajForm>(c.traj_resp.traj_form)) {
+    case TrajForm::Sine:
+        ui->TrajRespFormSineRadioButton->setChecked(true);
+        break;
+    case TrajForm::Triangle:
+        ui->TrajRespFormTriangleRadioButton->setChecked(true);
+        break;
+    case TrajForm::Square:
+        ui->TrajRespFormSquareRadioButton->setChecked(true);
+        break;
+    }
+    ui->TrajRespAmplitudeSpinBox->setValue(c.traj_resp.amplitude);
+    ui->TrajRespFreqSpinBox->setValue(c.traj_resp.frequency);
+    ui->TrajRespNPerSpinBox->setValue(c.traj_resp.n_periods);
+    ui->TrajRespKpSpinBox->setValue(c.traj_resp.kp);
+    ui->TrajRespKdSpinBox->setValue(c.traj_resp.kd);
+    ui->TrajRespKtSpinBox->setValue(c.traj_resp.kt);
+    ui->TrajRespIKpSpinBox->setValue(c.traj_resp.i_kp);
+    ui->TrajRespIKiSpinBox->setValue(c.traj_resp.i_ki);
+    ui->TrajRespIKdSpinBox->setValue(c.traj_resp.i_kd);
+
+    // Live Test restores the shape of the session but never a set-point: opening the
+    // panel must not arm a target the user has forgotten about.
+    const QVector<QRadioButton *> liveForms = {ui->MitStepRadioBtn, ui->MitSinRadioBtn,
+                                               ui->MitMeanderRadioBtn, ui->MitTriangleRadioBtn};
+    const int formIndex = qBound(0, c.live_test.traj_form, liveForms.size() - 1);
+    liveForms.at(formIndex)->setChecked(true);
+    ui->MitStepKpDoubleSpinBox->setValue(c.live_test.kp);
+    ui->MitStepKdDoubleSpinBox->setValue(c.live_test.kd);
+    ui->MitTrajKpDoubleSpinBox->setValue(c.live_test.kp);
+    ui->MitTrajKdDoubleSpinBox->setValue(c.live_test.kd);
+    ui->MitTrajFreqDoubleSpinBox->setValue(c.live_test.frequency);
+
+    const int signalIndex =
+            ui->DataTypeLiveSignalComboBox->findData(c.live_test.plot_signal);
+    if (signalIndex >= 0)
+        ui->DataTypeLiveSignalComboBox->setCurrentIndex(signalIndex);
+
+    m_updatingWidgets = false;
+
+    // Sliders were paired before the values were written, and the pairing blocks the
+    // spin-box-to-slider direction, so the handles are re-seated once here.
+    syncLiveSliders();
+}
+
+void MainWindow::storeConditions()
+{
+    LastConditions &c = m_config.last_conditions;
+
+    c.get_kt.first_current = ui->GetKtFirstTorqueSpinBox->value();
+    c.get_kt.last_current = ui->GetKtLastTorqueSpinBox->value();
+    c.get_kt.step_current = ui->GetKtStepSpinBox->value();
+
+    c.performance.first_brake_voltage = ui->PerfFirstExtCurrentSpinBox->value();
+    c.performance.last_brake_voltage = ui->PerfLastExtCurrentSpinBox->value();
+    c.performance.step_brake_voltage = ui->PerfStepSpinBox->value();
+    c.performance.ref_velocity = ui->PerfRefVelocitySpinBox->value();
+    c.performance.kd = ui->PerfKdSpinBox->value();
+
+    c.bandwidth.ref_value = static_cast<int>(refValueFromRadios(
+            ui->BwRefPositionRadioButton, ui->BwRefPositionVelocityRadioButton,
+            ui->BwRefVelocityRadioButton, ui->BwRefTorqueRadioButton));
+    c.bandwidth.amplitude = ui->BwAmplitudeSpinBox->value();
+    c.bandwidth.first_freq = ui->BwFirstFreqSpinBox->value();
+    c.bandwidth.last_freq = ui->BwLastFreqSpinBox->value();
+    c.bandwidth.step_freq = ui->BwStepFreqSpinBox->value();
+    c.bandwidth.first_kp = ui->BwFirstKpSpinBox->value();
+    c.bandwidth.last_kp = ui->BwLastKpSpinBox->value();
+    c.bandwidth.step_kp = ui->BwStepKpSpinBox->value();
+    c.bandwidth.first_kd = ui->BwFirstKdSpinBox->value();
+    c.bandwidth.last_kd = ui->BwLastKdSpinBox->value();
+    c.bandwidth.step_kd = ui->BwStepKdSpinBox->value();
+
+    c.freq_resp.ref_value = static_cast<int>(refValueFromRadios(
+            ui->FreqRespRefPositionRadioButton, ui->FreqRespRefPositionVelocityRadioButton,
+            ui->FreqRespRefVelocityRadioButton, ui->FreqRespRefTorqueRadioButton));
+    c.freq_resp.amplitude = ui->FreqRespAmplitudeSpinBox->value();
+    c.freq_resp.first_freq = ui->FreqRespFirstFreqSpinBox->value();
+    c.freq_resp.last_freq = ui->FreqRespLastFreqSpinBox->value();
+    c.freq_resp.step_freq = ui->FreqRespStepSpinBox->value();
+    c.freq_resp.kp = ui->FreqRespKpSpinBox->value();
+    c.freq_resp.kd = ui->FreqRespKdSpinBox->value();
+
+    c.traj_resp.ref_value = static_cast<int>(refValueFromRadios(
+            ui->TrajRespRefPositionRadioButton, ui->TrajRespRefPositionVelocityRadioButton,
+            ui->TrajRespRefVelocityRadioButton, ui->TrajRespRefTorqueRadioButton));
+    if (ui->TrajRespFormSineRadioButton->isChecked())
+        c.traj_resp.traj_form = static_cast<int>(TrajForm::Sine);
+    else if (ui->TrajRespFormTriangleRadioButton->isChecked())
+        c.traj_resp.traj_form = static_cast<int>(TrajForm::Triangle);
+    else
+        c.traj_resp.traj_form = static_cast<int>(TrajForm::Square);
+    c.traj_resp.amplitude = ui->TrajRespAmplitudeSpinBox->value();
+    c.traj_resp.frequency = ui->TrajRespFreqSpinBox->value();
+    c.traj_resp.n_periods = ui->TrajRespNPerSpinBox->value();
+    c.traj_resp.kp = ui->TrajRespKpSpinBox->value();
+    c.traj_resp.kd = ui->TrajRespKdSpinBox->value();
+    c.traj_resp.kt = ui->TrajRespKtSpinBox->value();
+    c.traj_resp.i_kp = ui->TrajRespIKpSpinBox->value();
+    c.traj_resp.i_ki = ui->TrajRespIKiSpinBox->value();
+    c.traj_resp.i_kd = ui->TrajRespIKdSpinBox->value();
+
+    const QVector<QRadioButton *> liveForms = {ui->MitStepRadioBtn, ui->MitSinRadioBtn,
+                                               ui->MitMeanderRadioBtn, ui->MitTriangleRadioBtn};
+    for (int i = 0; i < liveForms.size(); ++i) {
+        if (liveForms.at(i)->isChecked()) {
+            c.live_test.traj_form = i;
+            break;
+        }
+    }
+    // The gains follow whichever page of MitTargetsStack is in use.
+    const bool stepPage = ui->MitTargetsStack->currentIndex() == kMitStepPage;
+    c.live_test.kp = stepPage ? ui->MitStepKpDoubleSpinBox->value()
+                              : ui->MitTrajKpDoubleSpinBox->value();
+    c.live_test.kd = stepPage ? ui->MitStepKdDoubleSpinBox->value()
+                              : ui->MitTrajKdDoubleSpinBox->value();
+    c.live_test.frequency = ui->MitTrajFreqDoubleSpinBox->value();
+    c.live_test.plot_signal = ui->DataTypeLiveSignalComboBox->currentData().toInt();
+}
+
+// --- reference value --------------------------------------------------------------------
+
+void MainWindow::applyRefValue(RefValue ref, QDoubleSpinBox *amplitude, QDoubleSpinBox *kp,
+                               QDoubleSpinBox *kd)
+{
+    spinbox_setup::configureAmplitude(amplitude, ref, angleUnit(), m_driveLimits);
+    // In torque mode the drive ignores the position-loop gains entirely.
+    spinbox_setup::setGainsActive(kp, kd, ref != RefValue::Torque);
+}
+
+void MainWindow::refreshFreqRespUnits()
+{
+    applyRefValue(refValueFromRadios(ui->FreqRespRefPositionRadioButton,
+                                     ui->FreqRespRefPositionVelocityRadioButton,
+                                     ui->FreqRespRefVelocityRadioButton,
+                                     ui->FreqRespRefTorqueRadioButton),
+                  ui->FreqRespAmplitudeSpinBox, ui->FreqRespKpSpinBox, ui->FreqRespKdSpinBox);
+}
+
+void MainWindow::refreshBandwidthUnits()
+{
+    const RefValue ref = refValueFromRadios(
+            ui->BwRefPositionRadioButton, ui->BwRefPositionVelocityRadioButton,
+            ui->BwRefVelocityRadioButton, ui->BwRefTorqueRadioButton);
+    spinbox_setup::configureAmplitude(ui->BwAmplitudeSpinBox, ref, angleUnit(), m_driveLimits);
+    // Bandwidth sweeps the gains, so the whole sweep is what gets disabled.
+    const bool gainsActive = (ref != RefValue::Torque);
+    for (QDoubleSpinBox *box : {ui->BwFirstKpSpinBox, ui->BwLastKpSpinBox, ui->BwStepKpSpinBox,
+                                ui->BwFirstKdSpinBox, ui->BwLastKdSpinBox, ui->BwStepKdSpinBox}) {
+        box->setEnabled(gainsActive);
+    }
+}
+
+void MainWindow::refreshTrajRespUnits()
+{
+    applyRefValue(refValueFromRadios(ui->TrajRespRefPositionRadioButton,
+                                     ui->TrajRespRefPositionVelocityRadioButton,
+                                     ui->TrajRespRefVelocityRadioButton,
+                                     ui->TrajRespRefTorqueRadioButton),
+                  ui->TrajRespAmplitudeSpinBox, ui->TrajRespKpSpinBox, ui->TrajRespKdSpinBox);
+}
+
+void MainWindow::refreshLiveTestUnits()
+{
+    const AngleUnit unit = angleUnit();
+    spinbox_setup::configureAngle(ui->MitStepPosDoubleSpinBox, unit, m_driveLimits, true);
+    spinbox_setup::configureAngularVelocity(ui->MitStepVelDoubleSpinBox, unit, m_driveLimits,
+                                            true);
+    spinbox_setup::configureTorque(ui->MitStepTorqDoubleSpinBox, liveTorqueLimits(), true);
+    for (QDoubleSpinBox *box : {ui->MitStepPosDoubleSpinBox, ui->MitStepVelDoubleSpinBox,
+                                ui->MitStepTorqDoubleSpinBox}) {
+        spinbox_setup::setDecimals(box, kLiveDecimals);
+    }
+    // Re-seats the sliders too, whose angular spans follow the angle unit.
+    onMitTrajectoryKindChanged();
+}
+
+spinbox_setup::DriveLimits MainWindow::liveTorqueLimits() const
+{
+    // MIT.torq takes the value as typed rather than in N*m, so the drive's max_tq
+    // does not bound it; the torque boxes span what their sliders do.
+    spinbox_setup::DriveLimits limits = m_driveLimits;
+    limits.max_torque = kLiveTorqueSpan;
+    return limits;
+}
+
+void MainWindow::syncLiveSliders()
+{
+    const AngleUnit unit = angleUnit();
+    const auto angular = [unit](double radians) { return units::fromRadians(radians, unit); };
+    // The amplitude spans what the Step target of the same channel does.
+    double amplitude = angular(kLivePositionSpan);
+    if (ui->MitTrajVelocityRadioBtn->isChecked())
+        amplitude = angular(kLiveVelocitySpan);
+    else if (ui->MitTrajTorqueRadioBtn->isChecked())
+        amplitude = kLiveTorqueSpan;
+
+    struct Span
+    {
+        QSlider *slider;
+        QDoubleSpinBox *box;
+        double minimum;
+        double maximum;
+    };
+    const Span spans[] = {
+        {ui->MitStepPosSlider, ui->MitStepPosDoubleSpinBox, -angular(kLivePositionSpan),
+         angular(kLivePositionSpan)},
+        {ui->MitStepVelSlider, ui->MitStepVelDoubleSpinBox, -angular(kLiveVelocitySpan),
+         angular(kLiveVelocitySpan)},
+        {ui->MitStepTorqSlider, ui->MitStepTorqDoubleSpinBox, -kLiveTorqueSpan, kLiveTorqueSpan},
+        {ui->MitStepKpSlider, ui->MitStepKpDoubleSpinBox, 0.0, kLiveKpSpan},
+        {ui->MitStepKdSlider, ui->MitStepKdDoubleSpinBox, 0.0, kLiveKdSpan},
+        {ui->MitTrajAmpSlider, ui->MitTrajAmpDoubleSpinBox, 0.0, amplitude},
+        {ui->MitTrajFreqSlider, ui->MitTrajFreqDoubleSpinBox, 0.0, kLiveFrequencySpan},
+        {ui->MitTrajKpSlider, ui->MitTrajKpDoubleSpinBox, 0.0, kLiveKpSpan},
+        {ui->MitTrajKdSlider, ui->MitTrajKdDoubleSpinBox, 0.0, kLiveKdSpan},
+    };
+    for (const Span &span : spans)
+        spinbox_setup::setSliderSpan(span.slider, span.box, span.minimum, span.maximum);
+    spinbox_setup::syncSliderRange(ui->brakeVoltageSlider, ui->brakeVoltageGroupBox);
+}
+
+// --- live test ---------------------------------------------------------------------------
+
+void MainWindow::syncMitTargetsStack()
+{
+    // Step writes the MIT fields directly; the three continuous shapes share one page.
+    ui->MitTargetsStack->setCurrentIndex(ui->MitStepRadioBtn->isChecked() ? kMitStepPage
+                                                                         : kMitTrajectoryPage);
+}
+
+void MainWindow::onMitTrajectoryKindChanged()
+{
+    const AngleUnit unit = angleUnit();
+    RefValue ref = RefValue::Position;
+    if (ui->MitTrajVelocityRadioBtn->isChecked())
+        ref = RefValue::Velocity;
+    else if (ui->MitTrajTorqueRadioBtn->isChecked())
+        ref = RefValue::Torque;
+
+    spinbox_setup::configureAmplitude(ui->MitTrajAmpDoubleSpinBox, ref, unit,
+                                      ref == RefValue::Torque ? liveTorqueLimits()
+                                                              : m_driveLimits);
+    // Live Test keeps one step whatever the channel, unlike the sweep pages.
+    ui->MitTrajAmpDoubleSpinBox->setSingleStep(kLiveAmplitudeStep);
+    spinbox_setup::setDecimals(ui->MitTrajAmpDoubleSpinBox, kLiveDecimals);
+    spinbox_setup::setGainsActive(ui->MitTrajKpDoubleSpinBox, ui->MitTrajKdDoubleSpinBox,
+                                  ref != RefValue::Torque);
+    // "+derivative" picks between POSITION with and without a velocity reference, so
+    // it only means anything for Position.
+    ui->MitDerivativeCheckBox->setEnabled(ui->MitTrajPositionRadioBtn->isChecked());
+    // The amplitude span changes units with the channel, and zeroed gains leave
+    // their handles behind, since both are written with the signals blocked.
+    syncLiveSliders();
+}
+
+TrajectoryParams MainWindow::collectLiveParams() const
+{
+    const AngleUnit unit = angleUnit();
+    TrajectoryParams params;
+
+    if (ui->MitStepRadioBtn->isChecked()) {
+        params.form = LiveForm::Step;
+    } else if (ui->MitSinRadioBtn->isChecked()) {
+        params.form = LiveForm::Sin;
+    } else if (ui->MitMeanderRadioBtn->isChecked()) {
+        params.form = LiveForm::Meander;
+    } else {
+        params.form = LiveForm::Triangle;
+    }
+
+    // The angle unit is a display choice only; the drive always gets radians. The
+    // torque goes into MIT.torq exactly as typed, the way VBDriveWizard sends it.
+    params.stepPosition = units::toRadians(ui->MitStepPosDoubleSpinBox->value(), unit);
+    params.stepVelocity = units::toRadians(ui->MitStepVelDoubleSpinBox->value(), unit);
+    params.stepTorque = ui->MitStepTorqDoubleSpinBox->value();
+    params.stepPositionGain = ui->MitStepKpDoubleSpinBox->value();
+    params.stepVelocityGain = ui->MitStepKdDoubleSpinBox->value();
+
+    if (ui->MitTrajVelocityRadioBtn->isChecked())
+        params.channel = MitChannel::Velocity;
+    else if (ui->MitTrajTorqueRadioBtn->isChecked())
+        params.channel = MitChannel::Torque;
+    else
+        params.channel = MitChannel::Position;
+
+    const double amplitude = ui->MitTrajAmpDoubleSpinBox->value();
+    params.amplitude = params.channel == MitChannel::Torque ? amplitude
+                                                            : units::toRadians(amplitude, unit);
+    params.frequency = ui->MitTrajFreqDoubleSpinBox->value();
+    params.positionGain = ui->MitTrajKpDoubleSpinBox->value();
+    params.velocityGain = ui->MitTrajKdDoubleSpinBox->value();
+    params.sendDerivative =
+            params.channel == MitChannel::Position && ui->MitDerivativeCheckBox->isChecked();
+    return params;
+}
+
+void MainWindow::onLiveParamsEdited()
+{
+    if (m_updatingWidgets || !m_liveSession || !m_liveSession->isActive())
+        return;
+    m_liveSession->updateParams(collectLiveParams());
+}
+
+void MainWindow::onRunLiveTestClicked()
+{
+    if (m_liveSession->isActive()) {
+        m_liveSession->stop();
+        return;
+    }
+    if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart)
+        return;
+
+    // The same checks the running session makes, so a drive that is already out of
+    // bounds is refused with a reason instead of being enabled and stopped at once.
+    if (currentValue(registers::kIsFault).toBool()) {
+        QMessageBox::critical(this, tr("Live Test"),
+                              tr("The actuator reports a fault (is_fault = 1). Clear the fault "
+                                 "before running Live Test."));
+        return;
+    }
+    const auto overheated = [this](const char *name, double limitC, const QString &what) {
+        const double kelvin = currentValue(name).toDouble();
+        if (!std::isfinite(kelvin) || units::kelvinToCelsius(kelvin) <= limitC)
+            return false;
+        QMessageBox::critical(this, tr("Live Test"),
+                              tr("%1 temperature %2 °C is above the limit of %3 °C set in "
+                                 "Preferences.")
+                                      .arg(what)
+                                      .arg(units::kelvinToCelsius(kelvin), 0, 'f', 1)
+                                      .arg(limitC, 0, 'f', 1));
+        return true;
+    };
+    if (overheated(registers::kTempStator, m_config.safety.max_stator_temp_c, tr("Stator"))
+        || overheated(registers::kTempMcu, m_config.safety.max_mcu_temp_c,
+                      tr("Microcontroller"))) {
+        return;
+    }
+
+    // The plot has been live since the drive was selected and carries on through the
+    // run without a break; it only has to be scrolling again.
+    ui->PausePltBtn->setChecked(false);
+
+    m_liveSession->setSafetyLimits(m_config.safety);
+    m_liveSession->start(static_cast<quint8>(m_currentNode), collectLiveParams());
+}
+
+void MainWindow::onLiveSessionStateChanged()
+{
+    switch (m_liveSession->state()) {
+    case LiveTestSession::State::Idle:
+        ui->RunLiveTestPushButton->setText(tr("Run"));
+        break;
+    case LiveTestSession::State::Starting:
+        ui->RunLiveTestPushButton->setText(tr("Starting..."));
+        break;
+    case LiveTestSession::State::Running:
+        ui->RunLiveTestPushButton->setText(tr("Stop"));
+        break;
+    case LiveTestSession::State::Stopping:
+        ui->RunLiveTestPushButton->setText(tr("Stopping..."));
+        break;
+    }
+    updateUiState();
+
+    // The plot keeps running after Stop, and a reference held at its last value
+    // would suggest something is still commanded.
+    if (!m_liveSession->isRunning())
+        m_liveTestPlot->clearSetpoints();
+
+    if (m_closePending && !m_liveSession->isActive())
+        QTimer::singleShot(0, this, [this] { close(); });
+    // Deferred: the state change may come from inside a register answer.
+    if (m_disconnectPending && !m_liveSession->isActive()) {
+        QTimer::singleShot(0, this, [this] {
+            if (m_disconnectPending)
+                disconnectLink();
+        });
+    }
+}
+
+void MainWindow::onLiveSetpoints(const TrajectoryBatch &outputs)
+{
+    if (!m_liveSession->isRunning())
+        return;
+    // Only what is really commanded gets a reference line; the plot keeps the one
+    // that belongs to the signal on screen.
+    for (const TrajectoryOutput &output : outputs) {
+        if (output.positionCommanded)
+            m_liveTestPlot->appendSetpoint(PlotSignal::Position, output.position, output.t_us);
+        if (output.velocityCommanded)
+            m_liveTestPlot->appendSetpoint(PlotSignal::Velocity, output.velocity, output.t_us);
+        if (output.torqueCommanded)
+            m_liveTestPlot->appendSetpoint(PlotSignal::Torque, output.torque, output.t_us);
+    }
+}
+
+void MainWindow::onTelemetry(quint8 nodeId, const TelemetryBatch &samples)
+{
+    // The plot follows the selected drive whether or not Live Test is running, so
+    // the shaft can be watched before Run; only the set-point needs a run.
+    if (m_connected && nodeId == m_currentNode)
+        m_liveTestPlot->appendTelemetry(samples);
+}
+
+void MainWindow::feedLivePlotStatus(const QString &name, const RegisterValue &value)
+{
+    // One field per read, so each poll adds one point to whichever signal is shown.
+    DeviceStatus status;
+    if (name == QLatin1String(registers::kTempStator))
+        status.tempStator = units::kelvinToCelsius(value.toDouble());
+    else if (name == QLatin1String(registers::kBusCurrent))
+        status.busCurrent = value.toDouble();
+    else if (name == QLatin1String(registers::kBusVoltage))
+        status.busVoltage = value.toDouble();
+    else
+        return;
+    m_liveTestPlot->appendStatus(status);
+}
+
+void MainWindow::refreshLiveRegisters()
+{
+    if (!m_connected || m_currentNode < 0)
+        return;
+    const QStringList names = liveTestRegisters();
+    for (const QString &name : names)
+        m_liveRegistersToRefresh.insert(name);
+    m_link->readRegisters(static_cast<quint8>(m_currentNode), names);
+    updateUiState();
+}
+
+void MainWindow::onWriteLiveRegistersClicked()
+{
+    if (!m_connected || m_currentNode < 0 || m_liveSession->isActive()
+        || m_registerWriteBatch >= 0) {
+        return;
+    }
+    const RegisterWrites writes = m_registerPanel->pendingWrites();
+    if (writes.isEmpty()) {
+        showStatusMessage(tr("No changes to write."));
+        return;
+    }
+    m_registerWritesInFlight = writes;
+    m_registerWriteBatch = m_link->writeRegisters(static_cast<quint8>(m_currentNode), writes);
+    showStatusMessage(tr("Writing %n register(s); Run is unavailable until the actuator has "
+                         "confirmed them.",
+                         nullptr, writes.size()));
+    updateUiState();
+}
+
+void MainWindow::onWriteBatchFinished(quint8 nodeId, int batchId, bool ok, const QString &error)
+{
+    if (batchId != m_registerWriteBatch)
+        return;  // is_on, written by the Live Test session
+    m_registerWriteBatch = -1;
+    const RegisterWrites written = m_registerWritesInFlight;
+    m_registerWritesInFlight.clear();
+
+    if (!ok) {
+        updateUiState();
+        // The arrows stay, so the values the drive still runs with can be restored.
+        showStatusMessage(error);
+        QMessageBox::warning(this, tr("Some registers were not written"), error);
+        return;
+    }
+
+    m_registerPanel->commit(written);
+    // What the drive acknowledged is what the header shows until the read-back below.
+    if (m_drives.contains(nodeId)) {
+        for (const RegisterWrite &write : written)
+            m_drives[nodeId].values.insert(write.first, write.second);
+    }
+    m_writeGraceTimer->start(kWriteGraceMs);
+    refreshLiveRegisters();
+    updateHeaderLabels();
+    showStatusMessage(tr("Registers written."));
+}
+
+void MainWindow::onMeasurementChanged(const PlotMeasurement &measurement)
+{
+    m_measurement = measurement;
+    const auto number = [](double value) { return QString::number(value, 'f', 3); };
+    const QString seconds = QStringLiteral(" s");
+
+    if (measurement.points >= 1) {
+        ui->PlotXPosLabel->setText(number(measurement.x1) + seconds);
+        ui->PlotYPosLabel->setText(number(measurement.y1));
+    } else {
+        ui->PlotXPosLabel->setText(kNoValue);
+        ui->PlotYPosLabel->setText(kNoValue);
+    }
+    if (measurement.points >= 2) {
+        ui->PlotDistLabel->setText(number(measurement.x2 - measurement.x1) + seconds);
+        ui->PlotDistLabel_2->setText(number(measurement.y2 - measurement.y1));
+    } else {
+        ui->PlotDistLabel->setText(kNoValue);
+        ui->PlotDistLabel_2->setText(kNoValue);
+    }
+}
+
+void MainWindow::updateBenchAvailability()
+{
+    // The brake is driven through the testbench board; without it there is no
+    // voltage to set.
+    ui->brakeGroupBox->setEnabled(m_benchBrakeConnected);
+    ui->brakeGroupBox->setToolTip(
+            m_benchBrakeConnected ? QString()
+                                  : tr("The brake is not connected: the testbench board does "
+                                       "not answer."));
+
+    const QString reason =
+            tr("The DYN-200 torque sensor is not connected: the testbench board does not answer.");
+    QComboBox *combo = ui->DataTypeLiveSignalComboBox;
+    for (PlotSignal signal : {PlotSignal::ExtVelocity, PlotSignal::ExtTorque}) {
+        setComboItemEnabled(combo, combo->findData(static_cast<int>(signal)),
+                            m_benchTorqueSensorConnected, reason);
+    }
+    // A choice restored from the config, or left from a session with the board, falls
+    // back to the drive's own torque.
+    const auto selected = static_cast<PlotSignal>(combo->currentData().toInt());
+    if (!m_benchTorqueSensorConnected
+        && (selected == PlotSignal::ExtVelocity || selected == PlotSignal::ExtTorque)) {
+        combo->setCurrentIndex(combo->findData(static_cast<int>(PlotSignal::Torque)));
+    }
+}
+
+// --- plots --------------------------------------------------------------------------------
+
+void MainWindow::fillLiveSignalCombo(QComboBox *combo, const QVector<PlotSignal> &available)
+{
+    const QSignalBlocker blocker(combo);
+    combo->clear();
+    for (PlotSignal signal : available)
+        combo->addItem(plotSignalName(signal), static_cast<int>(signal));
+    combo->setCurrentIndex(0);
+}
+
+void MainWindow::onLiveSignalChanged(QComboBox *combo, LivePlotController *plot)
+{
+    if (!combo || !plot || combo->currentIndex() < 0)
+        return;
+    plot->setSignal(static_cast<PlotSignal>(combo->currentData().toInt()));
+}
+
+void MainWindow::setLivePlotPaused(bool paused)
+{
+    m_liveTestPlot->setLiveMode(!paused);
+    ui->PausePltBtn->setIcon(ThemeManager::icon(
+            paused ? QStringLiteral("play_white") : QStringLiteral("pause_white"),
+            m_config.ui.theme));
+    setMeasurementReadoutVisible(paused);
+}
+
+void MainWindow::setMeasurementReadoutVisible(bool visible)
+{
+    // Points can only be picked on a paused plot, so a running one has nothing to show.
+    const QList<QWidget *> readout = {ui->line,   ui->label,   ui->PlotXPosLabel,
+                                      ui->line_2, ui->label_3, ui->PlotYPosLabel,
+                                      ui->line_3, ui->label_5, ui->PlotDistLabel,
+                                      ui->line_4, ui->label_6, ui->PlotDistLabel_2};
+    for (QWidget *widget : readout)
+        widget->setVisible(visible);
+}
+
+// --- preferences --------------------------------------------------------------------------
+
+void MainWindow::onPreferencesClicked()
+{
+    // Cancel has to undo everything, including what Apply already put into effect,
+    // so the configuration as it was on opening is kept here and re-applied.
+    const AppConfig snapshot = m_config;
+    bool applied = false;
+
+    PreferencesDialog dialog(this);
+    dialog.setConfig(m_config);
+    dialog.setConnectionLocked(m_link->isOpen());
+    connect(&dialog, &PreferencesDialog::configApplied, this,
+            [this, &applied](const AppConfig &config) {
+                applied = true;
+                applyConfig(config);
+            });
+
+    if (dialog.exec() != QDialog::Accepted && applied)
+        applyConfig(snapshot);
+}
+
+void MainWindow::applyConfig(const AppConfig &config)
+{
+    // Only what the dialog edits is taken over; the window geometry and the test
+    // conditions belong to the main window.
+    m_config.ui = config.ui;
+    m_config.can = config.can;
+    m_config.bench = config.bench;
+    m_config.safety = config.safety;
+    m_config.storage = config.storage;
+
+    // A language change posts QEvent::LanguageChange, which retranslates the window
+    // and the dialog through their changeEvent().
+    m_translation->applyConfiguredLanguage(m_config.ui.language);
+    // New limits take effect on a run that is already going.
+    m_liveSession->setSafetyLimits(m_config.safety);
+    applyUiSettings();
+    updateHeaderLabels();
+    saveSettings();
+}
+
+// --- connection ---------------------------------------------------------------------------
+
+void MainWindow::setupHeaderUi()
+{
+    ui->verLbl->setText(QStringLiteral("v") + QStringLiteral(VBDRIVEANALYZER_VERSION));
+
+    m_link = new DriveLink(this);
+    connect(m_link, &DriveLink::connectionFailed, this, &MainWindow::onConnectionFailed);
+    connect(m_link, &DriveLink::discoveryFinished, this, &MainWindow::onDiscoveryFinished);
+    connect(m_link, &DriveLink::driveDiscovered, this, &MainWindow::onDriveDiscovered);
+    connect(m_link, &DriveLink::linkClosed, this, &MainWindow::onLinkClosed);
+    connect(m_link, &DriveLink::deviceLost, this, &MainWindow::onDeviceLost);
+    connect(m_link, &DriveLink::deviceReappeared, this, &MainWindow::onDeviceReappeared);
+    connect(m_link, &DriveLink::registerRead, this, &MainWindow::onRegisterRead);
+    connect(m_link, &DriveLink::linkError, this, &MainWindow::showStatusMessage);
+    connect(m_link, &DriveLink::telemetryReceived, this, &MainWindow::onTelemetry);
+    connect(m_link, &DriveLink::writeBatchFinished, this, &MainWindow::onWriteBatchFinished);
+
+    m_pollTimer = new QTimer(this);
+    m_pollTimer->setInterval(1000 / kRegisterPollHz);
+    connect(m_pollTimer, &QTimer::timeout, this, &MainWindow::onPollTick);
+    m_headerTimer = new QTimer(this);
+    m_headerTimer->setInterval(1000 / kHeaderRefreshHz);
+    connect(m_headerTimer, &QTimer::timeout, this, &MainWindow::updateHeaderLabels);
+
+    connect(ui->connectBtn, &QPushButton::clicked, this, &MainWindow::onConnectClicked);
+    connect(ui->NodeIdComboBox, &QComboBox::currentIndexChanged, this,
+            &MainWindow::onNodeIdSelected);
+    connect(ui->PreferencesPushButton, &QPushButton::clicked, this,
+            &MainWindow::onPreferencesClicked);
+}
+
+void MainWindow::lockConnectButtonWidth()
+{
+    // Re-measured rather than cached: the captions change with the language and
+    // their width with the font size, and both can change while the window is up.
+    QPushButton *button = ui->connectBtn;
+    const QString current = button->text();
+    button->setMinimumWidth(0);
+    button->setMaximumWidth(QWIDGETSIZE_MAX);
+    int widest = 0;
+    for (const QString &caption :
+         {tr("Connect"), tr("Disconnect"), tr("Connecting..."), tr("Disconnecting...")}) {
+        button->setText(caption);
+        widest = qMax(widest, button->sizeHint().width());
+    }
+    button->setText(current);
+    button->setFixedWidth(widest);
+}
+
+void MainWindow::onConnectClicked()
+{
+    if (m_connected) {
+        requestDisconnect();
+        return;
+    }
+    startConnection(false);
+}
+
+void MainWindow::startConnection(bool silent)
+{
+    if (m_connecting || m_link->isOpen())
+        return;
+    m_silentConnect = silent;
+
+    const QString interfaceName = m_config.can.drive_interface;
+    if (interfaceName.isEmpty()) {
+        reportConnectionProblem(tr("Connection failed"),
+                                tr("No CAN interface is selected for the actuator. Choose one "
+                                   "in the Preferences window."));
+        return;
+    }
+    const CanInterfaceInfo info = CanInterfaceList::describe(interfaceName);
+    if (!info.usable()) {
+        reportConnectionProblem(
+                tr("Connection failed"),
+                tr("%1\n\nCheck the interface or choose another one in the Preferences window.")
+                        .arg(info.problem()));
+        return;
+    }
+
+    m_connecting = true;
+    updateUiState();
+    showStatusMessage(tr("Listening for actuators on %1...").arg(interfaceName));
+    // Answered by onConnectionFailed() or, after the discovery window, by
+    // onDiscoveryFinished(). Neither blocks the GUI: the bus is served by
+    // libcxxcanard's own threads.
+    m_link->connectToInterface(interfaceName, static_cast<quint8>(m_config.can.local_node_id));
+}
+
+void MainWindow::requestDisconnect()
+{
+    if (m_disconnectPending)
+        return;
+    if (!m_liveSession->isActive()) {
+        disconnectLink();
+        return;
+    }
+    // Stop takes the set-point off and writes is_on = false; its answer, seen in
+    // onLiveSessionStateChanged(), is what lets the link close.
+    m_disconnectPending = true;
+    m_disconnectTimer->start();
+    m_liveSession->stop();
+    showStatusMessage(tr("Stopping Live Test before disconnecting..."));
+    updateUiState();
+}
+
+void MainWindow::disconnectLink()
+{
+    m_disconnectPending = false;
+    m_disconnectTimer->stop();
+    // A session still active here is shut down by DriveLink::aboutToClose, which
+    // sends is_on = false without waiting for the answer.
+    m_link->closeLink();
+    showStatusMessage(tr("Disconnected."));
+}
+
+void MainWindow::reportConnectionProblem(const QString &title, const QString &message)
+{
+    if (m_silentConnect) {
+        showStatusMessage(message);
+        return;
+    }
+    QMessageBox::critical(this, title, message);
+}
+
+void MainWindow::onConnectionFailed(const QString &message)
+{
+    m_connecting = false;
+    updateUiState();
+    reportConnectionProblem(tr("Connection failed"), message);
+}
+
+void MainWindow::onDiscoveryFinished(const QVector<DriveProbe> &drives,
+                                     const QList<quint8> &otherNodes)
+{
+    m_connecting = false;
+
+    if (drives.isEmpty()) {
+        QString message = tr("No VBDrive actuator answered on %1 within %2 seconds.")
+                                  .arg(m_link->interfaceName())
+                                  .arg(DriveLink::kDiscoveryWindowMs / 1000);
+        if (!otherNodes.isEmpty()) {
+            QStringList ids;
+            for (quint8 id : otherNodes)
+                ids << QString::number(id);
+            message += QLatin1Char('\n')
+                    + tr("Other Cyphal nodes on the bus: %1.").arg(ids.join(QStringLiteral(", ")));
+        }
+        {
+            // A connection that never came up is not a disconnect worth announcing.
+            const QSignalBlocker blocker(m_link);
+            m_link->closeLink();
+        }
+        updateUiState();
+        reportConnectionProblem(tr("Connection failed"), message);
+        return;
+    }
+
+    m_connected = true;
+    {
+        const QSignalBlocker blocker(ui->NodeIdComboBox);
+        for (const DriveProbe &drive : drives)
+            addDrive(drive.nodeId, drive.model);
+        // After connecting a node id is always selected: the one used last time if it
+        // is still there, otherwise the lowest.
+        const int last = ui->NodeIdComboBox->findData(m_config.can.last_node_id);
+        ui->NodeIdComboBox->setCurrentIndex(last >= 0 ? last : 0);
+    }
+    onNodeIdSelected(ui->NodeIdComboBox->currentIndex());
+
+    m_pollTimer->start();
+    m_headerTimer->start();
+    updateStartPage();
+    updateUiState();
+    showStatusMessage(tr("Connected to %1: %n actuator(s) found.", nullptr, drives.size())
+                              .arg(m_link->interfaceName()));
+
+    // A drive in fault is reported now rather than when a test refuses to start. The
+    // link stays up, so its temperatures and voltage can still be looked at.
+    QStringList faulted;
+    for (const DriveProbe &drive : drives) {
+        if (drive.fault)
+            faulted << tr("node %1 (%2)").arg(drive.nodeId).arg(drive.model);
+    }
+    if (!faulted.isEmpty()) {
+        QMessageBox::warning(this, tr("Actuator fault"),
+                             tr("These actuators report a fault (is_fault = 1): %1.\n\n"
+                                "Tests cannot be run on them until the fault is cleared.")
+                                     .arg(faulted.join(QStringLiteral(", "))));
+    }
+}
+
+void MainWindow::onDriveDiscovered(const DriveProbe &drive)
+{
+    if (!m_connected || m_drives.contains(drive.nodeId))
+        return;
+    addDrive(drive.nodeId, drive.model);
+    showStatusMessage(drive.fault
+                              ? tr("Actuator %1 (node %2) appeared on the bus and reports a fault.")
+                                        .arg(drive.model)
+                                        .arg(drive.nodeId)
+                              : tr("Actuator %1 (node %2) appeared on the bus.")
+                                        .arg(drive.model)
+                                        .arg(drive.nodeId));
+}
+
+void MainWindow::addDrive(quint8 nodeId, const QString &model)
+{
+    DriveState &drive = m_drives[nodeId];
+    drive.model = model;
+    drive.values.insert(QString::fromLatin1(registers::kModel), RegisterValue::fromString(model));
+
+    if (ui->NodeIdComboBox->findData(nodeId) >= 0)
+        return;
+    int row = 0;
+    while (row < ui->NodeIdComboBox->count()
+           && ui->NodeIdComboBox->itemData(row).toInt() < nodeId) {
+        ++row;
+    }
+    ui->NodeIdComboBox->insertItem(row, QString::number(nodeId), nodeId);
+}
+
+void MainWindow::onNodeIdSelected(int index)
+{
+    if (!m_connected || index < 0)
+        return;
+    const int nodeId = ui->NodeIdComboBox->itemData(index).toInt();
+    if (nodeId == m_currentNode)
+        return;
+
+    // The program talks to this drive only from now on; the others are left alone.
+    m_currentNode = nodeId;
+    m_config.can.last_node_id = nodeId;
+
+    DriveState &drive = m_drives[static_cast<quint8>(nodeId)];
+    const QString model = drive.model;
+    drive.values.clear();
+    drive.values.insert(QString::fromLatin1(registers::kModel), RegisterValue::fromString(model));
+
+    // The spin boxes fall back to the default limits until this drive's own arrive.
+    applyDriveLimits();
+    m_link->readRegisters(static_cast<quint8>(nodeId), identityRegisters());
+
+    // Another drive's registers: the old baselines and arrows mean nothing now, and
+    // neither does the old drive's trace on the Live Test plot.
+    m_liveTestPlot->clear();
+    m_registerPanel->reset();
+    m_liveRegistersToRefresh.clear();
+    if (ui->MainStackedWidget->currentWidget() == ui->page9_newLiveTest)
+        refreshLiveRegisters();
+    updateHeaderLabels();
+    updateUiState();
+}
+
+void MainWindow::onRegisterRead(quint8 nodeId, const QString &name, const RegisterValue &value,
+                                bool ok, const QString &error)
+{
+    // A drive that dropped off and came back is identified again by the read
+    // onDeviceReappeared() queued.
+    if (!m_drives.contains(nodeId)) {
+        if (m_connected && ok && name == QLatin1String(registers::kModel))
+            onDriveDiscovered(DriveProbe{nodeId, value.toString().trimmed(), false, false});
+        return;
+    }
+
+    const bool refreshing = nodeId == m_currentNode && m_liveRegistersToRefresh.remove(name);
+
+    if (!ok) {
+        // A failed status poll is retried 50 times a second; only the one-off reads
+        // are worth a message. The header keeps the last value it had.
+        if (nodeId == m_currentNode && !statusRegisters().contains(name))
+            showStatusMessage(tr("Could not read '%1': %2").arg(name, error));
+        if (refreshing)
+            updateUiState();
+        return;
+    }
+
+    DriveState &drive = m_drives[nodeId];
+    drive.values.insert(name, value);
+    if (name == QLatin1String(registers::kModel))
+        drive.model = value.toString().trimmed();
+
+    if (nodeId != m_currentNode)
+        return;
+
+    if (refreshing) {
+        m_registerPanel->setDeviceValue(name, value);
+        updateUiState();
+    }
+    feedLivePlotStatus(name, value);
+    if (name == QLatin1String(registers::kMinAngle) || name == QLatin1String(registers::kMaxAngle)
+        || name == QLatin1String(registers::kMaxSpeed)
+        || name == QLatin1String(registers::kMaxTorque)
+        || name == QLatin1String(registers::kMaxCurrent)) {
+        applyDriveLimits();
+    }
+}
+
+void MainWindow::onDeviceLost(quint8 nodeId)
+{
+    if (!m_drives.contains(nodeId))
+        return;  // not an actuator; the testbench board is handled in a later stage
+
+    if (nodeId != m_currentNode) {
+        // A drive nobody is working with disappears without a dialog.
+        m_drives.remove(nodeId);
+        const QSignalBlocker blocker(ui->NodeIdComboBox);
+        ui->NodeIdComboBox->removeItem(ui->NodeIdComboBox->findData(nodeId));
+        showStatusMessage(tr("Actuator node %1 stopped sending heartbeats.").arg(nodeId));
+        return;
+    }
+
+    // Right after a register write the drive may be restarting to apply the values;
+    // that is waited out instead of dropping the connection.
+    if ((m_registerWriteBatch >= 0 || m_writeGraceTimer->isActive()) && !m_liveSession->isActive()) {
+        m_waitingForRestart = true;
+        m_restartTimer->start(kRestartWaitMs);
+        showStatusMessage(tr("Actuator %1 (node %2) went quiet after the register write; waiting "
+                             "for it to restart...")
+                                  .arg(m_drives.value(nodeId).model)
+                                  .arg(nodeId));
+        updateUiState();
+        return;
+    }
+    handleCurrentDriveLost(nodeId);
+}
+
+void MainWindow::onRestartWaitExpired()
+{
+    if (!m_waitingForRestart)
+        return;
+    m_waitingForRestart = false;
+    if (m_currentNode >= 0)
+        handleCurrentDriveLost(static_cast<quint8>(m_currentNode));
+}
+
+void MainWindow::handleCurrentDriveLost(quint8 nodeId)
+{
+    const QString text = tr("Actuator %1 (node %2) stopped sending heartbeats. The connection "
+                            "has been closed.")
+                                 .arg(m_drives.value(nodeId).model)
+                                 .arg(nodeId);
+    // Closing the link stops a running Live Test first (DriveLink::aboutToClose).
+    m_link->closeLink();
+    showStatusMessage(text);
+    // Deferred so the modal dialog does not sit inside the link's maintenance tick.
+    QTimer::singleShot(0, this, [this, text] {
+        QMessageBox::warning(this, tr("Connection lost"), text);
+    });
+}
+
+void MainWindow::onDeviceReappeared(quint8 nodeId)
+{
+    if (m_waitingForRestart && nodeId == m_currentNode) {
+        // Back from the restart that applied the registers: read everything again,
+        // which also confirms what the drive now runs with.
+        m_waitingForRestart = false;
+        m_restartTimer->stop();
+        m_link->readRegisters(nodeId, identityRegisters());
+        refreshLiveRegisters();
+        showStatusMessage(tr("Actuator node %1 is back.").arg(nodeId));
+        updateUiState();
+        return;
+    }
+    // Only a drive that was dropped from the list needs identifying again.
+    if (m_connected && !m_drives.contains(nodeId))
+        m_link->readRegister(nodeId, QString::fromLatin1(registers::kModel));
+}
+
+void MainWindow::onLinkClosed()
+{
+    m_connected = false;
+    m_connecting = false;
+    m_disconnectPending = false;
+    m_disconnectTimer->stop();
+    m_pollTimer->stop();
+    m_headerTimer->stop();
+    m_drives.clear();
+    m_currentNode = -1;
+    {
+        const QSignalBlocker blocker(ui->NodeIdComboBox);
+        ui->NodeIdComboBox->clear();
+    }
+
+    m_registerPanel->reset();
+    m_liveRegistersToRefresh.clear();
+    m_registerWriteBatch = -1;
+    m_registerWritesInFlight.clear();
+    m_writeGraceTimer->stop();
+    m_restartTimer->stop();
+    m_waitingForRestart = false;
+
+    // Back to the default limits of the spin boxes.
+    m_driveLimits = spinbox_setup::DriveLimits{};
+    refreshDriveDependentRanges();
+
+    // Live Test cannot be open without a drive; the other pages can, their
+    // conditions are editable offline.
+    if (ui->MainStackedWidget->currentWidget() == ui->page9_newLiveTest)
+        showStartPage();
+
+    updateHeaderLabels();
+    updateStartPage();
+    updateUiState();
+}
+
+// --- header -------------------------------------------------------------------------------
+
+RegisterValue MainWindow::currentValue(const char *name) const
+{
+    if (m_currentNode < 0)
+        return RegisterValue{};
+    const auto it = m_drives.constFind(static_cast<quint8>(m_currentNode));
+    if (it == m_drives.constEnd())
+        return RegisterValue{};
+    return it->values.value(QString::fromLatin1(name));
+}
+
+void MainWindow::onPollTick()
+{
+    if (!m_connected || m_currentNode < 0)
+        return;
+    const auto nodeId = static_cast<quint8>(m_currentNode);
+    // The previous round has not even been sent yet (a drive that stopped answering,
+    // or the identity reads after a selection): skipping a tick keeps the queue from
+    // growing. A round still in flight is no reason to wait: reads are pipelined, and
+    // one round trip through a CAN gateway is about as long as the poll period.
+    if (m_link->hasQueuedAccess(nodeId))
+        return;
+    m_link->readRegisters(nodeId, statusRegisters());
+}
+
+void MainWindow::applyDriveLimits()
+{
+    const auto positive = [this](const char *name) {
+        const double value = currentValue(name).toDouble();
+        // NaN is how the firmware spells "no limit set".
+        return std::isfinite(value) && value > 0.0 ? value : std::nan("");
+    };
+
+    spinbox_setup::DriveLimits limits;
+    const double minAngle = std::fabs(currentValue(registers::kMinAngle).toDouble());
+    const double maxAngle = std::fabs(currentValue(registers::kMaxAngle).toDouble());
+    // The angle boxes are symmetric, so the wider side of the allowed range is used.
+    const double angle = std::isfinite(minAngle) && std::isfinite(maxAngle)
+            ? qMax(minAngle, maxAngle)
+            : (std::isfinite(maxAngle) ? maxAngle : minAngle);
+    if (std::isfinite(angle) && angle > 0.0)
+        limits.max_angle = angle;
+    if (const double v = positive(registers::kMaxSpeed); std::isfinite(v))
+        limits.max_velocity = v;
+    if (const double v = positive(registers::kMaxTorque); std::isfinite(v))
+        limits.max_torque = v;
+    if (const double v = positive(registers::kMaxCurrent); std::isfinite(v))
+        limits.max_current = v;
+
+    m_driveLimits = limits;
+    refreshDriveDependentRanges();
+}
+
+void MainWindow::updateHeaderLabels()
+{
+    QLabel *const valueLabels[] = {ui->DeviceNameLabel, ui->VoltageLabel, ui->MotorTempLabel,
+                                   ui->McuTempLabel, ui->ktLabel};
+    if (!m_connected || m_currentNode < 0) {
+        for (QLabel *label : valueLabels) {
+            label->setText(kNoValue);
+            setStyleState(label, "");
+        }
+        return;
+    }
+
+    const auto number = [](const RegisterValue &value, int decimals, const QString &unit) {
+        const double v = value.toDouble();
+        if (!std::isfinite(v))
+            return kNoValue;
+        const QString text = QString::number(v, 'f', decimals);
+        return unit.isEmpty() ? text : text + QLatin1Char(' ') + unit;
+    };
+
+    const QString model = m_drives.value(static_cast<quint8>(m_currentNode)).model;
+    ui->DeviceNameLabel->setText(model.isEmpty() ? kNoValue : model);
+    ui->VoltageLabel->setText(number(currentValue(registers::kBusVoltage), 1, tr("V")));
+
+    // The temperature registers are in kelvin; the header shows Celsius and flags a
+    // reading past the limit set in Preferences.
+    const auto showTemperature = [&](QLabel *label, const char *name, double limitC) {
+        const double kelvin = currentValue(name).toDouble();
+        if (!std::isfinite(kelvin)) {
+            label->setText(kNoValue);
+            setStyleState(label, "");
+            return;
+        }
+        const double celsius = units::kelvinToCelsius(kelvin);
+        label->setText(QString::number(celsius, 'f', 1) + QStringLiteral(" °C"));
+        setStyleState(label, celsius > limitC ? "error" : "");
+    };
+    showTemperature(ui->MotorTempLabel, registers::kTempStator, m_config.safety.max_stator_temp_c);
+    showTemperature(ui->McuTempLabel, registers::kTempMcu, m_config.safety.max_mcu_temp_c);
+
+    const double kt = currentValue(registers::kTorqueConstant).toDouble();
+    ui->ktLabel->setText(std::isfinite(kt) ? QString::number(kt, 'g', 4) : kNoValue);
+}
+
+void MainWindow::updateStartPage()
+{
+    if (!m_connected) {
+        // The same source strings as mainwindow.ui, so they translate identically.
+        ui->StartNoActuatorLabel->setText(tr("No actuator connected"));
+        ui->StartConnectHintLabel->setText(
+                tr("Press the Connect button in the top-left corner to start a new test"));
+        ui->StartViewResultsHintLabel->setText(tr("You can still view previous results"));
+        return;
+    }
+
+    QStringList missing;
+    if (m_drives.isEmpty())
+        missing << tr("actuator");
+    if (!m_benchTorqueSensorConnected)
+        missing << tr("torque sensor");
+    if (!m_benchBrakeConnected)
+        missing << tr("brake");
+
+    if (missing.isEmpty()) {
+        ui->StartNoActuatorLabel->setText(
+                tr("Actuator and all the testbench devices are connected"));
+        ui->StartConnectHintLabel->setText(tr("You can start any test you want"));
+        ui->StartViewResultsHintLabel->setText(tr("You also can view previous results"));
+        return;
+    }
+    ui->StartNoActuatorLabel->setText(tr("Testbench is not fully ready"));
+    ui->StartConnectHintLabel->setText(
+            tr("These devices are not connected: %1").arg(missing.join(QStringLiteral(", "))));
+    ui->StartViewResultsHintLabel->setText(
+            tr("Check physical connection or configure devices in Preferences dialog"));
+}
+
+// --- state ---------------------------------------------------------------------------------
+
+void MainWindow::updateUiState()
+{
+    const bool connected = m_connected;
+    const bool haveDrive = connected && m_currentNode >= 0;
+    // While Live Test may be driving the actuator nothing else may start, switch
+    // drives or drop the link from under it.
+    const bool liveActive = m_liveSession && m_liveSession->isActive();
+    const bool writing = m_registerWriteBatch >= 0;
+    const bool driveBusy = writing || m_waitingForRestart;
+
+    // Disconnect stays available during Live Test: it stops the test first.
+    ui->connectBtn->setEnabled(!m_connecting && !m_disconnectPending);
+    ui->connectBtn->setText(m_disconnectPending ? tr("Disconnecting...")
+                                    : connected       ? tr("Disconnect")
+                                    : m_connecting    ? tr("Connecting...")
+                                                      : tr("Connect"));
+    ui->NodeIdComboBox->setEnabled(connected && !liveActive && !driveBusy);
+
+    // The other tests arrive in later stages, so they cannot be run yet even with a
+    // drive connected. Their conditions are still editable: they are saved between
+    // runs and are worth filling in before the bench is powered up.
+    const bool testsAvailable = false;
+    ui->GetKtRunTestPushButton->setEnabled(testsAvailable);
+    ui->PerfRunTestPushButton->setEnabled(testsAvailable);
+    ui->BwRunTestPushButton->setEnabled(testsAvailable);
+    ui->FreqRespRunTestPushButton->setEnabled(testsAvailable);
+    ui->TrajRespRunTestPushButton->setEnabled(testsAvailable);
+
+    // Run doubles as Stop, so it stays usable while starting; only the moment the
+    // drive is being switched off leaves nothing to press.
+    const bool stopping = m_liveSession
+            && m_liveSession->state() == LiveTestSession::State::Stopping;
+    ui->RunLiveTestPushButton->setEnabled(liveActive ? !stopping : haveDrive && !driveBusy);
+    ui->RegistersGroupBox->setEnabled(haveDrive && !liveActive && !driveBusy);
+    ui->WriteRegisterLiveTestPushButton->setEnabled(
+            haveDrive && !liveActive && !driveBusy && m_registerPanel
+            && m_registerPanel->isLoaded() && m_liveRegistersToRefresh.isEmpty());
+
+    // Live Test cannot be opened without a drive.
+    setComboItemEnabled(ui->NewTestComboBox, kNewTestLiveTest, haveDrive,
+                        tr("Connect an actuator to open Live Test."));
+    updateBenchAvailability();
+
+    // These act on a stored test, which cannot be loaded until the repository exists.
+    ui->RunAgainPushButton->setEnabled(false);
+    ui->ComparePushButton->setEnabled(false);
+    // Only Get k_t offers this, and only from its own card.
+    ui->WriteKtPushButton->setVisible(false);
+
+    ui->NewTestComboBox->setEnabled(!liveActive);
+    ui->CTestTypeComboBox->setEnabled(!liveActive);
+    ui->TestListTreeWidget->setEnabled(!liveActive);
+
+    // Always available, connection or not.
+    ui->PausePltBtn->setEnabled(true);
+    ui->SavePltBtn->setEnabled(true);
+    ui->PreferencesPushButton->setEnabled(true);
+}
+
+void MainWindow::showStatusMessage(const QString &message)
+{
+    if (!m_statusMessageLabel)
+        return;
+    m_statusMessageLabel->setText(message);
+    m_statusMessageTimer->start(kStatusMessageMs);
+}
+
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+    // A running Live Test is switched off first; the window closes once is_on = false
+    // has been answered, or when the wait runs out.
+    if (m_liveSession->isActive() && !m_closeWaitExpired) {
+        if (!m_closePending) {
+            m_closePending = true;
+            m_liveSession->stop();
+            showStatusMessage(tr("Stopping Live Test before closing..."));
+            QTimer::singleShot(kCloseWaitMs, this, [this] {
+                m_closeWaitExpired = true;
+                close();
+            });
+        }
+        event->ignore();
+        return;
+    }
+
+    saveSettings();
+    // The link below closes with its signals blocked, so a session the wait above
+    // gave up on is shut down here rather than through DriveLink::aboutToClose.
+    m_liveSession->shutdown();
+    // Nothing is shown for a link closed on the way out.
+    {
+        const QSignalBlocker blocker(m_link);
+        m_link->closeLink();
+    }
+    QMainWindow::closeEvent(event);
 }

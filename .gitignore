@@ -2,7 +2,6 @@
 .claude/
 build/
 # documents/
-tests/
 recent_tests/
 prototype/
 
@@ -10,3 +9,8 @@ prototype/
 *.db.*
 *.db-*
 *.user
+
+# Qt Creator session state and the generated version header.
+CMakeLists.txt.user
+version.h
+*.autosave

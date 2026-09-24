@@ -1,0 +1,845 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>PreferencesDialog</class>
+ <widget class="QDialog" name="PreferencesDialog">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>560</width>
+    <height>560</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Preferences</string>
+  </property>
+  <layout class="QVBoxLayout" name="RootLayout">
+   <property name="spacing">
+    <number>8</number>
+   </property>
+   <property name="leftMargin">
+    <number>12</number>
+   </property>
+   <property name="topMargin">
+    <number>12</number>
+   </property>
+   <property name="rightMargin">
+    <number>12</number>
+   </property>
+   <property name="bottomMargin">
+    <number>12</number>
+   </property>
+   <item>
+    <widget class="QTabWidget" name="PreferencesTabWidget">
+     <property name="currentIndex">
+      <number>0</number>
+     </property>
+     <widget class="QWidget" name="InterfaceTab">
+      <attribute name="title">
+       <string>Interface</string>
+      </attribute>
+      <layout class="QVBoxLayout" name="InterfaceTabLayout">
+       <item>
+        <layout class="QFormLayout" name="InterfaceFormLayout">
+         <property name="labelAlignment">
+          <set>Qt::AlignRight|Qt::AlignVCenter</set>
+         </property>
+         <property name="horizontalSpacing">
+          <number>10</number>
+         </property>
+         <property name="verticalSpacing">
+          <number>6</number>
+         </property>
+         <item row="0" column="0">
+          <widget class="QLabel" name="LanguageCaption">
+           <property name="text">
+            <string>Language:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="0" column="1">
+          <widget class="QComboBox" name="LanguageComboBox" />
+         </item>
+         <item row="1" column="0">
+          <widget class="QLabel" name="ThemeCaption">
+           <property name="text">
+            <string>Theme:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="1" column="1">
+          <widget class="QComboBox" name="ThemeComboBox">
+           <item>
+            <property name="text">
+             <string>Dark</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>Light</string>
+            </property>
+           </item>
+          </widget>
+         </item>
+         <item row="2" column="0">
+          <widget class="QLabel" name="FontSizeCaption">
+           <property name="text">
+            <string>Font size:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="2" column="1">
+          <widget class="QSpinBox" name="FontSizeSpinBox">
+           <property name="minimum">
+            <number>6</number>
+           </property>
+           <property name="maximum">
+            <number>48</number>
+           </property>
+           <property name="suffix">
+            <string> pt</string>
+           </property>
+          </widget>
+         </item>
+         <item row="3" column="0">
+          <widget class="QLabel" name="AngleUnitCaption">
+           <property name="text">
+            <string>Angle units:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="3" column="1">
+          <widget class="QComboBox" name="AngleUnitComboBox">
+           <item>
+            <property name="text">
+             <string>Radians</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>Degrees</string>
+            </property>
+           </item>
+          </widget>
+         </item>
+         <item row="4" column="0">
+          <widget class="QLabel" name="ResultDecimalsCaption">
+           <property name="text">
+            <string>Decimal places in results:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="4" column="1">
+          <widget class="QSpinBox" name="ResultDecimalsSpinBox">
+           <property name="minimum">
+            <number>0</number>
+           </property>
+           <property name="maximum">
+            <number>6</number>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <spacer name="InterfaceTabSpacer">
+         <property name="orientation">
+          <enum>Qt::Vertical</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>20</width>
+           <height>20</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="PlotsTab">
+      <attribute name="title">
+       <string>Plots</string>
+      </attribute>
+      <layout class="QVBoxLayout" name="PlotsTabLayout">
+       <item>
+        <layout class="QFormLayout" name="PlotsFormLayout">
+         <property name="labelAlignment">
+          <set>Qt::AlignRight|Qt::AlignVCenter</set>
+         </property>
+         <property name="horizontalSpacing">
+          <number>10</number>
+         </property>
+         <property name="verticalSpacing">
+          <number>6</number>
+         </property>
+         <item row="0" column="0">
+          <widget class="QLabel" name="PlotDrawRateCaption">
+           <property name="text">
+            <string>Plot refresh rate during a test:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="0" column="1">
+          <widget class="QSpinBox" name="PlotDrawRateSpinBox">
+           <property name="minimum">
+            <number>1</number>
+           </property>
+           <property name="maximum">
+            <number>144</number>
+           </property>
+           <property name="suffix">
+            <string> Hz</string>
+           </property>
+          </widget>
+         </item>
+         <item row="1" column="0">
+          <widget class="QLabel" name="PlotTimeWindowCaption">
+           <property name="text">
+            <string>Time window:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="1" column="1">
+          <widget class="QDoubleSpinBox" name="PlotTimeWindowSpinBox">
+           <property name="decimals">
+            <number>1</number>
+           </property>
+           <property name="minimum">
+            <double>1</double>
+           </property>
+           <property name="maximum">
+            <double>3600</double>
+           </property>
+           <property name="singleStep">
+            <double>1</double>
+           </property>
+           <property name="suffix">
+            <string> s</string>
+           </property>
+          </widget>
+         </item>
+         <item row="2" column="0">
+          <widget class="QLabel" name="PlotBufferCaption">
+           <property name="text">
+            <string>Maximum time in live plot:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="2" column="1">
+          <widget class="QDoubleSpinBox" name="PlotBufferSpinBox">
+           <property name="decimals">
+            <number>0</number>
+           </property>
+           <property name="minimum">
+            <double>1</double>
+           </property>
+           <property name="maximum">
+            <double>3600</double>
+           </property>
+           <property name="singleStep">
+            <double>10</double>
+           </property>
+           <property name="suffix">
+            <string> s</string>
+           </property>
+           <property name="toolTip">
+            <string>How much history a live plot keeps. A paused plot can be scrolled back over it.</string>
+           </property>
+          </widget>
+         </item>
+         <item row="3" column="0">
+          <widget class="QLabel" name="PlotLineWidthCaption">
+           <property name="text">
+            <string>Line width:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="3" column="1">
+          <widget class="QSpinBox" name="PlotLineWidthSpinBox">
+           <property name="minimum">
+            <number>1</number>
+           </property>
+           <property name="maximum">
+            <number>10</number>
+           </property>
+           <property name="suffix">
+            <string> px</string>
+           </property>
+          </widget>
+         </item>
+         <item row="4" column="0">
+          <widget class="QLabel" name="PlotFontSizeCaption">
+           <property name="text">
+            <string>Plot font size:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="4" column="1">
+          <widget class="QSpinBox" name="PlotFontSizeSpinBox">
+           <property name="minimum">
+            <number>6</number>
+           </property>
+           <property name="maximum">
+            <number>48</number>
+           </property>
+           <property name="suffix">
+            <string> pt</string>
+           </property>
+          </widget>
+         </item>
+         <item row="5" column="0">
+          <widget class="QLabel" name="SaveFormatCaption">
+           <property name="text">
+            <string>Default save format:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="5" column="1">
+          <widget class="QComboBox" name="SaveFormatComboBox">
+           <item>
+            <property name="text">
+             <string notr="true">PNG</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string notr="true">JPG</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string notr="true">SVG</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string notr="true">CSV</string>
+            </property>
+           </item>
+          </widget>
+         </item>
+         <item row="6" column="0">
+          <widget class="QLabel" name="SaveDpiCaption">
+           <property name="text">
+            <string>Default save DPI:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="6" column="1">
+          <widget class="QComboBox" name="SaveDpiComboBox">
+           <item>
+            <property name="text">
+             <string notr="true">72</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string notr="true">96</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string notr="true">150</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string notr="true">300</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string notr="true">600</string>
+            </property>
+           </item>
+          </widget>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <spacer name="PlotsTabSpacer">
+         <property name="orientation">
+          <enum>Qt::Vertical</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>20</width>
+           <height>20</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="ConnectionTab">
+      <attribute name="title">
+       <string>Connection</string>
+      </attribute>
+      <layout class="QVBoxLayout" name="ConnectionTabLayout">
+       <item>
+        <layout class="QFormLayout" name="ConnectionFormLayout">
+         <property name="labelAlignment">
+          <set>Qt::AlignRight|Qt::AlignVCenter</set>
+         </property>
+         <property name="horizontalSpacing">
+          <number>10</number>
+         </property>
+         <property name="verticalSpacing">
+          <number>6</number>
+         </property>
+         <item row="0" column="0" colspan="2">
+          <widget class="QLabel" name="ActuatorSectionLabel">
+           <property name="text">
+            <string>Actuator</string>
+           </property>
+           <property name="role" stdset="0">
+            <string notr="true">caption</string>
+           </property>
+          </widget>
+         </item>
+         <item row="1" column="0">
+          <widget class="QLabel" name="DriveInterfaceCaption">
+           <property name="text">
+            <string>CAN interface:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="1" column="1">
+          <layout class="QHBoxLayout" name="DriveInterfaceLayout">
+           <property name="spacing">
+            <number>6</number>
+           </property>
+           <item>
+            <widget class="QComboBox" name="DriveInterfaceComboBox" />
+           </item>
+           <item>
+            <widget class="QPushButton" name="RefreshInterfacesPushButton">
+             <property name="text">
+              <string>Refresh</string>
+             </property>
+             <property name="toolTip">
+              <string>Scan the system for CAN FD interfaces again</string>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </item>
+         <item row="2" column="0">
+          <widget class="QLabel" name="LocalNodeIdCaption">
+           <property name="text">
+            <string>Local node ID:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="2" column="1">
+          <widget class="QSpinBox" name="LocalNodeIdSpinBox">
+           <property name="minimum">
+            <number>1</number>
+           </property>
+           <property name="maximum">
+            <number>126</number>
+           </property>
+           <property name="toolTip">
+            <string>Node ID this application announces on the CAN bus. It must not collide with any device.</string>
+           </property>
+          </widget>
+         </item>
+         <item row="3" column="0" colspan="2">
+          <widget class="QCheckBox" name="AutoConnectCheckBox">
+           <property name="text">
+            <string>Connect automatically at startup</string>
+           </property>
+           <property name="toolTip">
+            <string>Opens the last used CAN interface and selects the last used actuator when the program starts.</string>
+           </property>
+          </widget>
+         </item>
+         <item row="4" column="0" colspan="2">
+          <widget class="QLabel" name="LastConnectionLabel">
+           <property name="text">
+            <string />
+           </property>
+           <property name="role" stdset="0">
+            <string notr="true">caption</string>
+           </property>
+          </widget>
+         </item>
+         <item row="5" column="0" colspan="2">
+          <widget class="QLabel" name="BenchSectionLabel">
+           <property name="text">
+            <string>Testbench board (torque sensor and brake)</string>
+           </property>
+           <property name="role" stdset="0">
+            <string notr="true">caption</string>
+           </property>
+          </widget>
+         </item>
+         <item row="6" column="0">
+          <widget class="QLabel" name="BenchInterfaceCaption">
+           <property name="text">
+            <string>CAN interface:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="6" column="1">
+          <widget class="QComboBox" name="BenchInterfaceComboBox" />
+         </item>
+         <item row="7" column="0">
+          <widget class="QLabel" name="BenchNodeIdCaption">
+           <property name="text">
+            <string>Node ID:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="7" column="1">
+          <widget class="QSpinBox" name="BenchNodeIdSpinBox">
+           <property name="minimum">
+            <number>1</number>
+           </property>
+           <property name="maximum">
+            <number>126</number>
+           </property>
+          </widget>
+         </item>
+         <item row="8" column="0">
+          <widget class="QLabel" name="ExtTorqueSubjectCaption">
+           <property name="text">
+            <string>External torque subject ID:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="8" column="1">
+          <widget class="QSpinBox" name="ExtTorqueSubjectSpinBox">
+           <property name="minimum">
+            <number>0</number>
+           </property>
+           <property name="maximum">
+            <number>8191</number>
+           </property>
+          </widget>
+         </item>
+         <item row="9" column="0">
+          <widget class="QLabel" name="ExtVelocitySubjectCaption">
+           <property name="text">
+            <string>External velocity subject ID:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="9" column="1">
+          <widget class="QSpinBox" name="ExtVelocitySubjectSpinBox">
+           <property name="minimum">
+            <number>0</number>
+           </property>
+           <property name="maximum">
+            <number>8191</number>
+           </property>
+          </widget>
+         </item>
+         <item row="10" column="0">
+          <widget class="QLabel" name="BrakeSubjectCaption">
+           <property name="text">
+            <string>Brake command subject ID:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="10" column="1">
+          <widget class="QSpinBox" name="BrakeSubjectSpinBox">
+           <property name="minimum">
+            <number>0</number>
+           </property>
+           <property name="maximum">
+            <number>8191</number>
+           </property>
+          </widget>
+         </item>
+         <item row="11" column="0">
+          <widget class="QLabel" name="TorqueScaleCaption">
+           <property name="text">
+            <string>Torque scale:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="11" column="1">
+          <widget class="QDoubleSpinBox" name="TorqueScaleSpinBox">
+           <property name="decimals">
+            <number>6</number>
+           </property>
+           <property name="minimum">
+            <double>-1000000</double>
+           </property>
+           <property name="maximum">
+            <double>1000000</double>
+           </property>
+           <property name="singleStep">
+            <double>0.001</double>
+           </property>
+           <property name="toolTip">
+            <string>Raw torque sensor reading is multiplied by this factor to get N·m.</string>
+           </property>
+          </widget>
+         </item>
+         <item row="12" column="0">
+          <widget class="QLabel" name="VelocityScaleCaption">
+           <property name="text">
+            <string>Velocity scale:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="12" column="1">
+          <widget class="QDoubleSpinBox" name="VelocityScaleSpinBox">
+           <property name="decimals">
+            <number>6</number>
+           </property>
+           <property name="minimum">
+            <double>-1000000</double>
+           </property>
+           <property name="maximum">
+            <double>1000000</double>
+           </property>
+           <property name="singleStep">
+            <double>0.001</double>
+           </property>
+           <property name="toolTip">
+            <string>Raw torque sensor velocity reading is multiplied by this factor to get rad/s.</string>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <spacer name="ConnectionTabSpacer">
+         <property name="orientation">
+          <enum>Qt::Vertical</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>20</width>
+           <height>20</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="StorageTab">
+      <attribute name="title">
+       <string>Storage</string>
+      </attribute>
+      <layout class="QVBoxLayout" name="StorageTabLayout">
+       <item>
+        <layout class="QFormLayout" name="StorageFormLayout">
+         <property name="labelAlignment">
+          <set>Qt::AlignRight|Qt::AlignVCenter</set>
+         </property>
+         <property name="horizontalSpacing">
+          <number>10</number>
+         </property>
+         <property name="verticalSpacing">
+          <number>6</number>
+         </property>
+         <item row="0" column="0">
+          <widget class="QLabel" name="RecentTestsPathCaption">
+           <property name="text">
+            <string>recent_tests folder:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="0" column="1">
+          <layout class="QHBoxLayout" name="RecentTestsPathLayout">
+           <property name="spacing">
+            <number>6</number>
+           </property>
+           <item>
+            <widget class="QLineEdit" name="RecentTestsPathLineEdit">
+             <property name="placeholderText">
+              <string>Default location</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QPushButton" name="BrowseRecentTestsPushButton">
+             <property name="text">
+              <string>Browse...</string>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </item>
+         <item row="1" column="0" colspan="2">
+          <widget class="QCheckBox" name="ConfirmDeleteCheckBox">
+           <property name="text">
+            <string>Ask for confirmation before deleting a test</string>
+           </property>
+          </widget>
+         </item>
+         <item row="2" column="0">
+          <widget class="QLabel" name="LogRateCaption">
+           <property name="text">
+            <string>Test data logging rate:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="2" column="1">
+          <widget class="QSpinBox" name="LogRateSpinBox">
+           <property name="minimum">
+            <number>1</number>
+           </property>
+           <property name="maximum">
+            <number>1000</number>
+           </property>
+           <property name="suffix">
+            <string> Hz</string>
+           </property>
+           <property name="toolTip">
+            <string>How often test data is written to the result files. 1000 Hz keeps every sample.</string>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <spacer name="StorageTabSpacer">
+         <property name="orientation">
+          <enum>Qt::Vertical</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>20</width>
+           <height>20</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="SafetyTab">
+      <attribute name="title">
+       <string>Safety</string>
+      </attribute>
+      <layout class="QVBoxLayout" name="SafetyTabLayout">
+       <item>
+        <layout class="QFormLayout" name="SafetyFormLayout">
+         <property name="labelAlignment">
+          <set>Qt::AlignRight|Qt::AlignVCenter</set>
+         </property>
+         <property name="horizontalSpacing">
+          <number>10</number>
+         </property>
+         <property name="verticalSpacing">
+          <number>6</number>
+         </property>
+         <item row="0" column="0">
+          <widget class="QLabel" name="MaxStatorTempCaption">
+           <property name="text">
+            <string>Maximum stator temperature:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="0" column="1">
+          <widget class="QDoubleSpinBox" name="MaxStatorTempSpinBox">
+           <property name="decimals">
+            <number>1</number>
+           </property>
+           <property name="minimum">
+            <double>0</double>
+           </property>
+           <property name="maximum">
+            <double>250</double>
+           </property>
+           <property name="singleStep">
+            <double>1</double>
+           </property>
+           <property name="suffix">
+            <string> °C</string>
+           </property>
+           <property name="toolTip">
+            <string>A running test is aborted when the motor temperature exceeds this value.</string>
+           </property>
+          </widget>
+         </item>
+         <item row="1" column="0">
+          <widget class="QLabel" name="MaxMcuTempCaption">
+           <property name="text">
+            <string>Maximum MCU temperature:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="1" column="1">
+          <widget class="QDoubleSpinBox" name="MaxMcuTempSpinBox">
+           <property name="decimals">
+            <number>1</number>
+           </property>
+           <property name="minimum">
+            <double>0</double>
+           </property>
+           <property name="maximum">
+            <double>250</double>
+           </property>
+           <property name="singleStep">
+            <double>1</double>
+           </property>
+           <property name="suffix">
+            <string> °C</string>
+           </property>
+           <property name="toolTip">
+            <string>A running test is aborted when the controller temperature exceeds this value.</string>
+           </property>
+          </widget>
+         </item>
+         <item row="2" column="0">
+          <widget class="QLabel" name="LongTestWarningCaption">
+           <property name="text">
+            <string>Long test warning:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="2" column="1">
+          <widget class="QSpinBox" name="LongTestWarningSpinBox">
+           <property name="minimum">
+            <number>1</number>
+           </property>
+           <property name="maximum">
+            <number>1440</number>
+           </property>
+           <property name="suffix">
+            <string> min</string>
+           </property>
+           <property name="toolTip">
+            <string>Bandwidth asks for confirmation when its estimated duration exceeds this.</string>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <spacer name="SafetyTabSpacer">
+         <property name="orientation">
+          <enum>Qt::Vertical</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>20</width>
+           <height>20</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+      </layout>
+     </widget>
+    </widget>
+   </item>
+   <item>
+    <widget class="QDialogButtonBox" name="ButtonBox">
+     <property name="orientation">
+      <enum>Qt::Horizontal</enum>
+     </property>
+     <property name="standardButtons">
+      <set>QDialogButtonBox::Apply|QDialogButtonBox::Cancel|QDialogButtonBox::Ok</set>
+     </property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources />
+ <connections />
+</ui>

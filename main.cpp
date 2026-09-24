@@ -1,23 +1,45 @@
 #include "mainwindow.h"
 
+#include "app_types.h"
+#include "control/trajectory.h"
+#include "core/register_value.h"
+#include "transport/drive_link.h"
+#include "ui/config_manager.h"
+#include "ui/translation_controller.h"
+#include "version.h"
+
 #include <QApplication>
-#include <QLocale>
-#include <QTranslator>
+#include <QIcon>
 
 int main(int argc, char *argv[])
 {
-    QApplication a(argc, argv);
+    QApplication app(argc, argv);
 
-    QTranslator translator;
-    const QStringList uiLanguages = QLocale::system().uiLanguages();
-    for (const QString &locale : uiLanguages) {
-        const QString baseName = "VBDriveAnalyzer_" + QLocale(locale).name();
-        if (translator.load(":/i18n/" + baseName)) {
-            a.installTranslator(&translator);
-            break;
-        }
-    }
-    MainWindow w;
-    w.show();
-    return a.exec();
+    // Set before anything reads QStandardPaths::AppConfigLocation: the config path
+    // is derived from these two names.
+    app.setOrganizationName(QStringLiteral("Voltbro"));
+    app.setApplicationName(QStringLiteral("VBDriveAnalyzer"));
+    app.setApplicationVersion(QStringLiteral(VBDRIVEANALYZER_VERSION));
+    app.setWindowIcon(QIcon(QStringLiteral(":/icons/icon.png")));
+
+    // These cross thread boundaries through queued connections.
+    qRegisterMetaType<TelemetrySample>("TelemetrySample");
+    qRegisterMetaType<TelemetryBatch>("TelemetryBatch");
+    qRegisterMetaType<DeviceStatus>("DeviceStatus");
+    qRegisterMetaType<BenchSample>("BenchSample");
+    qRegisterMetaType<RegisterValue>("RegisterValue");
+    qRegisterMetaType<DriveProbe>("DriveProbe");
+    qRegisterMetaType<TrajectoryOutput>("TrajectoryOutput");
+    qRegisterMetaType<TrajectoryBatch>("TrajectoryBatch");
+
+    // The language is applied before MainWindow is built so that setupUi() already
+    // produces translated strings.
+    const AppConfig initialConfig =
+            ConfigManager::loadConfig(ConfigManager::resolveConfigFilePath());
+    TranslationController translationController(app);
+    translationController.applyConfiguredLanguage(initialConfig.ui.language);
+
+    MainWindow window(&translationController);
+    window.show();
+    return app.exec();
 }

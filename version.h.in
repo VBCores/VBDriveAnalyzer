@@ -1,0 +1,8 @@
+#ifndef VERSION_H
+#define VERSION_H
+
+/// Generated from CMakeLists.txt by configure_file(). The version is defined once,
+/// in project(VBDriveAnalyzer VERSION ...), and never hard-coded in the sources.
+#define VBDRIVEANALYZER_VERSION "@PROJECT_VERSION@"
+
+#endif // VERSION_H

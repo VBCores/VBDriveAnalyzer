@@ -218,6 +218,11 @@
             <widget class="QComboBox" name="NewTestComboBox">
              <item>
               <property name="text">
+               <string>&lt;Select test&gt;</string>
+              </property>
+             </item>
+             <item>
+              <property name="text">
                <string>Live Test</string>
               </property>
              </item>
@@ -290,7 +295,7 @@
              </item>
              <item>
               <property name="text">
-               <string>Freq Response</string>
+               <string>Frequency Response</string>
               </property>
              </item>
              <item>
@@ -730,15 +735,12 @@
                 </layout>
                </item>
                <item>
-                <widget class="QLabel" name="ResultsPlotLabel">
-                 <property name="styleSheet">
-                  <string notr="true">background-color: rgb(255, 255, 255);</string>
-                 </property>
-                 <property name="text">
-                  <string>Plot</string>
-                 </property>
-                 <property name="alignment">
-                  <set>Qt::AlignCenter</set>
+                <widget class="QWidget" name="ResultsPlotLabel" native="true">
+                 <property name="sizePolicy">
+                  <sizepolicy hsizetype="Preferred" vsizetype="MinimumExpanding">
+                   <horstretch>0</horstretch>
+                   <verstretch>0</verstretch>
+                  </sizepolicy>
                  </property>
                 </widget>
                </item>
@@ -1424,21 +1426,12 @@
               </layout>
              </item>
              <item>
-              <widget class="QLabel" name="ComparePlotLabel">
+              <widget class="QWidget" name="ComparePlotLabel" native="true">
                <property name="sizePolicy">
                 <sizepolicy hsizetype="Preferred" vsizetype="MinimumExpanding">
                  <horstretch>0</horstretch>
                  <verstretch>0</verstretch>
                 </sizepolicy>
-               </property>
-               <property name="styleSheet">
-                <string notr="true">background-color: rgb(255, 255, 255);</string>
-               </property>
-               <property name="text">
-                <string>Plot</string>
-               </property>
-               <property name="alignment">
-                <set>Qt::AlignCenter</set>
                </property>
               </widget>
              </item>
@@ -1507,26 +1500,38 @@
                    <item row="6" column="1">
                     <widget class="QDoubleSpinBox" name="FreqRespStepSpinBox">
                      <property name="suffix">
-                      <string/>
+                      <string> Hz</string>
                      </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>2</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.100000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>200.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>1.000000000000000</double>
+                      <double>0.500000000000000</double>
                      </property>
                     </widget>
                    </item>
                    <item row="4" column="1">
                     <widget class="QDoubleSpinBox" name="FreqRespFirstFreqSpinBox">
                      <property name="suffix">
-                      <string/>
+                      <string> Hz</string>
                      </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>2</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.100000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>200.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>1.000000000000000</double>
+                      <double>0.500000000000000</double>
                      </property>
                     </widget>
                    </item>
@@ -1616,33 +1621,54 @@
                    <item row="5" column="1">
                     <widget class="QDoubleSpinBox" name="FreqRespLastFreqSpinBox">
                      <property name="suffix">
-                      <string/>
+                      <string> Hz</string>
                      </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>2</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.100000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>200.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>1.000000000000000</double>
+                      <double>0.500000000000000</double>
                      </property>
                     </widget>
                    </item>
                    <item row="7" column="1">
                     <widget class="QDoubleSpinBox" name="FreqRespKpSpinBox">
-                     <property name="suffix">
-                      <string/>
-                     </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>2</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.000000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>500.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>1.000000000000000</double>
+                      <double>0.500000000000000</double>
                      </property>
                     </widget>
                    </item>
                    <item row="3" column="1">
                     <widget class="QDoubleSpinBox" name="FreqRespAmplitudeSpinBox">
+                     <property name="suffix">
+                      <string> rad</string>
+                     </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>3</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.001000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>30.000000000000000</double>
+                     </property>
+                     <property name="singleStep">
+                      <double>0.050000000000000</double>
                      </property>
                     </widget>
                    </item>
@@ -1655,14 +1681,17 @@
                    </item>
                    <item row="8" column="1">
                     <widget class="QDoubleSpinBox" name="FreqRespKdSpinBox">
-                     <property name="suffix">
-                      <string/>
-                     </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>3</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.000000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>50.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>1.000000000000000</double>
+                      <double>0.100000000000000</double>
                      </property>
                     </widget>
                    </item>
@@ -1969,21 +1998,12 @@
                   </layout>
                  </item>
                  <item>
-                  <widget class="QLabel" name="FreqRespLivePlotLabel">
+                  <widget class="QWidget" name="FreqRespLivePlotLabel" native="true">
                    <property name="sizePolicy">
                     <sizepolicy hsizetype="Preferred" vsizetype="MinimumExpanding">
                      <horstretch>0</horstretch>
                      <verstretch>0</verstretch>
                     </sizepolicy>
-                   </property>
-                   <property name="styleSheet">
-                    <string notr="true">background-color: rgb(255, 255, 255);</string>
-                   </property>
-                   <property name="text">
-                    <string>Plot</string>
-                   </property>
-                   <property name="alignment">
-                    <set>Qt::AlignCenter</set>
                    </property>
                   </widget>
                  </item>
@@ -2094,6 +2114,29 @@
                  <item>
                   <layout class="QGridLayout" name="TrajRespConditionsGridLayout">
                    <item row="6" column="0">
+                    <widget class="QLabel" name="TrajRespNPerCaptionLabel">
+                     <property name="text">
+                      <string>Periods</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="6" column="1">
+                    <widget class="QSpinBox" name="TrajRespNPerSpinBox">
+                     <property name="minimum">
+                      <number>1</number>
+                     </property>
+                     <property name="maximum">
+                      <number>100</number>
+                     </property>
+                     <property name="singleStep">
+                      <number>1</number>
+                     </property>
+                     <property name="value">
+                      <number>10</number>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="7" column="0">
                     <widget class="QLabel" name="TrajRespKpCaptionLabel">
                      <property name="text">
                       <string>Kp</string>
@@ -2103,37 +2146,46 @@
                    <item row="5" column="1">
                     <widget class="QDoubleSpinBox" name="TrajRespFreqSpinBox">
                      <property name="suffix">
-                      <string/>
+                      <string> Hz</string>
                      </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>2</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.100000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>200.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>1.000000000000000</double>
+                      <double>0.500000000000000</double>
                      </property>
                     </widget>
                    </item>
-                   <item row="7" column="1">
+                   <item row="8" column="1">
                     <widget class="QDoubleSpinBox" name="TrajRespKdSpinBox">
-                     <property name="suffix">
-                      <string/>
-                     </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>3</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.000000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>50.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>1.000000000000000</double>
+                      <double>0.100000000000000</double>
                      </property>
                     </widget>
                    </item>
-                   <item row="11" column="0">
+                   <item row="12" column="0">
                     <widget class="QLabel" name="TrajRespKtCaptionLabel">
                      <property name="text">
                       <string>k_t</string>
                      </property>
                     </widget>
                    </item>
-                   <item row="8" column="0">
+                   <item row="9" column="0">
                     <widget class="QLabel" name="TrajRespIKpCaptionLabel">
                      <property name="text">
                       <string>I_Kp</string>
@@ -2161,27 +2213,30 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="7" column="0">
+                   <item row="8" column="0">
                     <widget class="QLabel" name="TrajRespKdCaptionLabel">
                      <property name="text">
                       <string>Kd</string>
                      </property>
                     </widget>
                    </item>
-                   <item row="9" column="1">
+                   <item row="10" column="1">
                     <widget class="QDoubleSpinBox" name="TrajRespIKdSpinBox">
-                     <property name="suffix">
-                      <string/>
-                     </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>5</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.000000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>10.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>1.000000000000000</double>
+                      <double>0.001000000000000</double>
                      </property>
                     </widget>
                    </item>
-                   <item row="9" column="0">
+                   <item row="10" column="0">
                     <widget class="QLabel" name="TrajRespIKdCaptionLabel">
                      <property name="text">
                       <string>I_Kd</string>
@@ -2195,7 +2250,7 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="10" column="0">
+                   <item row="11" column="0">
                     <widget class="QLabel" name="TrajRespIKiCaptionLabel">
                      <property name="text">
                       <string>I_Ki</string>
@@ -2205,16 +2260,19 @@
                    <item row="1" column="1">
                     <widget class="QLineEdit" name="TrajRespCommentLineEdit"/>
                    </item>
-                   <item row="6" column="1">
+                   <item row="7" column="1">
                     <widget class="QDoubleSpinBox" name="TrajRespKpSpinBox">
-                     <property name="suffix">
-                      <string/>
-                     </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>2</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.000000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>500.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>1.000000000000000</double>
+                      <double>0.500000000000000</double>
                      </property>
                     </widget>
                    </item>
@@ -2253,8 +2311,20 @@
                    </item>
                    <item row="4" column="1">
                     <widget class="QDoubleSpinBox" name="TrajRespAmplitudeSpinBox">
+                     <property name="suffix">
+                      <string> rad</string>
+                     </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>3</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.001000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>30.000000000000000</double>
+                     </property>
+                     <property name="singleStep">
+                      <double>0.050000000000000</double>
                      </property>
                     </widget>
                    </item>
@@ -2295,42 +2365,54 @@
                      </layout>
                     </widget>
                    </item>
-                   <item row="10" column="1">
-                    <widget class="QDoubleSpinBox" name="TrajRespIKiSpinBox">
-                     <property name="suffix">
-                      <string/>
-                     </property>
-                     <property name="decimals">
-                      <number>1</number>
-                     </property>
-                     <property name="singleStep">
-                      <double>1.000000000000000</double>
-                     </property>
-                    </widget>
-                   </item>
-                   <item row="8" column="1">
-                    <widget class="QDoubleSpinBox" name="TrajRespIKpSpinBox">
-                     <property name="suffix">
-                      <string/>
-                     </property>
-                     <property name="decimals">
-                      <number>1</number>
-                     </property>
-                     <property name="singleStep">
-                      <double>1.000000000000000</double>
-                     </property>
-                    </widget>
-                   </item>
                    <item row="11" column="1">
+                    <widget class="QDoubleSpinBox" name="TrajRespIKiSpinBox">
+                     <property name="decimals">
+                      <number>5</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.000000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>5000.000000000000000</double>
+                     </property>
+                     <property name="singleStep">
+                      <double>0.001000000000000</double>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="9" column="1">
+                    <widget class="QDoubleSpinBox" name="TrajRespIKpSpinBox">
+                     <property name="decimals">
+                      <number>3</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.000000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>50.000000000000000</double>
+                     </property>
+                     <property name="singleStep">
+                      <double>0.100000000000000</double>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="12" column="1">
                     <widget class="QDoubleSpinBox" name="TrajRespKtSpinBox">
                      <property name="suffix">
-                      <string/>
+                      <string> N·m/A</string>
                      </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>4</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.000100000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>10.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>1.000000000000000</double>
+                      <double>0.010000000000000</double>
                      </property>
                     </widget>
                    </item>
@@ -2575,25 +2657,12 @@
                   </layout>
                  </item>
                  <item>
-                  <widget class="QLabel" name="TrajRespLivePlotLabel">
+                  <widget class="QWidget" name="TrajRespLivePlotLabel" native="true">
                    <property name="sizePolicy">
                     <sizepolicy hsizetype="Preferred" vsizetype="MinimumExpanding">
                      <horstretch>0</horstretch>
                      <verstretch>0</verstretch>
                     </sizepolicy>
-                   </property>
-                   <property name="styleSheet">
-                    <string notr="true">background-color: rgb(255, 255, 255);
-border-color: rgb(0, 0, 0);</string>
-                   </property>
-                   <property name="lineWidth">
-                    <number>1</number>
-                   </property>
-                   <property name="text">
-                    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Plot&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-                   </property>
-                   <property name="alignment">
-                    <set>Qt::AlignCenter</set>
                    </property>
                   </widget>
                  </item>
@@ -2769,17 +2838,20 @@ border-color: rgb(0, 0, 0);</string>
                       </item>
                       <item row="0" column="1">
                        <widget class="QDoubleSpinBox" name="MitStepPosDoubleSpinBox">
+                        <property name="suffix">
+                         <string> rad</string>
+                        </property>
                         <property name="decimals">
-                         <number>4</number>
+                         <number>2</number>
                         </property>
                         <property name="minimum">
-                         <double>-100000.000000000000000</double>
+                         <double>-30.000000000000000</double>
                         </property>
                         <property name="maximum">
-                         <double>100000.000000000000000</double>
+                         <double>30.000000000000000</double>
                         </property>
                         <property name="singleStep">
-                         <double>0.100000000000000</double>
+                         <double>0.050000000000000</double>
                         </property>
                        </widget>
                       </item>
@@ -2799,17 +2871,20 @@ border-color: rgb(0, 0, 0);</string>
                       </item>
                       <item row="1" column="1">
                        <widget class="QDoubleSpinBox" name="MitStepVelDoubleSpinBox">
+                        <property name="suffix">
+                         <string> rad/s</string>
+                        </property>
                         <property name="decimals">
-                         <number>4</number>
+                         <number>2</number>
                         </property>
                         <property name="minimum">
-                         <double>-100000.000000000000000</double>
+                         <double>-300.000000000000000</double>
                         </property>
                         <property name="maximum">
-                         <double>100000.000000000000000</double>
+                         <double>300.000000000000000</double>
                         </property>
                         <property name="singleStep">
-                         <double>0.100000000000000</double>
+                         <double>0.500000000000000</double>
                         </property>
                        </widget>
                       </item>
@@ -2829,17 +2904,20 @@ border-color: rgb(0, 0, 0);</string>
                       </item>
                       <item row="2" column="1">
                        <widget class="QDoubleSpinBox" name="MitStepTorqDoubleSpinBox">
+                        <property name="suffix">
+                         <string> N·m</string>
+                        </property>
                         <property name="decimals">
-                         <number>4</number>
+                         <number>2</number>
                         </property>
                         <property name="minimum">
-                         <double>-10000.000000000000000</double>
+                         <double>-5.000000000000000</double>
                         </property>
                         <property name="maximum">
-                         <double>10000.000000000000000</double>
+                         <double>5.000000000000000</double>
                         </property>
                         <property name="singleStep">
-                         <double>0.100000000000000</double>
+                         <double>0.050000000000000</double>
                         </property>
                        </widget>
                       </item>
@@ -2860,16 +2938,16 @@ border-color: rgb(0, 0, 0);</string>
                       <item row="3" column="1">
                        <widget class="QDoubleSpinBox" name="MitStepKpDoubleSpinBox">
                         <property name="decimals">
-                         <number>4</number>
+                         <number>2</number>
                         </property>
                         <property name="minimum">
                          <double>0.000000000000000</double>
                         </property>
                         <property name="maximum">
-                         <double>10000.000000000000000</double>
+                         <double>500.000000000000000</double>
                         </property>
                         <property name="singleStep">
-                         <double>0.100000000000000</double>
+                         <double>0.500000000000000</double>
                         </property>
                        </widget>
                       </item>
@@ -2890,13 +2968,13 @@ border-color: rgb(0, 0, 0);</string>
                       <item row="4" column="1">
                        <widget class="QDoubleSpinBox" name="MitStepKdDoubleSpinBox">
                         <property name="decimals">
-                         <number>4</number>
+                         <number>2</number>
                         </property>
                         <property name="minimum">
                          <double>0.000000000000000</double>
                         </property>
                         <property name="maximum">
-                         <double>10000.000000000000000</double>
+                         <double>50.000000000000000</double>
                         </property>
                         <property name="singleStep">
                          <double>0.100000000000000</double>
@@ -2965,14 +3043,17 @@ border-color: rgb(0, 0, 0);</string>
                       </item>
                       <item row="0" column="1">
                        <widget class="QDoubleSpinBox" name="MitTrajAmpDoubleSpinBox">
+                        <property name="suffix">
+                         <string> rad</string>
+                        </property>
                         <property name="decimals">
-                         <number>4</number>
+                         <number>2</number>
                         </property>
                         <property name="minimum">
                          <double>0.000000000000000</double>
                         </property>
                         <property name="maximum">
-                         <double>100000.000000000000000</double>
+                         <double>30.000000000000000</double>
                         </property>
                         <property name="singleStep">
                          <double>0.100000000000000</double>
@@ -2995,14 +3076,17 @@ border-color: rgb(0, 0, 0);</string>
                       </item>
                       <item row="1" column="1">
                        <widget class="QDoubleSpinBox" name="MitTrajFreqDoubleSpinBox">
+                        <property name="suffix">
+                         <string> Hz</string>
+                        </property>
                         <property name="decimals">
-                         <number>3</number>
+                         <number>2</number>
                         </property>
                         <property name="minimum">
-                         <double>0.001000000000000</double>
+                         <double>0.100000000000000</double>
                         </property>
                         <property name="maximum">
-                         <double>1000.000000000000000</double>
+                         <double>200.000000000000000</double>
                         </property>
                         <property name="singleStep">
                          <double>0.100000000000000</double>
@@ -3026,13 +3110,13 @@ border-color: rgb(0, 0, 0);</string>
                       <item row="5" column="1">
                        <widget class="QDoubleSpinBox" name="MitTrajKpDoubleSpinBox">
                         <property name="decimals">
-                         <number>4</number>
+                         <number>2</number>
                         </property>
                         <property name="minimum">
                          <double>0.000000000000000</double>
                         </property>
                         <property name="maximum">
-                         <double>10000.000000000000000</double>
+                         <double>500.000000000000000</double>
                         </property>
                         <property name="singleStep">
                          <double>0.100000000000000</double>
@@ -3056,13 +3140,13 @@ border-color: rgb(0, 0, 0);</string>
                       <item row="6" column="1">
                        <widget class="QDoubleSpinBox" name="MitTrajKdDoubleSpinBox">
                         <property name="decimals">
-                         <number>4</number>
+                         <number>2</number>
                         </property>
                         <property name="minimum">
                          <double>0.000000000000000</double>
                         </property>
                         <property name="maximum">
-                         <double>10000.000000000000000</double>
+                         <double>50.000000000000000</double>
                         </property>
                         <property name="singleStep">
                          <double>0.100000000000000</double>
@@ -3135,14 +3219,17 @@ border-color: rgb(0, 0, 0);</string>
                       <verstretch>0</verstretch>
                      </sizepolicy>
                     </property>
+                    <property name="suffix">
+                     <string> V</string>
+                    </property>
                     <property name="decimals">
-                     <number>6</number>
+                     <number>2</number>
                     </property>
                     <property name="minimum">
                      <double>0.000000000000000</double>
                     </property>
                     <property name="maximum">
-                     <double>1000.000000000000000</double>
+                     <double>10.000000000000000</double>
                     </property>
                     <property name="singleStep">
                      <double>0.100000000000000</double>
@@ -3217,14 +3304,17 @@ border-color: rgb(0, 0, 0);</string>
                       <verstretch>0</verstretch>
                      </sizepolicy>
                     </property>
+                    <property name="suffix">
+                     <string> N·m/A</string>
+                    </property>
                     <property name="decimals">
-                     <number>6</number>
+                     <number>2</number>
                     </property>
                     <property name="minimum">
-                     <double>0.000000000000000</double>
+                     <double>0.010000000000000</double>
                     </property>
                     <property name="maximum">
-                     <double>1000.000000000000000</double>
+                     <double>10.000000000000000</double>
                     </property>
                     <property name="singleStep">
                      <double>0.100000000000000</double>
@@ -3247,13 +3337,13 @@ border-color: rgb(0, 0, 0);</string>
                      </sizepolicy>
                     </property>
                     <property name="decimals">
-                     <number>6</number>
+                     <number>2</number>
                     </property>
                     <property name="minimum">
                      <double>0.000000000000000</double>
                     </property>
                     <property name="maximum">
-                     <double>100000.000000000000000</double>
+                     <double>50.000000000000000</double>
                     </property>
                     <property name="singleStep">
                      <double>0.100000000000000</double>
@@ -3276,16 +3366,16 @@ border-color: rgb(0, 0, 0);</string>
                      </sizepolicy>
                     </property>
                     <property name="decimals">
-                     <number>6</number>
+                     <number>1</number>
                     </property>
                     <property name="minimum">
                      <double>0.000000000000000</double>
                     </property>
                     <property name="maximum">
-                     <double>100000.000000000000000</double>
+                     <double>5000.000000000000000</double>
                     </property>
                     <property name="singleStep">
-                     <double>0.100000000000000</double>
+                     <double>10.000000000000000</double>
                     </property>
                    </widget>
                   </item>
@@ -3305,13 +3395,13 @@ border-color: rgb(0, 0, 0);</string>
                      </sizepolicy>
                     </property>
                     <property name="decimals">
-                     <number>6</number>
+                     <number>2</number>
                     </property>
                     <property name="minimum">
                      <double>0.000000000000000</double>
                     </property>
                     <property name="maximum">
-                     <double>100000.000000000000000</double>
+                     <double>10.000000000000000</double>
                     </property>
                     <property name="singleStep">
                      <double>0.100000000000000</double>
@@ -3326,28 +3416,28 @@ border-color: rgb(0, 0, 0);</string>
                    </widget>
                   </item>
                   <item row="0" column="2">
-                   <widget class="QLabel" name="ArrowKtLabel">
+                   <widget class="RestoreLabel" name="ArrowKtLabel">
                     <property name="text">
                      <string>arrow</string>
                     </property>
                    </widget>
                   </item>
                   <item row="1" column="2">
-                   <widget class="QLabel" name="label_8">
+                   <widget class="RestoreLabel" name="label_8">
                     <property name="text">
                      <string>arrow</string>
                     </property>
                    </widget>
                   </item>
                   <item row="2" column="2">
-                   <widget class="QLabel" name="label_9">
+                   <widget class="RestoreLabel" name="label_9">
                     <property name="text">
                      <string>arrow</string>
                     </property>
                    </widget>
                   </item>
                   <item row="3" column="2">
-                   <widget class="QLabel" name="label_10">
+                   <widget class="RestoreLabel" name="label_10">
                     <property name="text">
                      <string>arrow</string>
                     </property>
@@ -3419,25 +3509,12 @@ border-color: rgb(0, 0, 0);</string>
                 </layout>
                </item>
                <item>
-                <widget class="QLabel" name="TrajRespLivePlotLabel_2">
+                <widget class="QWidget" name="TrajRespLivePlotLabel_2" native="true">
                  <property name="sizePolicy">
                   <sizepolicy hsizetype="Preferred" vsizetype="MinimumExpanding">
                    <horstretch>0</horstretch>
                    <verstretch>0</verstretch>
                   </sizepolicy>
-                 </property>
-                 <property name="styleSheet">
-                  <string notr="true">background-color: rgb(255, 255, 255);
-border-color: rgb(0, 0, 0);</string>
-                 </property>
-                 <property name="lineWidth">
-                  <number>1</number>
-                 </property>
-                 <property name="text">
-                  <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Plot&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-                 </property>
-                 <property name="alignment">
-                  <set>Qt::AlignCenter</set>
                  </property>
                 </widget>
                </item>
@@ -3452,7 +3529,7 @@ border-color: rgb(0, 0, 0);</string>
                     <string/>
                    </property>
                    <property name="icon">
-                    <iconset resource="../VBDriveWizard/icons.qrc">
+                    <iconset resource="icons.qrc">
                      <normaloff>:/icons/pause_white.svg</normaloff>:/icons/pause_white.svg</iconset>
                    </property>
                    <property name="iconSize">
@@ -3464,16 +3541,9 @@ border-color: rgb(0, 0, 0);</string>
                   </widget>
                  </item>
                  <item>
-                  <widget class="QPushButton" name="SavePltCsvBtn">
+                  <widget class="QPushButton" name="SavePltBtn">
                    <property name="text">
-                    <string>Save as CSV...</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item>
-                  <widget class="QPushButton" name="SavePltPngBtn">
-                   <property name="text">
-                    <string>Save as PNG...</string>
+                    <string>Save Plot</string>
                    </property>
                   </widget>
                  </item>
@@ -3654,7 +3724,23 @@ border-color: rgb(0, 0, 0);</string>
                     </widget>
                    </item>
                    <item row="6" column="1">
-                    <widget class="QDoubleSpinBox" name="GetKtStepSpinBox"/>
+                    <widget class="QDoubleSpinBox" name="GetKtStepSpinBox">
+                     <property name="suffix">
+                      <string> A</string>
+                     </property>
+                     <property name="decimals">
+                      <number>3</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.001000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>10.000000000000000</double>
+                     </property>
+                     <property name="singleStep">
+                      <double>0.050000000000000</double>
+                     </property>
+                    </widget>
                    </item>
                    <item row="0" column="0">
                     <widget class="QLabel" name="GetKtTestNameCaptionLabel">
@@ -3696,10 +3782,42 @@ border-color: rgb(0, 0, 0);</string>
                     </widget>
                    </item>
                    <item row="4" column="1">
-                    <widget class="QDoubleSpinBox" name="GetKtFirstTorqueSpinBox"/>
+                    <widget class="QDoubleSpinBox" name="GetKtFirstTorqueSpinBox">
+                     <property name="suffix">
+                      <string> A</string>
+                     </property>
+                     <property name="decimals">
+                      <number>3</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.000000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>10.000000000000000</double>
+                     </property>
+                     <property name="singleStep">
+                      <double>0.050000000000000</double>
+                     </property>
+                    </widget>
                    </item>
                    <item row="5" column="1">
-                    <widget class="QDoubleSpinBox" name="GetKtLastTorqueSpinBox"/>
+                    <widget class="QDoubleSpinBox" name="GetKtLastTorqueSpinBox">
+                     <property name="suffix">
+                      <string> A</string>
+                     </property>
+                     <property name="decimals">
+                      <number>3</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.000000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>10.000000000000000</double>
+                     </property>
+                     <property name="singleStep">
+                      <double>0.050000000000000</double>
+                     </property>
+                    </widget>
                    </item>
                    <item row="0" column="1">
                     <widget class="QLineEdit" name="GetKtTestNameLineEdit"/>
@@ -3990,21 +4108,12 @@ border-color: rgb(0, 0, 0);</string>
                   </layout>
                  </item>
                  <item>
-                  <widget class="QLabel" name="GetKtLivePlotLabel">
+                  <widget class="QWidget" name="GetKtLivePlotLabel" native="true">
                    <property name="sizePolicy">
                     <sizepolicy hsizetype="Preferred" vsizetype="MinimumExpanding">
                      <horstretch>0</horstretch>
                      <verstretch>0</verstretch>
                     </sizepolicy>
-                   </property>
-                   <property name="styleSheet">
-                    <string notr="true">background-color: rgb(255, 255, 255);</string>
-                   </property>
-                   <property name="text">
-                    <string>Plot</string>
-                   </property>
-                   <property name="alignment">
-                    <set>Qt::AlignCenter</set>
                    </property>
                   </widget>
                  </item>
@@ -4127,26 +4236,38 @@ border-color: rgb(0, 0, 0);</string>
                    <item row="6" column="1">
                     <widget class="QDoubleSpinBox" name="PerfRefVelocitySpinBox">
                      <property name="suffix">
-                      <string/>
+                      <string> rad/s</string>
                      </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>2</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.100000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>300.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>1.000000000000000</double>
+                      <double>0.500000000000000</double>
                      </property>
                     </widget>
                    </item>
                    <item row="3" column="1">
                     <widget class="QDoubleSpinBox" name="PerfFirstExtCurrentSpinBox">
                      <property name="suffix">
-                      <string/>
+                      <string> V</string>
                      </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>2</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.000000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>10.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>1.000000000000000</double>
+                      <double>0.100000000000000</double>
                      </property>
                     </widget>
                    </item>
@@ -4169,14 +4290,17 @@ border-color: rgb(0, 0, 0);</string>
                    </item>
                    <item row="7" column="1">
                     <widget class="QDoubleSpinBox" name="PerfKdSpinBox">
-                     <property name="suffix">
-                      <string/>
-                     </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>3</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.000000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>50.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>1.000000000000000</double>
+                      <double>0.100000000000000</double>
                      </property>
                     </widget>
                    </item>
@@ -4197,26 +4321,38 @@ border-color: rgb(0, 0, 0);</string>
                    <item row="5" column="1">
                     <widget class="QDoubleSpinBox" name="PerfStepSpinBox">
                      <property name="suffix">
-                      <string/>
+                      <string> V</string>
                      </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>2</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.010000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>10.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>1.000000000000000</double>
+                      <double>0.100000000000000</double>
                      </property>
                     </widget>
                    </item>
                    <item row="4" column="1">
                     <widget class="QDoubleSpinBox" name="PerfLastExtCurrentSpinBox">
                      <property name="suffix">
-                      <string/>
+                      <string> V</string>
                      </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>2</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.000000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>10.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>1.000000000000000</double>
+                      <double>0.100000000000000</double>
                      </property>
                     </widget>
                    </item>
@@ -4499,21 +4635,12 @@ border-color: rgb(0, 0, 0);</string>
                   </layout>
                  </item>
                  <item>
-                  <widget class="QLabel" name="PerfLivePlotLabel">
+                  <widget class="QWidget" name="PerfLivePlotLabel" native="true">
                    <property name="sizePolicy">
                     <sizepolicy hsizetype="Preferred" vsizetype="MinimumExpanding">
                      <horstretch>0</horstretch>
                      <verstretch>0</verstretch>
                     </sizepolicy>
-                   </property>
-                   <property name="styleSheet">
-                    <string notr="true">background-color: rgb(255, 255, 255);</string>
-                   </property>
-                   <property name="text">
-                    <string>Plot</string>
-                   </property>
-                   <property name="alignment">
-                    <set>Qt::AlignCenter</set>
                    </property>
                   </widget>
                  </item>
@@ -4641,14 +4768,17 @@ border-color: rgb(0, 0, 0);</string>
                        <verstretch>0</verstretch>
                       </sizepolicy>
                      </property>
-                     <property name="suffix">
-                      <string/>
-                     </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>3</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.001000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>50.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>1.000000000000000</double>
+                      <double>0.100000000000000</double>
                      </property>
                     </widget>
                    </item>
@@ -4685,13 +4815,19 @@ border-color: rgb(0, 0, 0);</string>
                       </sizepolicy>
                      </property>
                      <property name="suffix">
-                      <string/>
+                      <string> Hz</string>
                      </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>2</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.010000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>200.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>1.000000000000000</double>
+                      <double>0.500000000000000</double>
                      </property>
                     </widget>
                    </item>
@@ -4724,14 +4860,17 @@ border-color: rgb(0, 0, 0);</string>
                        <verstretch>0</verstretch>
                       </sizepolicy>
                      </property>
-                     <property name="suffix">
-                      <string/>
-                     </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>2</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.010000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>500.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>1.000000000000000</double>
+                      <double>0.500000000000000</double>
                      </property>
                     </widget>
                    </item>
@@ -4751,13 +4890,19 @@ border-color: rgb(0, 0, 0);</string>
                       </sizepolicy>
                      </property>
                      <property name="suffix">
-                      <string/>
+                      <string> Hz</string>
                      </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>2</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.100000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>200.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>1.000000000000000</double>
+                      <double>0.500000000000000</double>
                      </property>
                     </widget>
                    </item>
@@ -4769,8 +4914,20 @@ border-color: rgb(0, 0, 0);</string>
                        <verstretch>0</verstretch>
                       </sizepolicy>
                      </property>
+                     <property name="suffix">
+                      <string> rad</string>
+                     </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>3</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.001000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>30.000000000000000</double>
+                     </property>
+                     <property name="singleStep">
+                      <double>0.050000000000000</double>
                      </property>
                     </widget>
                    </item>
@@ -4840,14 +4997,17 @@ border-color: rgb(0, 0, 0);</string>
                        <verstretch>0</verstretch>
                       </sizepolicy>
                      </property>
-                     <property name="suffix">
-                      <string/>
-                     </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>3</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.000000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>50.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>1.000000000000000</double>
+                      <double>0.100000000000000</double>
                      </property>
                     </widget>
                    </item>
@@ -4880,14 +5040,17 @@ border-color: rgb(0, 0, 0);</string>
                        <verstretch>0</verstretch>
                       </sizepolicy>
                      </property>
-                     <property name="suffix">
-                      <string/>
-                     </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>3</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.000000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>50.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>1.000000000000000</double>
+                      <double>0.100000000000000</double>
                      </property>
                     </widget>
                    </item>
@@ -4914,13 +5077,19 @@ border-color: rgb(0, 0, 0);</string>
                       </sizepolicy>
                      </property>
                      <property name="suffix">
-                      <string/>
+                      <string> Hz</string>
                      </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>2</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.100000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>200.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>1.000000000000000</double>
+                      <double>0.500000000000000</double>
                      </property>
                     </widget>
                    </item>
@@ -4932,14 +5101,17 @@ border-color: rgb(0, 0, 0);</string>
                        <verstretch>0</verstretch>
                       </sizepolicy>
                      </property>
-                     <property name="suffix">
-                      <string/>
-                     </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>2</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.000000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>500.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>1.000000000000000</double>
+                      <double>0.500000000000000</double>
                      </property>
                     </widget>
                    </item>
@@ -4951,14 +5123,17 @@ border-color: rgb(0, 0, 0);</string>
                        <verstretch>0</verstretch>
                       </sizepolicy>
                      </property>
-                     <property name="suffix">
-                      <string/>
-                     </property>
                      <property name="decimals">
-                      <number>1</number>
+                      <number>2</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.000000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>500.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>1.000000000000000</double>
+                      <double>0.500000000000000</double>
                      </property>
                     </widget>
                    </item>
@@ -5292,21 +5467,12 @@ border-color: rgb(0, 0, 0);</string>
                   </layout>
                  </item>
                  <item>
-                  <widget class="QLabel" name="BwLivePlotLabel">
+                  <widget class="QWidget" name="BwLivePlotLabel" native="true">
                    <property name="sizePolicy">
                     <sizepolicy hsizetype="Preferred" vsizetype="MinimumExpanding">
                      <horstretch>0</horstretch>
                      <verstretch>0</verstretch>
                     </sizepolicy>
-                   </property>
-                   <property name="styleSheet">
-                    <string notr="true">background-color: rgb(255, 255, 255);</string>
-                   </property>
-                   <property name="text">
-                    <string>Plot</string>
-                   </property>
-                   <property name="alignment">
-                    <set>Qt::AlignCenter</set>
                    </property>
                   </widget>
                  </item>
@@ -5469,8 +5635,15 @@ border-color: rgb(0, 0, 0);</string>
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>RestoreLabel</class>
+   <extends>QLabel</extends>
+   <header>ui/restore_label.h</header>
+  </customwidget>
+ </customwidgets>
  <resources>
-  <include location="../VBDriveWizard/icons.qrc"/>
+  <include location="icons.qrc"/>
  </resources>
  <connections/>
 </ui>
