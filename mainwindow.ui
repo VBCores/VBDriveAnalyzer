@@ -36,6 +36,9 @@
        <item row="0" column="0">
         <layout class="QHBoxLayout" name="TitleLayout">
          <item>
+          <widget class="QLabel" name="LogoLabel"/>
+         </item>
+         <item>
           <widget class="QLabel" name="AppNameLabel">
            <property name="text">
             <string>VBDrive Analyzer</string>
@@ -230,7 +233,7 @@
             <widget class="QComboBox" name="NewTestComboBox">
              <item>
               <property name="text">
-               <string>&lt;Select test&gt;</string>
+               <string>Select test…</string>
               </property>
              </item>
              <item>
@@ -329,11 +332,6 @@
                <string>Date</string>
               </property>
              </column>
-             <column>
-              <property name="text">
-               <string>Time</string>
-              </property>
-             </column>
             </widget>
            </item>
           </layout>
@@ -393,8 +391,8 @@
                    <verstretch>0</verstretch>
                   </sizepolicy>
                  </property>
-                 <property name="text">
-                  <string>x</string>
+                 <property name="toolTip">
+                  <string>Close</string>
                  </property>
                 </widget>
                </item>
@@ -852,8 +850,8 @@
                    <verstretch>0</verstretch>
                   </sizepolicy>
                  </property>
-                 <property name="text">
-                  <string>x</string>
+                 <property name="toolTip">
+                  <string>Close</string>
                  </property>
                 </widget>
                </item>

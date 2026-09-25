@@ -1,12 +1,12 @@
 #include "control/traj_response_worker.h"
 
+#include "control/cycle_timing.h"
 #include "transport/drive_link.h"
 
 #include <QMutexLocker>
 
 #include <chrono>
 #include <cmath>
-#include <thread>
 
 namespace {
 /// Set-points are handed to the plot in batches at about this rate, as in
@@ -36,7 +36,7 @@ void TrajRespWorker::start()
     m_samples.clear();
     // One row per millisecond, plus a margin for the cycle that ends the recording.
     m_samples.reserve(static_cast<size_t>(std::ceil(m_spec.duration() * kRateHz)) + 16);
-    m_thread.start(QThread::TimeCriticalPriority);
+    m_thread.start(); // run() raises its own priority
 }
 
 void TrajRespWorker::stop()
@@ -68,6 +68,7 @@ TrajRespSamples TrajRespWorker::takeSamples()
 
 void TrajRespWorker::run()
 {
+    cycle_timing::enterRealtime();
     using clock = std::chrono::steady_clock;
     const auto period = std::chrono::nanoseconds(1'000'000'000LL / kRateHz);
     const int reportEvery = qMax(1, kRateHz / kSetpointReportHz);
@@ -145,11 +146,7 @@ void TrajRespWorker::run()
             emit progress(done);
         }
 
-        const auto now = clock::now();
-        if (nextDeadline < now)
-            nextDeadline = now;
-        else
-            std::this_thread::sleep_until(nextDeadline);
+        cycle_timing::waitForNextCycle(&nextDeadline, stepTime, period);
     }
 
     if (!batch.isEmpty())

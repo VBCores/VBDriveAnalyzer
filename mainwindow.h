@@ -301,6 +301,9 @@ private:
     /// Fills TestListTreeWidget with the tests of the type CTestTypeComboBox shows,
     /// newest first, and selects `selectFolder` when it is among them.
     void populateTestList(const QString &selectFolder = QString());
+    /// The test the list marks as selected: the one on the results card, or the
+    /// second test of a comparison.
+    QString selectedTestFolder() const;
     const storage::TestEntry *entryForItem(const QTreeWidgetItem *item) const;
     void onTestItemActivated(QTreeWidgetItem *item);
     void openResultsCard(const storage::TestEntry &entry);

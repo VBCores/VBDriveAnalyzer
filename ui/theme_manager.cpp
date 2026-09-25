@@ -68,7 +68,7 @@ struct Tokens
 
     QString sliderKnob;
     QString icons;              // spin/combo arrow set that matches the text colour
-    QString logo;               // tint of the single-colour Voltbro mark
+    QString logo;               // flat tint of the VBCORES mark; empty keeps its gradient
 
     // Plot chrome and series.
     QString plotGrid;
@@ -165,7 +165,7 @@ const Tokens &lightTokens()
 
         /* sliderKnob */ QStringLiteral("#FFFFFF"),
         /* icons */ QStringLiteral("light"),
-        /* logo */ QStringLiteral("#2B2A29"),   // the artwork's own colour
+        /* logo */ QString(),                  // the artwork's own gradient
 
         /* plotGrid */ QStringLiteral("#E2E8F0"),
         /* measured */ QStringLiteral("#286FC4"),
@@ -245,6 +245,12 @@ QString buttonStyle()
             " border-color: @accentHoverBorder; }"
             "QPushButton[variant=\"primary\"]:pressed { background-color: @accentPressed;"
             " border-color: @accentPressed; }"
+            // An icon-only button that closes its card: no fill until pointed at,
+            // so it does not compete with the card's actions.
+            "QPushButton[variant=\"ghost\"] { background-color: transparent;"
+            " border-color: transparent; padding: 4px; }"
+            "QPushButton[variant=\"ghost\"]:hover { background-color: @hover; }"
+            "QPushButton[variant=\"ghost\"]:pressed { background-color: @buttonPressed; }"
             "QPushButton#EmergStopPushButton { background-color: @danger;"
             " border-color: @dangerHover; color: @onDanger; font-weight: 700; }"
             "QPushButton#EmergStopPushButton:hover { background-color: @dangerHover; }"
@@ -624,6 +630,11 @@ QColor ThemeManager::secondaryColor(const QString &theme)
     return color(tokens(theme).secondary);
 }
 
+QColor ThemeManager::secondaryTextColor(const QString &theme)
+{
+    return color(tokens(theme).textSecondary);
+}
+
 QColor ThemeManager::restoreIconColor(const QString &theme)
 {
     return color(tokens(theme).textMuted);
@@ -634,18 +645,24 @@ QColor ThemeManager::restoreIconHoverColor(const QString &theme)
     return color(tokens(theme).accentMark);
 }
 
-QPixmap ThemeManager::logo(const QString &theme, int width)
+QPixmap ThemeManager::logo(const QString &theme, int height, qreal devicePixelRatio)
 {
-    // The artwork is a single-colour mark (the wordmark is cut out of its box and
-    // shows the surface behind), so it is scaled first and then flood-tinted:
-    // scaling a tinted copy would blur the tint into the transparent letters.
-    QPixmap out = QPixmap(QStringLiteral(":/icons/voltbro_logo.png"))
-                          .scaledToWidth(width, Qt::SmoothTransformation);
+    // Scaled from the large artwork to the device pixels it is drawn on, so it stays
+    // sharp on a HiDPI screen. The dark gradient end is lost on the dark surfaces, so
+    // there the mark is flood-tinted after scaling: scaling a tinted copy would blur
+    // the tint into the transparent edges.
+    QPixmap out = QPixmap(QStringLiteral(":/icons/vbcore.png"))
+                          .scaledToHeight(qRound(height * devicePixelRatio),
+                                          Qt::SmoothTransformation);
     if (out.isNull())
         return out;
-    QPainter painter(&out);
-    painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
-    painter.fillRect(out.rect(), color(tokens(theme).logo));
+    out.setDevicePixelRatio(devicePixelRatio);
+    const QString tint = tokens(theme).logo;
+    if (!tint.isEmpty()) {
+        QPainter painter(&out);
+        painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+        painter.fillRect(out.rect(), color(tint));
+    }
     return out;
 }
 

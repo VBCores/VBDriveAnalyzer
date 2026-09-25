@@ -100,6 +100,21 @@ constexpr int kHeaderRefreshHz = 30;
 /// Shown in the header for a value that is not known.
 const QString kNoValue = QStringLiteral("—");
 
+/// Height of the VBCORES logo in the header, in logical pixels.
+constexpr int kLogoHeight = 20;
+
+/// The Date column of the recent-results list: "25.09 16:55" for a test of this
+/// year, and the year instead of the time for an older one, so no two years read
+/// alike. The seconds are in the row's tooltip.
+QString listDate(const storage::TestEntry &entry)
+{
+    if (!entry.started.isValid())
+        return entry.date;
+    if (entry.started.date().year() == QDate::currentDate().year())
+        return entry.started.toString(QStringLiteral("dd.MM HH:mm"));
+    return entry.started.toString(QStringLiteral("dd.MM.yyyy"));
+}
+
 /// After a register write, an actuator that stops sending heartbeats within this
 /// window is taken to be restarting to apply the values. It covers the heartbeat
 /// timeout plus a margin.
@@ -273,6 +288,8 @@ MainWindow::MainWindow(TranslationController *translation, QWidget *parent)
                                 ui->RunLiveTestPushButton}) {
         button->setProperty("variant", "primary");
     }
+    for (QPushButton *button : {ui->closePage2PushButton, ui->closeComparePushButton})
+        button->setProperty("variant", "ghost");
 
     m_statusMessageLabel = new QLabel(this);
     m_statusMessageLabel->setProperty("role", "caption");
@@ -631,6 +648,12 @@ void MainWindow::applyUiSettings()
             ui->PausePltBtn->isChecked() ? QStringLiteral("play_white")
                                          : QStringLiteral("pause_white"),
             m_config.ui.theme));
+    for (QPushButton *button : {ui->closePage2PushButton, ui->closeComparePushButton})
+        button->setIcon(ThemeManager::icon(QStringLiteral("close_white"), m_config.ui.theme, 14));
+    ui->LogoLabel->setPixmap(ThemeManager::logo(m_config.ui.theme, kLogoHeight,
+                                                ui->LogoLabel->devicePixelRatioF()));
+    // The dates in the recent-results list carry the theme's secondary text colour.
+    populateTestList(selectedTestFolder());
 
     // Values typed in the old unit are converted rather than reinterpreted: 90 deg
     // must not become 90 rad, least of all on a drive Live Test is moving. They are
@@ -2858,12 +2881,16 @@ void MainWindow::onRecentTestsScanned()
             found.push_back(entry);
     }
     m_tests = std::move(found);
-    QString selected;
+    populateTestList(selectedTestFolder());
+}
+
+QString MainWindow::selectedTestFolder() const
+{
     if (compareActive())
-        selected = m_compare->hasSecond() ? m_compare->secondEntry().folder : QString();
-    else if (m_resultsCard->hasTest())
-        selected = m_resultsCard->entry().folder;
-    populateTestList(selected);
+        return m_compare->hasSecond() ? m_compare->secondEntry().folder : QString();
+    if (m_resultsCard->hasTest())
+        return m_resultsCard->entry().folder;
+    return QString();
 }
 
 void MainWindow::populateTestList(const QString &selectFolder)
@@ -2885,10 +2912,12 @@ void MainWindow::populateTestList(const QString &selectFolder)
     tree->clear();
     QTreeWidgetItem *selected = nullptr;
     const bool comparing = compareActive();
+    const QBrush dateColor(ThemeManager::secondaryTextColor(m_config.ui.theme));
     for (const storage::TestEntry *entry : std::as_const(shown)) {
-        auto *item = new QTreeWidgetItem(tree, {entry->testName, entry->date, entry->time});
+        auto *item = new QTreeWidgetItem(tree, {entry->testName, listDate(*entry)});
         item->setData(0, Qt::UserRole, entry->folder);
-        QString tooltip = QDir::toNativeSeparators(entry->folder);
+        QString tooltip = entry->date + QLatin1Char(' ') + entry->time + QLatin1Char('\n')
+                + QDir::toNativeSeparators(entry->folder);
         // In compare mode the list offers what can be put beside the main test
         // (REQ-UI-RECENT-06); the main test itself is marked.
         if (comparing) {
@@ -2906,23 +2935,28 @@ void MainWindow::populateTestList(const QString &selectFolder)
         }
         for (int column = 0; column < tree->columnCount(); ++column)
             item->setToolTip(column, tooltip);
+        // A disabled row keeps the greyed-out look the palette gives it.
+        if (item->flags() & Qt::ItemIsEnabled)
+            item->setForeground(1, dateColor);
         if (entry->folder == selectFolder)
             selected = item;
     }
     if (selected)
         tree->setCurrentItem(selected);
 
-    // Room for the date, the time and a readable name: the sidebar is narrow, and a
-    // name squeezed down to "m..." tells the tests apart no better than nothing.
+    // Room for the date and a readable name: the sidebar is narrow, and a name
+    // squeezed down to "m..." tells the tests apart no better than nothing.
     const QFontMetrics metrics(tree->font());
     const int padding = 2 * metrics.averageCharWidth();
-    const int date = qMax(metrics.horizontalAdvance(QStringLiteral("0000-00-00")),
-                          metrics.horizontalAdvance(tree->headerItem()->text(1)));
-    const int time = qMax(metrics.horizontalAdvance(QStringLiteral("00:00:00")),
-                          metrics.horizontalAdvance(tree->headerItem()->text(2)));
+    const int date = std::max({metrics.horizontalAdvance(QStringLiteral("00.00 00:00")),
+                               metrics.horizontalAdvance(QStringLiteral("00.00.0000")),
+                               metrics.horizontalAdvance(tree->headerItem()->text(1))});
     const int name = metrics.averageCharWidth() * 12;
-    tree->setMinimumWidth(name + date + time + 3 * padding + 2 * tree->frameWidth()
-                          + tree->verticalScrollBar()->sizeHint().width());
+    // The columns' own floor can be wider than that, and a list narrower than the
+    // floor keeps a horizontal scroll bar for the sake of a pixel or two.
+    tree->setMinimumWidth(qMax(name + date + 2 * padding + 2 * tree->frameWidth()
+                                       + tree->verticalScrollBar()->sizeHint().width(),
+                               m_testListColumns->minimumViewWidth()));
     m_testListColumns->fit();
 }
 
@@ -3574,6 +3608,8 @@ void MainWindow::applyConfig(const AppConfig &config)
 void MainWindow::setupHeaderUi()
 {
     ui->verLbl->setText(QStringLiteral("v") + QStringLiteral(VBDRIVEANALYZER_VERSION));
+    // The logo keeps clear of the name beside it and of the Connect button below.
+    ui->LogoLabel->setContentsMargins(0, 0, 10, 4);
 
     m_link = new DriveLink(this);
     connect(m_link, &DriveLink::connectionFailed, this, &MainWindow::onConnectionFailed);
@@ -4076,6 +4112,14 @@ void MainWindow::updateHeaderLabels()
 {
     QLabel *const valueLabels[] = {ui->DeviceNameLabel, ui->VoltageLabel, ui->MotorTempLabel,
                                    ui->McuTempLabel, ui->ktLabel};
+    // Without a drive there is no model to name; a lone dash between two separators
+    // reads as a glitch, so the cell goes away instead.
+    const QString model = m_connected && m_currentNode >= 0
+            ? m_drives.value(static_cast<quint8>(m_currentNode)).model
+            : QString();
+    ui->DeviceNameLabel->setVisible(!model.isEmpty());
+    ui->HeaderSeparatorLine3->setVisible(!model.isEmpty());
+
     if (!m_connected || m_currentNode < 0) {
         for (QLabel *label : valueLabels) {
             label->setText(kNoValue);
@@ -4092,8 +4136,7 @@ void MainWindow::updateHeaderLabels()
         return unit.isEmpty() ? text : text + QLatin1Char(' ') + unit;
     };
 
-    const QString model = m_drives.value(static_cast<quint8>(m_currentNode)).model;
-    ui->DeviceNameLabel->setText(model.isEmpty() ? kNoValue : model);
+    ui->DeviceNameLabel->setText(model);
     ui->VoltageLabel->setText(number(currentValue(registers::kBusVoltage), 1, tr("V")));
 
     // The temperature registers are in kelvin; the header shows Celsius and flags a
@@ -4217,6 +4260,9 @@ void MainWindow::updateUiState()
     // Live Test cannot be opened without a drive.
     setComboItemEnabled(ui->NewTestComboBox, kNewTestLiveTest, haveDrive,
                         tr("Connect an actuator to open Live Test."));
+    // Get k_t and Performance have no working test behind their pages yet.
+    for (const int row : {kNewTestGetKt, kNewTestPerformance})
+        setComboItemEnabled(ui->NewTestComboBox, row, false, tr("This test is not available yet."));
     updateBenchAvailability();
 
     // The results card acts on the stored test it shows.

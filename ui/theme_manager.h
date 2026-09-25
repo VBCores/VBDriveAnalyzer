@@ -43,12 +43,16 @@ public:
     static QColor setpointColor(const QString &theme);
     static QColor secondaryColor(const QString &theme);
 
+    /// Captions and the second column of the recent-results list.
+    static QColor secondaryTextColor(const QString &theme);
+
     static QColor restoreIconColor(const QString &theme);
     static QColor restoreIconHoverColor(const QString &theme);
 
-    /// The Voltbro logo scaled to `width` and tinted for the theme. One piece of
-    /// artwork serves both themes, so the mark looks the same in each.
-    static QPixmap logo(const QString &theme, int width);
+    /// The VBCORES logo, `height` logical pixels tall, for a screen of the given
+    /// device pixel ratio. The light theme shows the brand gradient; the dark one a
+    /// light single-colour mark, since the gradient's dark end vanishes there.
+    static QPixmap logo(const QString &theme, int height, qreal devicePixelRatio);
 };
 
 #endif // VBDA_UI_THEME_MANAGER_H

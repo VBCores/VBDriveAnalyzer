@@ -1,11 +1,11 @@
 #include "control/trajectory_worker.h"
 
+#include "control/cycle_timing.h"
 #include "transport/drive_link.h"
 
 #include <QMutexLocker>
 
 #include <chrono>
-#include <thread>
 
 namespace {
 /// Set-points are handed to the plot in batches at about this rate, so the GUI thread
@@ -33,7 +33,7 @@ void TrajectoryWorker::start(const TrajectoryParams &params)
     updateParams(params);
     m_stopRequested.store(false);
     m_running.store(true);
-    m_thread.start(QThread::TimeCriticalPriority);
+    m_thread.start(); // run() raises its own priority
 }
 
 void TrajectoryWorker::stop()
@@ -60,6 +60,7 @@ TrajectoryParams TrajectoryWorker::currentParams() const
 
 void TrajectoryWorker::run()
 {
+    cycle_timing::enterRealtime();
     using clock = std::chrono::steady_clock;
     const auto period = std::chrono::nanoseconds(1'000'000'000LL / kMitRateHz);
     const int reportEvery = qMax(1, kMitRateHz / kSetpointReportHz);
@@ -102,10 +103,6 @@ void TrajectoryWorker::run()
 
         // If a cycle overran, drop the missed slots instead of trying to catch up in
         // a burst, which would flood the bus.
-        const auto now = clock::now();
-        if (nextDeadline < now)
-            nextDeadline = now;
-        else
-            std::this_thread::sleep_until(nextDeadline);
+        cycle_timing::waitForNextCycle(&nextDeadline, stepTime, period);
     }
 }

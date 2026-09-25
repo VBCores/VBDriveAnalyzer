@@ -2,6 +2,7 @@
 #define VBDA_UI_RESIZABLE_COLUMNS_H
 
 #include <QObject>
+#include <QVector>
 
 QT_BEGIN_NAMESPACE
 class QAbstractItemView;
@@ -26,12 +27,20 @@ public:
     void fit();
     /// Forgets the user's widths, e.g. when the view shows something else, and fits.
     void reset();
+    /// The narrowest the view can be for fit() to leave no horizontal scroll bar:
+    /// every column at its contents and the stretch column at its floor, plus the
+    /// frame and room for a vertical scroll bar.
+    int minimumViewWidth() const;
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
     void onSectionResized(int logicalIndex);
+    /// What each column needs for its contents and its title.
+    QVector<int> contentWidths() const;
+    /// The least the stretch column is shrunk to, given what it needs.
+    int stretchFloor(int needed) const;
 
     QAbstractItemView *m_view = nullptr;
     QHeaderView *m_header = nullptr;

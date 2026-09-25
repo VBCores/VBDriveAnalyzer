@@ -59,6 +59,8 @@ set(PROJECT_SOURCES
 
     control/bandwidth.cpp
     control/bandwidth.h
+    control/cycle_timing.cpp
+    control/cycle_timing.h
     control/freq_response.cpp
     control/freq_response.h
     control/freq_response_session.cpp

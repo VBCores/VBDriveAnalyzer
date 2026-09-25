@@ -1,13 +1,13 @@
 #include "control/freq_response_worker.h"
 
 #include "analysis/freq_resp_analysis.h"
+#include "control/cycle_timing.h"
 #include "transport/drive_link.h"
 
 #include <QMutexLocker>
 
 #include <chrono>
 #include <cmath>
-#include <thread>
 
 namespace {
 /// Set-points are handed to the plot in batches at about this rate, as in
@@ -36,7 +36,7 @@ void FreqRespWorker::start()
     m_stopRequested.store(false);
     m_steps.clear();
     m_steps.reserve(static_cast<size_t>(m_plan.totalSteps()));
-    m_thread.start(QThread::TimeCriticalPriority);
+    m_thread.start(); // run() raises its own priority
 }
 
 void FreqRespWorker::stop()
@@ -68,6 +68,7 @@ std::vector<FreqRespStep> FreqRespWorker::takeSteps()
 
 void FreqRespWorker::run()
 {
+    cycle_timing::enterRealtime();
     const int sweeps = static_cast<int>(m_plan.sweeps.size());
     for (int s = 0; s < sweeps; ++s) {
         const FreqRespSpec &spec = m_plan.sweeps[static_cast<size_t>(s)];
@@ -172,11 +173,7 @@ FreqRespPoint FreqRespWorker::runStep(const FreqRespSpec &spec, int sweep, int i
             batch.clear();
         }
 
-        const auto now = clock::now();
-        if (nextDeadline < now)
-            nextDeadline = now;
-        else
-            std::this_thread::sleep_until(nextDeadline);
+        cycle_timing::waitForNextCycle(&nextDeadline, stepTime, period);
     }
 
     // The sine ends at zero but still moving; the drive is held at a zero reference

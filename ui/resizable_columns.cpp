@@ -3,7 +3,7 @@
 #include <QAbstractItemView>
 #include <QEvent>
 #include <QHeaderView>
-#include <QVector>
+#include <QScrollBar>
 
 ResizableColumns::ResizableColumns(QAbstractItemView *view, QHeaderView *header,
                                    int stretchColumn)
@@ -34,25 +34,46 @@ void ResizableColumns::reset()
     fit();
 }
 
+QVector<int> ResizableColumns::contentWidths() const
+{
+    QVector<int> widths(m_header->count());
+    for (int column = 0; column < widths.size(); ++column) {
+        const int header = m_header->isHidden() ? 0 : m_header->sectionSizeHint(column);
+        widths[column] = qMax(header, m_view->sizeHintForColumn(column));
+    }
+    return widths;
+}
+
+int ResizableColumns::stretchFloor(int needed) const
+{
+    return qMin(needed, 3 * m_header->minimumSectionSize());
+}
+
+int ResizableColumns::minimumViewWidth() const
+{
+    const QVector<int> widths = contentWidths();
+    int total = 0;
+    for (int column = 0; column < widths.size(); ++column)
+        total += column == m_stretchColumn ? stretchFloor(widths.at(column)) : widths.at(column);
+    return total + 2 * m_view->frameWidth() + m_view->verticalScrollBar()->sizeHint().width();
+}
+
 void ResizableColumns::fit()
 {
     const int count = m_header->count();
     if (m_userResized || count == 0)
         return;
 
-    QVector<int> widths(count);
+    QVector<int> widths = contentWidths();
     int total = 0;
-    for (int column = 0; column < count; ++column) {
-        const int header = m_header->isHidden() ? 0 : m_header->sectionSizeHint(column);
-        widths[column] = qMax(header, m_view->sizeHintForColumn(column));
-        total += widths[column];
-    }
+    for (const int width : std::as_const(widths))
+        total += width;
     // The stretch column takes up the room left over, or gives up what is missing,
     // so the columns fill the view without a horizontal scroll bar. Below a sensible
     // width it stops shrinking and the view scrolls instead.
     const int spare = m_view->viewport()->width() - total;
     if (m_stretchColumn >= 0 && m_stretchColumn < count) {
-        const int least = qMin(widths.at(m_stretchColumn), 3 * m_header->minimumSectionSize());
+        const int least = stretchFloor(widths.at(m_stretchColumn));
         widths[m_stretchColumn] = qMax(least, widths.at(m_stretchColumn) + spare);
     }
 

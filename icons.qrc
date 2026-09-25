@@ -1,6 +1,7 @@
 <RCC>
     <qresource prefix="/icons">
         <file alias="check_white.svg">icons/check_white.svg</file>
+        <file alias="close_white.svg">icons/close_white.svg</file>
         <file alias="icon.png">icons/icon.png</file>
         <file alias="pause_white.svg">icons/pause_white.svg</file>
         <file alias="play_white.svg">icons/play_white.svg</file>
@@ -19,6 +20,7 @@
         <file alias="spin_up_dark.svg">icons/spin_up_dark.svg</file>
         <file alias="spin_up_light_disabled.svg">icons/spin_up_light_disabled.svg</file>
         <file alias="spin_up_light.svg">icons/spin_up_light.svg</file>
+        <file alias="vbcore.png">icons/vbcore.png</file>
         <file alias="voltbro_logo.png">icons/voltbro_logo.png</file>
     </qresource>
 </RCC>
