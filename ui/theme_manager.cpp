@@ -9,6 +9,7 @@
 #include <QPainter>
 #include <QPalette>
 #include <QPixmap>
+#include <QStringList>
 #include <QStyle>
 #include <QWidget>
 
@@ -61,6 +62,10 @@ struct Tokens
     QString buttonDisabledBorder;
     QString buttonDisabledText;
 
+    // Readings approaching a limit, and a live connection.
+    QString warning;
+    QString success;
+
     QString danger;
     QString dangerHover;
     QString dangerPressed;
@@ -108,6 +113,9 @@ const Tokens &darkTokens()
         /* buttonDisabled */ QStringLiteral("transparent"),
         /* buttonDisabledBorder */ QStringLiteral("#3B3F45"),
         /* buttonDisabledText */ QStringLiteral("#6F7680"),
+
+        /* warning */ QStringLiteral("#E5A93B"),
+        /* success */ QStringLiteral("#4CAF50"),
 
         /* danger */ QStringLiteral("#A8232A"),
         /* dangerHover */ QStringLiteral("#C4383F"),
@@ -157,6 +165,9 @@ const Tokens &lightTokens()
         /* buttonDisabled */ QStringLiteral("transparent"),
         /* buttonDisabledBorder */ QStringLiteral("#E2E8F0"),
         /* buttonDisabledText */ QStringLiteral("#A5B1C0"),
+
+        /* warning */ QStringLiteral("#B45309"),
+        /* success */ QStringLiteral("#15803D"),
 
         /* danger */ QStringLiteral("#C0392B"),
         /* dangerHover */ QStringLiteral("#A93226"),
@@ -210,6 +221,8 @@ QString fill(QString qss, const Tokens &t)
         { QStringLiteral("buttonDisabledText"), &t.buttonDisabledText },
         { QStringLiteral("buttonDisabled"), &t.buttonDisabled },
         { QStringLiteral("button"), &t.button },
+        { QStringLiteral("warning"), &t.warning },
+        { QStringLiteral("success"), &t.success },
         { QStringLiteral("dangerHover"), &t.dangerHover },
         { QStringLiteral("dangerPressed"), &t.dangerPressed },
         { QStringLiteral("danger"), &t.danger },
@@ -322,6 +335,45 @@ QString radioStyle()
             " border-color: @border; }"
             "QRadioButton::indicator:checked:disabled { border-color: @border;"
             " image: url(:/icons/radio_dot_@icons_disabled.svg); }");
+}
+
+/// Radio buttons tagged `segment` (first, middle or last) draw as one row of joined
+/// buttons, the checked one filled in the accent: a short set of choices then takes
+/// one line instead of a column. They stay radio buttons, so their exclusivity and
+/// signals are untouched; only the indicator is dropped. Qt matches a property only
+/// by value, so every rule names the three positions.
+QString segmentStyle()
+{
+    const auto each = [](const char *suffix) {
+        QStringList selectors;
+        for (const char *position : {"first", "middle", "last"}) {
+            selectors << QStringLiteral("QRadioButton[segment=\"%1\"]%2")
+                                 .arg(QLatin1String(position), QLatin1String(suffix));
+        }
+        return selectors.join(QStringLiteral(", "));
+    };
+    return each("") + QStringLiteral(" { border: 1px solid @inputBorder; border-left: none;"
+                                     " background-color: @base; color: @text;"
+                                     " padding: 4px 12px; spacing: 0px; min-height: 20px; }")
+            + QStringLiteral("QRadioButton[segment=\"first\"] { border-left: 1px solid @inputBorder;"
+                             " border-top-left-radius: 6px; border-bottom-left-radius: 6px; }"
+                             "QRadioButton[segment=\"last\"] { border-top-right-radius: 6px;"
+                             " border-bottom-right-radius: 6px; }")
+            + each(":hover") + QStringLiteral(" { background-color: @hover; }")
+            + each(":checked")
+            + QStringLiteral(" { background-color: @accent; color: @onAccent; }")
+            + each(":disabled")
+            + QStringLiteral(" { background-color: @baseDisabled; color: @textDisabled; }")
+            + each(":checked:disabled")
+            + QStringLiteral(" { background-color: @inputBorder; color: @card; }")
+            // Every indicator rule of radioStyle() is matched here, each state
+            // included, since a rule with more pseudo-states would win otherwise.
+            + QStringList{each("::indicator"), each("::indicator:hover"),
+                          each("::indicator:checked"), each("::indicator:checked:hover"),
+                          each("::indicator:disabled"), each("::indicator:checked:disabled")}
+                      .join(QStringLiteral(", "))
+            + QStringLiteral(" { width: 0px; height: 0px; border: none; image: none;"
+                             " background-color: transparent; }");
 }
 
 /// Sliders: the travelled part of the groove carries the accent, the handle is a
@@ -487,9 +539,48 @@ QString statusStyle()
             " padding: 3px; }"
             "QLabel[role=\"caption\"] { color: @textSecondary; }"
             "QLabel[role=\"value\"] { color: @text; font-weight: 600; }"
-            "QLabel[role=\"unit\"] { color: @textMuted; }"
-            // A reading past its safety limit, e.g. a temperature in the header.
-            "QLabel[state=\"error\"] { color: @danger; font-weight: 600; }");
+            "QLabel[role=\"unit\"] { color: @textMuted; }");
+}
+
+/// Three levels of heading and the reading tiles of the header, sized from the
+/// base font so they follow the font-size preference:
+///   overline - the small capitals above a title ("NEW TEST") and the sidebar captions;
+///   title    - what the page shows ("Frequency Response");
+///   section  - a block within the page ("Conditions", "Live Signal");
+///   subsection - a group of fields within a form ("Signal", "Kp sweep"), drawn like
+///              the title of a nested group box;
+///   header   - the application name in the header, a section heading 5 pt larger.
+/// A tile is a small caption over its value. The state rules come last so that a
+/// reading near or past its limit recolours the value it is set on.
+QString typographyStyle(int fontSize)
+{
+    return QStringLiteral(
+                   "QLabel[role=\"overline\"] { font-size: %1pt; font-weight: 600;"
+                   " color: @textSecondary; }"
+                   "QLabel[role=\"title\"] { font-size: %2pt; font-weight: 600; color: @text;"
+                   // A styled box gives QLabel a frame, and a framed label indents
+                   // its text unless told not to.
+                   " padding: 0px 0px 4px 0px; qproperty-indent: 0; }"
+                   "QLabel[role=\"section\"] { font-size: %3pt; font-weight: 600; color: @text; }"
+                   "QLabel[role=\"header\"] { font-size: %4pt; font-weight: 600; color: @text; }"
+                   "QLabel[role=\"subsection\"] { font-weight: 600; color: @textSecondary;"
+                   " padding: 6px 0px 0px 0px; qproperty-indent: 0; }"
+                   "QLabel[role=\"statCaption\"] { font-size: %1pt; color: @textSecondary; }"
+                   "QLabel[role=\"statValue\"] { font-size: %3pt; font-weight: 600; color: @text; }"
+                   // The link state beside Connect.
+                   "QLabel[role=\"dot\"] { min-width: 10px; max-width: 10px; min-height: 10px;"
+                   " max-height: 10px; border-radius: 5px; background-color: @textMuted; }"
+                   "QLabel[role=\"dot\"][state=\"busy\"] { background-color: @warning; }"
+                   "QLabel[role=\"dot\"][state=\"on\"] { background-color: @success; }"
+                   // A reading near its safety limit, and one past it, e.g. a
+                   // temperature in the header. The error text takes the lighter
+                   // danger shade: the button fill is too deep to read on the dark card.
+                   "QLabel[state=\"warning\"] { color: @warning; font-weight: 600; }"
+                   "QLabel[state=\"error\"] { color: @dangerHover; font-weight: 600; }")
+            .arg(qMax(6, fontSize - 2))
+            .arg(fontSize + 4)
+            .arg(fontSize + 1)
+            .arg(fontSize + 4);
 }
 
 QColor color(const QString &hex)
@@ -559,8 +650,8 @@ void ThemeManager::applyApplicationTheme(QApplication &app, const UiSettings &se
                     .arg(settings.font_size)
                     .arg(settings.font_size + 6)
             + buttonStyle() + cardStyle() + inputStyle() + spinBoxStyle() + checkBoxStyle()
-            + radioStyle() + sliderStyle() + tabStyle() + itemViewStyle() + scrollAreaStyle()
-            + statusStyle();
+            + radioStyle() + segmentStyle() + sliderStyle() + tabStyle() + itemViewStyle() + scrollAreaStyle()
+            + statusStyle() + typographyStyle(settings.font_size);
 
     app.setPalette(paletteFor(t));
     app.setStyleSheet(fill(styleSheet, t));

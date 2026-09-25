@@ -24,6 +24,7 @@
 #include "ui/results_card_controller.h"
 #include "ui/spinbox_setup.h"
 #include "ui/test_result_view.h"
+#include "ui/signal_preview.h"
 #include "ui/theme_manager.h"
 #include "ui/translation_controller.h"
 #include "version.h"
@@ -102,6 +103,9 @@ const QString kNoValue = QStringLiteral("—");
 
 /// Height of the VBCORES logo in the header, in logical pixels.
 constexpr int kLogoHeight = 20;
+
+/// Share of a temperature limit from which the header shows the reading as a warning.
+constexpr double kTempWarningShare = 0.9;
 
 /// The Date column of the recent-results list: "25.09 16:55" for a test of this
 /// year, and the year instead of the time for an older one, so no two years read
@@ -234,6 +238,16 @@ void setLayoutWidgetsVisible(QLayout *layout, bool visible)
     }
 }
 
+/// Puts a test page into its idle or its running look: before Run Test the right
+/// side previews the signal, from Run Test on it shows the progress and the live
+/// plot. The preview sits in the same column, so only one of the two is ever shown.
+void showRunSide(QLayout *runLayout, QLayout *previewHeader, QWidget *previewPlot, bool running)
+{
+    setLayoutWidgetsVisible(runLayout, running);
+    setLayoutWidgetsVisible(previewHeader, !running);
+    previewPlot->setVisible(!running);
+}
+
 /// Which of the four Reference Value radio buttons is on.
 RefValue refValueFromRadios(const QRadioButton *position, const QRadioButton *positionVelocity,
                             const QRadioButton *velocity, const QRadioButton *torque)
@@ -288,8 +302,10 @@ MainWindow::MainWindow(TranslationController *translation, QWidget *parent)
                                 ui->RunLiveTestPushButton}) {
         button->setProperty("variant", "primary");
     }
-    for (QPushButton *button : {ui->closePage2PushButton, ui->closeComparePushButton})
+    for (QPushButton *button :
+         {ui->closePage2PushButton, ui->closeComparePushButton, ui->PreferencesPushButton}) {
         button->setProperty("variant", "ghost");
+    }
 
     m_statusMessageLabel = new QLabel(this);
     m_statusMessageLabel->setProperty("role", "caption");
@@ -385,6 +401,76 @@ void MainWindow::setupPlotUi()
     ui->PausePltBtn->setCheckable(true);
     connect(ui->PausePltBtn, &QPushButton::toggled, this, &MainWindow::setLivePlotPaused);
     setMeasurementReadoutVisible(ui->PausePltBtn->isChecked());
+
+    m_trajPreview = new SignalPreview(this);
+    m_freqPreview = new SignalPreview(this);
+    m_bwPreview = new SignalPreview(this);
+    m_trajPreview->setupPlot(ui->TrajRespPreviewPlotLabel);
+    m_freqPreview->setupPlot(ui->FreqRespPreviewPlotLabel);
+    m_bwPreview->setupPlot(ui->BwPreviewPlotLabel);
+
+    // The previews follow the conditions as they are typed. A burst of changes (a
+    // held arrow key, conditions restored from the config) is drawn once.
+    m_previewTimer = new QTimer(this);
+    m_previewTimer->setSingleShot(true);
+    m_previewTimer->setInterval(50);
+    connect(m_previewTimer, &QTimer::timeout, this, &MainWindow::updateSignalPreviews);
+    for (QGroupBox *page : {ui->TrajRespGroupBox, ui->FreqRespGroupBox, ui->BwGroupBox}) {
+        for (QSpinBox *box : page->findChildren<QSpinBox *>())
+            connect(box, &QSpinBox::valueChanged, m_previewTimer, qOverload<>(&QTimer::start));
+        for (QDoubleSpinBox *box : page->findChildren<QDoubleSpinBox *>()) {
+            connect(box, &QDoubleSpinBox::valueChanged, m_previewTimer,
+                    qOverload<>(&QTimer::start));
+        }
+        for (QRadioButton *button : page->findChildren<QRadioButton *>())
+            connect(button, &QRadioButton::toggled, m_previewTimer, qOverload<>(&QTimer::start));
+    }
+}
+
+void MainWindow::updateSignalPreviews()
+{
+    const AngleUnit unit = angleUnit();
+
+    // The spec carries the drive's units; the preview shows the amplitude as typed.
+    if (validateTrajRespConditions()) {
+        TrajRespSpec spec = collectTrajRespSpec();
+        spec.amplitude = ui->TrajRespAmplitudeSpinBox->value();
+        m_trajPreview->setCurve(SignalPreview::trajRespCurve(spec),
+                                SignalPreview::valueLabel(spec.ref, unit));
+        ui->TrajRespPreviewSummaryLabel->setText(
+                tr("Duration: %1").arg(durationText(spec.duration())));
+    } else {
+        m_trajPreview->clear();
+        ui->TrajRespPreviewSummaryLabel->clear();
+    }
+
+    if (validateFreqRespConditions()) {
+        const FreqRespSpec spec = collectFreqRespSpec();
+        m_freqPreview->setCurve(SignalPreview::sweepCurve(spec), SignalPreview::frequencyLabel());
+        ui->FreqRespPreviewSummaryLabel->setText(tr("%1 frequencies · Duration: %2")
+                                                         .arg(spec.frequencies.size())
+                                                         .arg(durationText(spec.duration())));
+    } else {
+        m_freqPreview->clear();
+        ui->FreqRespPreviewSummaryLabel->clear();
+    }
+
+    // Every pair of the grid sends the same sweep; one of them stands for all.
+    const BandwidthSpec bandwidth = collectBandwidthSpec();
+    if (validateBandwidthConditions() && bandwidth.pairCount() > 0) {
+        FreqRespSpec sweep;
+        sweep.frequencies = bandwidth.frequencies;
+        m_bwPreview->setCurve(SignalPreview::sweepCurve(sweep), SignalPreview::frequencyLabel());
+        ui->BwPreviewSummaryLabel->setText(
+                bandwidth.pairCount() == 1
+                        ? tr("Duration: %1").arg(durationText(sweep.duration()))
+                        : tr("One of %1 runs · %2 each")
+                                  .arg(bandwidth.pairCount())
+                                  .arg(durationText(sweep.duration())));
+    } else {
+        m_bwPreview->clear();
+        ui->BwPreviewSummaryLabel->clear();
+    }
 }
 
 void MainWindow::setupSpinBoxesUi()
@@ -644,12 +730,13 @@ void MainWindow::applyUiSettings()
     for (RestoreLabel *label : findChildren<RestoreLabel *>())
         label->applyColors(restoreNormal, restoreHover);
 
-    ui->PausePltBtn->setIcon(ThemeManager::icon(
-            ui->PausePltBtn->isChecked() ? QStringLiteral("play_white")
-                                         : QStringLiteral("pause_white"),
-            m_config.ui.theme));
+    for (SignalPreview *preview : {m_trajPreview, m_freqPreview, m_bwPreview})
+        preview->applySettings(m_config.ui);
+    updatePauseButton();
     for (QPushButton *button : {ui->closePage2PushButton, ui->closeComparePushButton})
         button->setIcon(ThemeManager::icon(QStringLiteral("close_white"), m_config.ui.theme, 14));
+    ui->PreferencesPushButton->setIcon(
+            ThemeManager::icon(QStringLiteral("settings_white"), m_config.ui.theme, 18));
     ui->LogoLabel->setPixmap(ThemeManager::logo(m_config.ui.theme, kLogoHeight,
                                                 ui->LogoLabel->devicePixelRatioF()));
     // The dates in the recent-results list carry the theme's secondary text colour.
@@ -678,6 +765,8 @@ void MainWindow::applyUiSettings()
     }
     m_appliedAngleUnit = unit;
     m_haveAppliedAngleUnit = true;
+    // The previews are drawn in the angle unit.
+    m_previewTimer->start();
     updateTrajRespTexts();
     updateFreqRespTexts();
     updateBandwidthTexts();
@@ -716,6 +805,8 @@ AngleUnit MainWindow::angleUnit() const
 
 void MainWindow::retranslateDynamicTexts()
 {
+    updatePauseButton();
+    m_previewTimer->start();
     for (LivePlotController *plot : {m_getKtPlot, m_perfPlot, m_bwPlot, m_freqRespPlot,
                                      m_trajRespPlot, m_liveTestPlot}) {
         plot->retranslate();
@@ -811,15 +902,18 @@ void MainWindow::showPage(QWidget *page)
         // Opening the panel starts a new test: the progress of the previous one is
         // put away until Run Test.
         if (!m_trajSession->isActive() && !m_trajSaveWatcher->isRunning())
-            setLayoutWidgetsVisible(ui->TrajRespRunLayout, false);
+            showRunSide(ui->TrajRespRunLayout, ui->TrajRespPreviewHeaderLayout,
+                    ui->TrajRespPreviewPlotLabel, false);
     }
     if (page == ui->page7_newFreqResp && previous != page && !m_freqSession->isActive()
         && !m_freqSaveWatcher->isRunning()) {
-        setLayoutWidgetsVisible(ui->FreqRespRunLayout, false);
+        showRunSide(ui->FreqRespRunLayout, ui->FreqRespPreviewHeaderLayout,
+                    ui->FreqRespPreviewPlotLabel, false);
     }
     if (page == ui->page6_newBandwidth && previous != page && !m_bwSession->isActive()
         && !m_bwSaveWatcher->isRunning()) {
-        setLayoutWidgetsVisible(ui->BwRunLayout, false);
+        showRunSide(ui->BwRunLayout, ui->BwPreviewHeaderLayout,
+                    ui->BwPreviewPlotLabel, false);
     }
 }
 
@@ -1436,10 +1530,14 @@ void MainWindow::updateBenchAvailability()
     // The brake is driven through the testbench board; without it there is no
     // voltage to set.
     ui->brakeGroupBox->setEnabled(m_benchBrakeConnected);
-    ui->brakeGroupBox->setToolTip(
-            m_benchBrakeConnected ? QString()
-                                  : tr("The brake is not connected: the testbench board does "
-                                       "not answer."));
+    const QString brakeReason = m_benchBrakeConnected
+            ? QString()
+            : tr("The brake is not connected: the testbench board does not answer.");
+    ui->brakeGroupBox->setToolTip(brakeReason);
+    // Written out under the greyed-out box as well: a tooltip is found only by
+    // pointing at it.
+    ui->BrakeHintLabel->setText(brakeReason);
+    ui->BrakeHintLabel->setVisible(!m_benchBrakeConnected);
 
     const QString reason =
             tr("The DYN-200 torque sensor is not connected: the testbench board does not answer.");
@@ -1506,7 +1604,8 @@ void MainWindow::setupTrajRespUi()
     // Nothing has run yet: the progress side of the panel stays hidden until Run Test.
     m_trajRespPlot->setLiveMode(false);
     // The Run Test button sits in a layout of its own and stays.
-    setLayoutWidgetsVisible(ui->TrajRespRunLayout, false);
+    showRunSide(ui->TrajRespRunLayout, ui->TrajRespPreviewHeaderLayout,
+                    ui->TrajRespPreviewPlotLabel, false);
     updateTrajRespTexts();
 }
 
@@ -1613,7 +1712,8 @@ void MainWindow::onTrajRespRunClicked()
     ui->TrajRespProgressBar->setValue(0);
     m_trajRespPlot->clear();
     m_trajRespPlot->setLiveMode(true);
-    setLayoutWidgetsVisible(ui->TrajRespRunLayout, true);
+    showRunSide(ui->TrajRespRunLayout, ui->TrajRespPreviewHeaderLayout,
+                    ui->TrajRespPreviewPlotLabel, true);
 
     m_trajSession->setSafetyLimits(m_config.safety);
     m_trajSession->start(nodeId, spec, collectTrajRespRegisters());
@@ -2007,7 +2107,8 @@ void MainWindow::setupFreqRespUi()
 
     // Nothing has run yet: the progress side of the panel stays hidden until Run Test.
     m_freqRespPlot->setLiveMode(false);
-    setLayoutWidgetsVisible(ui->FreqRespRunLayout, false);
+    showRunSide(ui->FreqRespRunLayout, ui->FreqRespPreviewHeaderLayout,
+                    ui->FreqRespPreviewPlotLabel, false);
     updateFreqRespTexts();
 }
 
@@ -2096,7 +2197,8 @@ void MainWindow::onFreqRespRunClicked()
     ui->FreqRespProgressBar->setValue(0);
     m_freqRespPlot->clear();
     m_freqRespPlot->setLiveMode(true);
-    setLayoutWidgetsVisible(ui->FreqRespRunLayout, true);
+    showRunSide(ui->FreqRespRunLayout, ui->FreqRespPreviewHeaderLayout,
+                    ui->FreqRespPreviewPlotLabel, true);
     updateFreqRespTexts();
 
     m_freqSession->setSafetyLimits(m_config.safety);
@@ -2383,7 +2485,8 @@ void MainWindow::setupBandwidthUi()
 
     // Nothing has run yet: the progress side of the panel stays hidden until Run Test.
     m_bwPlot->setLiveMode(false);
-    setLayoutWidgetsVisible(ui->BwRunLayout, false);
+    showRunSide(ui->BwRunLayout, ui->BwPreviewHeaderLayout,
+                    ui->BwPreviewPlotLabel, false);
     updateBandwidthTexts();
     updateBandwidthEstimate();
 }
@@ -2530,7 +2633,8 @@ void MainWindow::onBandwidthRunClicked()
     ui->BwProgressBar->setValue(0);
     m_bwPlot->clear();
     m_bwPlot->setLiveMode(true);
-    setLayoutWidgetsVisible(ui->BwRunLayout, true);
+    showRunSide(ui->BwRunLayout, ui->BwPreviewHeaderLayout,
+                    ui->BwPreviewPlotLabel, true);
     updateBandwidthTexts();
 
     m_bwSession->setSafetyLimits(m_config.safety);
@@ -3535,10 +3639,18 @@ void MainWindow::onLiveSignalChanged(QComboBox *combo, LivePlotController *plot)
 void MainWindow::setLivePlotPaused(bool paused)
 {
     m_liveTestPlot->setLiveMode(!paused);
+    updatePauseButton();
+    setMeasurementReadoutVisible(paused);
+}
+
+void MainWindow::updatePauseButton()
+{
+    // Worded like Save Plot beside it; the icon shows what a click does.
+    const bool paused = ui->PausePltBtn->isChecked();
     ui->PausePltBtn->setIcon(ThemeManager::icon(
             paused ? QStringLiteral("play_white") : QStringLiteral("pause_white"),
             m_config.ui.theme));
-    setMeasurementReadoutVisible(paused);
+    ui->PausePltBtn->setText(paused ? tr("Resume") : tr("Pause"));
 }
 
 void MainWindow::setMeasurementReadoutVisible(bool visible)
@@ -3608,8 +3720,6 @@ void MainWindow::applyConfig(const AppConfig &config)
 void MainWindow::setupHeaderUi()
 {
     ui->verLbl->setText(QStringLiteral("v") + QStringLiteral(VBDRIVEANALYZER_VERSION));
-    // The logo keeps clear of the name beside it and of the Connect button below.
-    ui->LogoLabel->setContentsMargins(0, 0, 10, 4);
 
     m_link = new DriveLink(this);
     connect(m_link, &DriveLink::connectionFailed, this, &MainWindow::onConnectionFailed);
@@ -3635,6 +3745,30 @@ void MainWindow::setupHeaderUi()
             &MainWindow::onNodeIdSelected);
     connect(ui->PreferencesPushButton, &QPushButton::clicked, this,
             &MainWindow::onPreferencesClicked);
+}
+
+void MainWindow::updateConnectionDot()
+{
+    QLabel *dot = ui->ConnectionDotLabel;
+    if (m_disconnectPending) {
+        setStyleState(dot, "busy");
+        dot->setToolTip(tr("Disconnecting..."));
+    } else if (m_connecting) {
+        setStyleState(dot, "busy");
+        dot->setToolTip(tr("Connecting..."));
+    } else if (m_connected && m_currentNode >= 0 && !m_waitingForRestart) {
+        setStyleState(dot, "on");
+        dot->setToolTip(tr("Connected to actuator node %1").arg(m_currentNode));
+    } else if (m_connected) {
+        // Up, but with nothing to work with: no actuator found yet, or the one in
+        // use is restarting.
+        setStyleState(dot, "busy");
+        dot->setToolTip(m_waitingForRestart ? tr("The actuator is restarting")
+                                            : tr("Connected, no actuator found"));
+    } else {
+        setStyleState(dot, "");
+        dot->setToolTip(tr("Not connected"));
+    }
 }
 
 void MainWindow::lockConnectButtonWidth()
@@ -4112,14 +4246,6 @@ void MainWindow::updateHeaderLabels()
 {
     QLabel *const valueLabels[] = {ui->DeviceNameLabel, ui->VoltageLabel, ui->MotorTempLabel,
                                    ui->McuTempLabel, ui->ktLabel};
-    // Without a drive there is no model to name; a lone dash between two separators
-    // reads as a glitch, so the cell goes away instead.
-    const QString model = m_connected && m_currentNode >= 0
-            ? m_drives.value(static_cast<quint8>(m_currentNode)).model
-            : QString();
-    ui->DeviceNameLabel->setVisible(!model.isEmpty());
-    ui->HeaderSeparatorLine3->setVisible(!model.isEmpty());
-
     if (!m_connected || m_currentNode < 0) {
         for (QLabel *label : valueLabels) {
             label->setText(kNoValue);
@@ -4136,7 +4262,8 @@ void MainWindow::updateHeaderLabels()
         return unit.isEmpty() ? text : text + QLatin1Char(' ') + unit;
     };
 
-    ui->DeviceNameLabel->setText(model);
+    const QString model = m_drives.value(static_cast<quint8>(m_currentNode)).model;
+    ui->DeviceNameLabel->setText(model.isEmpty() ? kNoValue : model);
     ui->VoltageLabel->setText(number(currentValue(registers::kBusVoltage), 1, tr("V")));
 
     // The temperature registers are in kelvin; the header shows Celsius and flags a
@@ -4150,7 +4277,14 @@ void MainWindow::updateHeaderLabels()
         }
         const double celsius = units::kelvinToCelsius(kelvin);
         label->setText(QString::number(celsius, 'f', 1) + QStringLiteral(" °C"));
-        setStyleState(label, celsius > limitC ? "error" : "");
+        // Past the limit is the reading a test is stopped for; from 90 % of it the
+        // reading is flagged ahead of that.
+        const char *state = "";
+        if (celsius > limitC)
+            state = "error";
+        else if (celsius >= kTempWarningShare * limitC)
+            state = "warning";
+        setStyleState(label, state);
     };
     showTemperature(ui->MotorTempLabel, registers::kTempStator, m_config.safety.max_stator_temp_c);
     showTemperature(ui->McuTempLabel, registers::kTempMcu, m_config.safety.max_mcu_temp_c);
@@ -4219,6 +4353,7 @@ void MainWindow::updateUiState()
                                     : connected       ? tr("Disconnect")
                                     : m_connecting    ? tr("Connecting...")
                                                       : tr("Connect"));
+    updateConnectionDot();
     ui->NodeIdComboBox->setEnabled(connected && !anyTest && !driveBusy);
 
     // The other tests arrive in later stages, so they cannot be run yet even with a
@@ -4245,6 +4380,23 @@ void MainWindow::updateUiState()
             bwActive ? m_bwSession->state() != FreqRespSession::State::Finishing
                      : haveDrive && !driveBusy && !liveActive && !trajActive && !freqActive
                                && !saving && m_bwConditionsValid);
+    // Why Run Test cannot be pressed, under the button itself.
+    const auto showRunHint = [](QLabel *label, const QString &reason) {
+        label->setText(reason);
+        label->setVisible(!reason.isEmpty());
+    };
+    showRunHint(ui->TrajRespRunHintLabel,
+                trajActive ? QString()
+                           : runBlockedReason(m_trajConditionsValid,
+                                              liveActive || freqActive || bwActive));
+    showRunHint(ui->FreqRespRunHintLabel,
+                freqActive ? QString()
+                           : runBlockedReason(m_freqConditionsValid,
+                                              liveActive || trajActive || bwActive));
+    showRunHint(ui->BwRunHintLabel,
+                bwActive ? QString()
+                         : runBlockedReason(m_bwConditionsValid,
+                                            liveActive || trajActive || freqActive));
 
     // Run doubles as Stop, so it stays usable while starting; only the moment the
     // drive is being switched off leaves nothing to press.
@@ -4297,6 +4449,24 @@ void MainWindow::updateUiState()
     // Always available, connection or not.
     ui->PausePltBtn->setEnabled(true);
     ui->SavePltBtn->setEnabled(true);
+}
+
+QString MainWindow::runBlockedReason(bool conditionsValid, bool otherTestActive) const
+{
+    // In the order they would have to be dealt with.
+    if (!m_connected)
+        return tr("Connect to the actuator to run the test.");
+    if (m_currentNode < 0)
+        return tr("No actuator found.");
+    if (m_registerWriteBatch >= 0 || m_waitingForRestart)
+        return tr("The actuator is busy.");
+    if (otherTestActive)
+        return tr("Another test is running.");
+    if (testSaving())
+        return tr("The previous test is still being saved.");
+    if (!conditionsValid)
+        return tr("Correct the conditions marked in red.");
+    return QString();
 }
 
 void MainWindow::showStatusMessage(const QString &message)

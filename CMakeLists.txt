@@ -153,6 +153,8 @@ set(PROJECT_SOURCES
     ui/traj_resp_view.h
     ui/transient_loader.cpp
     ui/transient_loader.h
+    ui/signal_preview.cpp
+    ui/signal_preview.h
     ui/spinbox_setup.cpp
     ui/spinbox_setup.h
     ui/theme_manager.cpp

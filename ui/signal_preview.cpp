@@ -1,0 +1,148 @@
+#include "ui/signal_preview.h"
+
+#include "control/freq_response.h"
+#include "control/traj_response.h"
+#include "core/units.h"
+#include "third_party/qcustomplot/qcustomplot.h"
+#include "ui/theme_manager.h"
+
+#include <QVBoxLayout>
+
+#include <algorithm>
+#include <cmath>
+
+namespace {
+
+/// Upper bound on the points of a Trajectory Response preview. The shape only has
+/// to read at the size of a panel; a million-point run would stall the typing it
+/// follows.
+constexpr int kMaxTrajRespPoints = 50000;
+/// Points per period: enough for a square wave's edges to look vertical and a
+/// sine to look round.
+constexpr int kTrajRespPointsPerPeriod = 200;
+
+} // namespace
+
+SignalPreview::SignalPreview(QObject *parent)
+    : QObject(parent)
+{
+}
+
+void SignalPreview::setupPlot(QWidget *hostWidget)
+{
+    if (!hostWidget || m_plot)
+        return;
+
+    auto *layout = new QVBoxLayout(hostWidget);
+    layout->setContentsMargins(0, 0, 0, 0);
+    m_plot = new QCustomPlot(hostWidget);
+    m_plot->setPlottingHints(QCP::phFastPolylines | QCP::phCacheLabels);
+    m_plot->setSelectionRectMode(QCP::srmNone);
+    m_plot->setInteractions(QCP::Interactions());
+    m_plot->xAxis->setLabel(tr("t, s"));
+    m_graph = m_plot->addGraph();
+    m_graph->setAdaptiveSampling(true);
+    layout->addWidget(m_plot);
+    applyTheme();
+}
+
+void SignalPreview::applySettings(const UiSettings &settings)
+{
+    m_settings = settings;
+    applyTheme();
+}
+
+void SignalPreview::applyTheme()
+{
+    if (!m_plot)
+        return;
+    ThemeManager::applyPlotTheme(m_plot, m_settings.theme, m_settings.plot_font_size);
+    // The reference is what the live plot draws dashed as the set-point.
+    QPen pen(ThemeManager::setpointColor(m_settings.theme), m_settings.plot_line_width);
+    m_graph->setPen(pen);
+    m_plot->replot(QCustomPlot::rpQueuedReplot);
+}
+
+void SignalPreview::setCurve(const Curve &curve, const QString &valueLabel)
+{
+    if (!m_plot)
+        return;
+    // Re-set on every curve: the axis title is not a widget and misses the
+    // language change.
+    m_plot->xAxis->setLabel(tr("t, s"));
+    m_plot->yAxis->setLabel(valueLabel);
+    m_graph->setData(curve.t, curve.value, true);
+    m_plot->rescaleAxes();
+    // Time is counted from Run Test, pause included.
+    m_plot->xAxis->setRange(std::min(0.0, m_plot->xAxis->range().lower),
+                            m_plot->xAxis->range().upper);
+    // A little air above and below, so the peaks do not sit on the frame.
+    const QCPRange values = m_plot->yAxis->range();
+    const double margin = values.size() > 0.0 ? values.size() * 0.08 : 1.0;
+    m_plot->yAxis->setRange(values.lower - margin, values.upper + margin);
+    m_plot->replot(QCustomPlot::rpQueuedReplot);
+}
+
+void SignalPreview::clear()
+{
+    if (!m_plot)
+        return;
+    m_graph->data()->clear();
+    m_plot->replot(QCustomPlot::rpQueuedReplot);
+}
+
+QString SignalPreview::valueLabel(RefValue ref, AngleUnit unit)
+{
+    switch (ref) {
+    case RefValue::Position:
+    case RefValue::PositionVelocity:
+        return tr("Position, %1").arg(QString::fromLatin1(units::angleSuffix(unit)));
+    case RefValue::Velocity:
+        return tr("Velocity, %1").arg(QString::fromLatin1(units::angularVelocitySuffix(unit)));
+    case RefValue::Torque:
+        return tr("Torque, N%1m").arg(QChar(0x00B7));
+    }
+    return QString();
+}
+
+QString SignalPreview::frequencyLabel()
+{
+    return tr("f, Hz");
+}
+
+SignalPreview::Curve SignalPreview::trajRespCurve(const TrajRespSpec &spec)
+{
+    Curve out;
+    const double duration = spec.duration();
+    if (!(spec.frequency > 0.0) || !(duration > 0.0))
+        return out;
+    const double step = std::max(spec.period() / kTrajRespPointsPerPeriod,
+                                 duration / kMaxTrajRespPoints);
+    const int count = static_cast<int>(std::ceil(duration / step)) + 1;
+    out.t.reserve(count);
+    out.value.reserve(count);
+    for (int i = 0; i < count; ++i) {
+        const double t = std::min(i * step, duration);
+        out.t.append(t);
+        out.value.append(traj_response::reference(spec, t).value);
+    }
+    return out;
+}
+
+SignalPreview::Curve SignalPreview::sweepCurve(const FreqRespSpec &spec)
+{
+    // Drawn as the sine itself, a sweep of dozens of steps is a solid band at any
+    // panel width. The plan is what can be checked: which frequency runs when and
+    // for how long, with the pause before each as a gap in the line.
+    Curve out;
+    double start = 0.0;
+    for (const double f : spec.frequencies) {
+        if (!(f > 0.0))
+            continue;
+        const double end = start + FreqRespSpec::stepDuration(f);
+        out.t << start + FreqRespSpec::kIdleS << end << end;
+        out.value << f << f << qQNaN();
+        start = end;
+    }
+    return out;
+}

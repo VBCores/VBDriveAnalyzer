@@ -25,193 +25,267 @@
      <number>1</number>
     </property>
     <property name="bottomMargin">
-     <number>1</number>
+     <number>9</number>
     </property>
     <item>
      <widget class="QGroupBox" name="HeaderGroupBox">
       <property name="title">
        <string/>
       </property>
-      <layout class="QGridLayout" name="HeaderGridLayout">
-       <item row="0" column="0">
-        <layout class="QHBoxLayout" name="TitleLayout">
-         <item>
-          <widget class="QLabel" name="LogoLabel"/>
-         </item>
-         <item>
-          <widget class="QLabel" name="AppNameLabel">
-           <property name="text">
-            <string>VBDrive Analyzer</string>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="verLbl">
-           <property name="text">
-            <string>v0.0.1</string>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <spacer name="TitleSpacer">
-           <property name="orientation">
-            <enum>Qt::Horizontal</enum>
-           </property>
-           <property name="sizeHint" stdset="0">
-            <size>
-             <width>40</width>
-             <height>20</height>
-            </size>
-           </property>
-          </spacer>
-         </item>
-        </layout>
+      <layout class="QHBoxLayout" name="HeaderLayout">
+       <property name="spacing">
+        <number>10</number>
+       </property>
+       <item>
+        <widget class="QLabel" name="LogoLabel"/>
        </item>
-       <item row="1" column="0">
-        <layout class="QHBoxLayout" name="ConnectionBarLayout">
+       <item>
+        <widget class="QLabel" name="AppNameLabel">
+         <property name="text">
+          <string>VBDrive Analyzer</string>
+         </property>
+         <property name="role" stdset="0">
+          <string notr="true">header</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="verLbl">
+         <property name="text">
+          <string>v0.0.1</string>
+         </property>
+         <property name="role" stdset="0">
+          <string notr="true">caption</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="Line" name="HeaderSeparatorLine0">
+         <property name="orientation">
+          <enum>Qt::Vertical</enum>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="connectBtn">
+         <property name="text">
+          <string>Connect</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="ConnectionDotLabel">
+         <property name="role" stdset="0">
+          <string notr="true">dot</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="Line" name="HeaderSeparatorLine1">
+         <property name="orientation">
+          <enum>Qt::Vertical</enum>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="NodeIdCaptionLabel">
+         <property name="text">
+          <string>Node ID:</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QComboBox" name="NodeIdComboBox"/>
+       </item>
+       <item>
+        <widget class="Line" name="HeaderSeparatorLine2">
+         <property name="orientation">
+          <enum>Qt::Vertical</enum>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <layout class="QVBoxLayout" name="ModelTileLayout">
+         <property name="spacing">
+          <number>0</number>
+         </property>
          <item>
-          <widget class="QPushButton" name="connectBtn">
+          <widget class="QLabel" name="ModelCaptionLabel">
            <property name="text">
-            <string>Connect</string>
+            <string>Model</string>
            </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="Line" name="HeaderSeparatorLine1">
-           <property name="orientation">
-            <enum>Qt::Vertical</enum>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="NodeIdCaptionLabel">
-           <property name="text">
-            <string>Node ID:</string>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QComboBox" name="NodeIdComboBox"/>
-         </item>
-         <item>
-          <widget class="Line" name="HeaderSeparatorLine2">
-           <property name="orientation">
-            <enum>Qt::Vertical</enum>
+           <property name="role" stdset="0">
+            <string notr="true">statCaption</string>
            </property>
           </widget>
          </item>
          <item>
           <widget class="QLabel" name="DeviceNameLabel">
            <property name="text">
-            <string>VBDrive 4310R10</string>
+            <string notr="true">—</string>
+           </property>
+           <property name="role" stdset="0">
+            <string notr="true">statValue</string>
            </property>
           </widget>
          </item>
-         <item>
-          <widget class="Line" name="HeaderSeparatorLine3">
-           <property name="orientation">
-            <enum>Qt::Vertical</enum>
-           </property>
-          </widget>
-         </item>
+        </layout>
+       </item>
+       <item>
+        <widget class="Line" name="HeaderSeparatorLine3">
+         <property name="orientation">
+          <enum>Qt::Vertical</enum>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <layout class="QVBoxLayout" name="BusVoltageTileLayout">
+         <property name="spacing">
+          <number>0</number>
+         </property>
          <item>
           <widget class="QLabel" name="BusVoltageCaptionLabel">
            <property name="text">
-            <string>Bus Voltage:</string>
+            <string>Bus Voltage</string>
+           </property>
+           <property name="role" stdset="0">
+            <string notr="true">statCaption</string>
            </property>
           </widget>
          </item>
          <item>
           <widget class="QLabel" name="VoltageLabel">
            <property name="text">
-            <string>24.1 V</string>
+            <string notr="true">—</string>
+           </property>
+           <property name="role" stdset="0">
+            <string notr="true">statValue</string>
            </property>
           </widget>
          </item>
-         <item>
-          <widget class="Line" name="HeaderSeparatorLine4">
-           <property name="orientation">
-            <enum>Qt::Vertical</enum>
-           </property>
-          </widget>
-         </item>
+        </layout>
+       </item>
+       <item>
+        <widget class="Line" name="HeaderSeparatorLine4">
+         <property name="orientation">
+          <enum>Qt::Vertical</enum>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <layout class="QVBoxLayout" name="MotorTempTileLayout">
+         <property name="spacing">
+          <number>0</number>
+         </property>
          <item>
           <widget class="QLabel" name="MotorTempCaptionLabel">
            <property name="text">
-            <string>Motor Temp:</string>
+            <string>Motor Temp</string>
+           </property>
+           <property name="role" stdset="0">
+            <string notr="true">statCaption</string>
            </property>
           </widget>
          </item>
          <item>
           <widget class="QLabel" name="MotorTempLabel">
            <property name="text">
-            <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;28 &amp;deg;C&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+            <string notr="true">—</string>
+           </property>
+           <property name="role" stdset="0">
+            <string notr="true">statValue</string>
            </property>
           </widget>
          </item>
-         <item>
-          <widget class="Line" name="HeaderSeparatorLine5">
-           <property name="orientation">
-            <enum>Qt::Vertical</enum>
-           </property>
-          </widget>
-         </item>
+        </layout>
+       </item>
+       <item>
+        <widget class="Line" name="HeaderSeparatorLine5">
+         <property name="orientation">
+          <enum>Qt::Vertical</enum>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <layout class="QVBoxLayout" name="McuTempTileLayout">
+         <property name="spacing">
+          <number>0</number>
+         </property>
          <item>
           <widget class="QLabel" name="McuTempCaptionLabel">
            <property name="text">
-            <string>MCU Temp:</string>
+            <string>MCU Temp</string>
+           </property>
+           <property name="role" stdset="0">
+            <string notr="true">statCaption</string>
            </property>
           </widget>
          </item>
          <item>
           <widget class="QLabel" name="McuTempLabel">
            <property name="text">
-            <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;45 &amp;deg;C&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+            <string notr="true">—</string>
+           </property>
+           <property name="role" stdset="0">
+            <string notr="true">statValue</string>
            </property>
           </widget>
          </item>
-         <item>
-          <widget class="Line" name="HeaderSeparatorLine6">
-           <property name="orientation">
-            <enum>Qt::Vertical</enum>
-           </property>
-          </widget>
-         </item>
+        </layout>
+       </item>
+       <item>
+        <widget class="Line" name="HeaderSeparatorLine6">
+         <property name="orientation">
+          <enum>Qt::Vertical</enum>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <layout class="QVBoxLayout" name="KtTileLayout">
+         <property name="spacing">
+          <number>0</number>
+         </property>
          <item>
           <widget class="QLabel" name="KtCaptionLabel">
            <property name="text">
-            <string>k_t:</string>
+            <string>k_t</string>
+           </property>
+           <property name="role" stdset="0">
+            <string notr="true">statCaption</string>
            </property>
           </widget>
          </item>
          <item>
           <widget class="QLabel" name="ktLabel">
            <property name="text">
-            <string>0.73</string>
+            <string notr="true">—</string>
            </property>
-          </widget>
-         </item>
-         <item>
-          <spacer name="HeaderSpacer">
-           <property name="orientation">
-            <enum>Qt::Horizontal</enum>
-           </property>
-           <property name="sizeHint" stdset="0">
-            <size>
-             <width>40</width>
-             <height>20</height>
-            </size>
-           </property>
-          </spacer>
-         </item>
-         <item>
-          <widget class="QPushButton" name="PreferencesPushButton">
-           <property name="text">
-            <string>Preferences</string>
+           <property name="role" stdset="0">
+            <string notr="true">statValue</string>
            </property>
           </widget>
          </item>
         </layout>
+       </item>
+       <item>
+        <spacer name="HeaderSpacer">
+         <property name="orientation">
+          <enum>Qt::Horizontal</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>40</width>
+           <height>20</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+       <item>
+        <widget class="QPushButton" name="PreferencesPushButton">
+         <property name="toolTip">
+          <string>Preferences</string>
+         </property>
+        </widget>
        </item>
       </layout>
      </widget>
@@ -273,6 +347,9 @@
              <property name="text">
               <string>NEW TEST</string>
              </property>
+             <property name="role" stdset="0">
+              <string notr="true">overline</string>
+             </property>
             </widget>
            </item>
           </layout>
@@ -288,6 +365,9 @@
             <widget class="QLabel" name="RecentResultsCaptionLabel">
              <property name="text">
               <string>RECENT RESULTS</string>
+             </property>
+             <property name="role" stdset="0">
+              <string notr="true">overline</string>
              </property>
             </widget>
            </item>
@@ -364,11 +444,31 @@
              <item>
               <layout class="QHBoxLayout" name="ResultsTitleLayout">
                <item>
-                <widget class="QLabel" name="ResultsTitleLabel">
-                 <property name="text">
-                  <string>Step Response</string>
+                <layout class="QVBoxLayout" name="ResultsHeadingLayout">
+                 <property name="spacing">
+                  <number>2</number>
                  </property>
-                </widget>
+                 <item>
+                  <widget class="QLabel" name="ResultsOverlineLabel">
+                   <property name="text">
+                    <string>RESULT</string>
+                   </property>
+                   <property name="role" stdset="0">
+                    <string notr="true">overline</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QLabel" name="ResultsTitleLabel">
+                   <property name="text">
+                    <string>Step Response</string>
+                   </property>
+                   <property name="role" stdset="0">
+                    <string notr="true">title</string>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
                </item>
                <item>
                 <spacer name="ResultsTitleSpacer">
@@ -525,6 +625,9 @@
                  <property name="text">
                   <string>Conditions</string>
                  </property>
+                 <property name="role" stdset="0">
+                  <string notr="true">section</string>
+                 </property>
                 </widget>
                </item>
                <item>
@@ -565,6 +668,9 @@
                 <widget class="QLabel" name="ResultsNumResultsCaptionLabel">
                  <property name="text">
                   <string>Numerical Results</string>
+                 </property>
+                 <property name="role" stdset="0">
+                  <string notr="true">section</string>
                  </property>
                 </widget>
                </item>
@@ -817,17 +923,37 @@
              <item>
               <layout class="QHBoxLayout" name="horizontalLayout">
                <item>
-                <widget class="QLabel" name="CompareTitleLabel">
-                 <property name="sizePolicy">
-                  <sizepolicy hsizetype="Preferred" vsizetype="Maximum">
-                   <horstretch>0</horstretch>
-                   <verstretch>0</verstretch>
-                  </sizepolicy>
+                <layout class="QVBoxLayout" name="CompareHeadingLayout">
+                 <property name="spacing">
+                  <number>2</number>
                  </property>
-                 <property name="text">
-                  <string>COMPARE · FREQUENCY RESPONSE</string>
-                 </property>
-                </widget>
+                 <item>
+                  <widget class="QLabel" name="CompareOverlineLabel">
+                   <property name="text">
+                    <string>COMPARE</string>
+                   </property>
+                   <property name="role" stdset="0">
+                    <string notr="true">overline</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QLabel" name="CompareTitleLabel">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Maximum">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string>Frequency Response</string>
+                   </property>
+                   <property name="role" stdset="0">
+                    <string notr="true">title</string>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
                </item>
                <item>
                 <spacer name="horizontalSpacer">
@@ -1194,6 +1320,9 @@
                      <property name="text">
                       <string>Conditions</string>
                      </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">section</string>
+                     </property>
                     </widget>
                    </item>
                    <item>
@@ -1224,6 +1353,9 @@
                     <widget class="QLabel" name="CompareNumResultsCaptionLabel">
                      <property name="text">
                       <string>Numerical Results</string>
+                     </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">section</string>
                      </property>
                     </widget>
                    </item>
@@ -1466,6 +1598,16 @@
             </property>
             <layout class="QVBoxLayout" name="FreqRespLayout">
              <item>
+              <widget class="QLabel" name="FreqRespOverlineLabel">
+               <property name="text">
+                <string>NEW TEST</string>
+               </property>
+               <property name="role" stdset="0">
+                <string notr="true">overline</string>
+               </property>
+              </widget>
+             </item>
+             <item>
               <widget class="QLabel" name="FreqRespTitleLabel">
                <property name="sizePolicy">
                 <sizepolicy hsizetype="Preferred" vsizetype="Maximum">
@@ -1474,7 +1616,10 @@
                 </sizepolicy>
                </property>
                <property name="text">
-                <string>NEW TEST · FREQUENCY RESPONSE</string>
+                <string>Frequency Response</string>
+               </property>
+               <property name="role" stdset="0">
+                <string notr="true">title</string>
                </property>
               </widget>
              </item>
@@ -1488,6 +1633,9 @@
                     <widget class="QLabel" name="FreqRespConditionsCaptionLabel">
                      <property name="text">
                       <string>Conditions</string>
+                     </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">section</string>
                      </property>
                     </widget>
                    </item>
@@ -1508,7 +1656,7 @@
                  </item>
                  <item>
                   <layout class="QGridLayout" name="FreqRespConditionsGridLayout">
-                   <item row="6" column="1">
+                   <item row="7" column="1">
                     <widget class="QDoubleSpinBox" name="FreqRespStepSpinBox">
                      <property name="suffix">
                       <string> Hz</string>
@@ -1527,7 +1675,7 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="4" column="1">
+                   <item row="5" column="1">
                     <widget class="QDoubleSpinBox" name="FreqRespFirstFreqSpinBox">
                      <property name="suffix">
                       <string> Hz</string>
@@ -1546,7 +1694,7 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="3" column="0">
+                   <item row="4" column="0">
                     <widget class="QLabel" name="FreqRespAmplitudeCaptionLabel">
                      <property name="sizePolicy">
                       <sizepolicy hsizetype="Preferred" vsizetype="Maximum">
@@ -1571,11 +1719,17 @@
                      <property name="title">
                       <string>Reference Value</string>
                      </property>
-                     <layout class="QVBoxLayout" name="FreqRespRefValueLayout">
+                     <layout class="QHBoxLayout" name="FreqRespRefValueLayout">
+                      <property name="spacing">
+                       <number>0</number>
+                      </property>
                       <item>
                        <widget class="QRadioButton" name="FreqRespRefPositionRadioButton">
                         <property name="text">
                          <string>Position</string>
+                        </property>
+                        <property name="segment" stdset="0">
+                         <string notr="true">first</string>
                         </property>
                        </widget>
                       </item>
@@ -1584,12 +1738,18 @@
                         <property name="text">
                          <string>Position + Velocity</string>
                         </property>
+                        <property name="segment" stdset="0">
+                         <string notr="true">middle</string>
+                        </property>
                        </widget>
                       </item>
                       <item>
                        <widget class="QRadioButton" name="FreqRespRefVelocityRadioButton">
                         <property name="text">
                          <string>Velocity</string>
+                        </property>
+                        <property name="segment" stdset="0">
+                         <string notr="true">middle</string>
                         </property>
                        </widget>
                       </item>
@@ -1598,12 +1758,28 @@
                         <property name="text">
                          <string>Torque</string>
                         </property>
+                        <property name="segment" stdset="0">
+                         <string notr="true">last</string>
+                        </property>
                        </widget>
+                      </item>
+                      <item>
+                       <spacer name="FreqRespRefValueSegmentSpacer">
+                        <property name="orientation">
+                         <enum>Qt::Horizontal</enum>
+                        </property>
+                        <property name="sizeHint" stdset="0">
+                         <size>
+                          <width>0</width>
+                          <height>0</height>
+                         </size>
+                        </property>
+                       </spacer>
                       </item>
                      </layout>
                     </widget>
                    </item>
-                   <item row="7" column="0">
+                   <item row="9" column="0">
                     <widget class="QLabel" name="FreqRespKpCaptionLabel">
                      <property name="sizePolicy">
                       <sizepolicy hsizetype="Preferred" vsizetype="Maximum">
@@ -1616,7 +1792,7 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="8" column="0">
+                   <item row="10" column="0">
                     <widget class="QLabel" name="FreqRespKdCaptionLabel">
                      <property name="sizePolicy">
                       <sizepolicy hsizetype="Preferred" vsizetype="Maximum">
@@ -1629,7 +1805,7 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="5" column="1">
+                   <item row="6" column="1">
                     <widget class="QDoubleSpinBox" name="FreqRespLastFreqSpinBox">
                      <property name="suffix">
                       <string> Hz</string>
@@ -1648,7 +1824,7 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="7" column="1">
+                   <item row="9" column="1">
                     <widget class="QDoubleSpinBox" name="FreqRespKpSpinBox">
                      <property name="decimals">
                       <number>1</number>
@@ -1664,7 +1840,7 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="3" column="1">
+                   <item row="4" column="1">
                     <widget class="QDoubleSpinBox" name="FreqRespAmplitudeSpinBox">
                      <property name="suffix">
                       <string> rad</string>
@@ -1690,7 +1866,7 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="8" column="1">
+                   <item row="10" column="1">
                     <widget class="QDoubleSpinBox" name="FreqRespKdSpinBox">
                      <property name="decimals">
                       <number>2</number>
@@ -1706,7 +1882,7 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="4" column="0">
+                   <item row="5" column="0">
                     <widget class="QLabel" name="FreqRespFirstFreqCaptionLabel">
                      <property name="sizePolicy">
                       <sizepolicy hsizetype="Preferred" vsizetype="Maximum">
@@ -1719,7 +1895,7 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="6" column="0">
+                   <item row="7" column="0">
                     <widget class="QLabel" name="FreqRespStepCaptionLabel">
                      <property name="sizePolicy">
                       <sizepolicy hsizetype="Preferred" vsizetype="Maximum">
@@ -1732,7 +1908,7 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="5" column="0">
+                   <item row="6" column="0">
                     <widget class="QLabel" name="FreqRespLastFreqCaptionLabel">
                      <property name="sizePolicy">
                       <sizepolicy hsizetype="Preferred" vsizetype="Maximum">
@@ -1751,7 +1927,61 @@
                    <item row="0" column="1">
                     <widget class="QLineEdit" name="FreqRespTestNameLineEdit"/>
                    </item>
+                   <item row="3" column="0" colspan="2">
+                    <widget class="QLabel" name="FreqRespSignalSubsectionLabel">
+                     <property name="text">
+                      <string>Signal</string>
+                     </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">subsection</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="8" column="0" colspan="2">
+                    <widget class="QLabel" name="FreqRespControllerSubsectionLabel">
+                     <property name="text">
+                      <string>Position controller</string>
+                     </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">subsection</string>
+                     </property>
+                    </widget>
+                   </item>
                   </layout>
+                 </item>
+                 <item>
+                  <layout class="QHBoxLayout" name="FreqRespRunButtonLayout">
+                   <item>
+                    <widget class="QPushButton" name="FreqRespRunTestPushButton">
+                     <property name="text">
+                      <string>Run Test</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item>
+                    <spacer name="FreqRespRunButtonSpacer">
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                     <property name="sizeHint" stdset="0">
+                      <size>
+                       <width>40</width>
+                       <height>20</height>
+                      </size>
+                     </property>
+                    </spacer>
+                   </item>
+                  </layout>
+                 </item>
+                 <item>
+                  <widget class="QLabel" name="FreqRespRunHintLabel">
+                   <property name="wordWrap">
+                    <bool>true</bool>
+                   </property>
+                   <property name="role" stdset="0">
+                    <string notr="true">caption</string>
+                   </property>
+                  </widget>
                  </item>
                  <item>
                   <spacer name="FreqRespConditionsSpacer">
@@ -1787,11 +2017,61 @@
                <item>
                 <layout class="QVBoxLayout" name="FreqRespRunLayout">
                  <item>
+                  <layout class="QHBoxLayout" name="FreqRespPreviewHeaderLayout">
+                   <property name="spacing">
+                    <number>12</number>
+                   </property>
+                   <item>
+                    <widget class="QLabel" name="FreqRespPreviewCaptionLabel">
+                     <property name="text">
+                      <string>Preview</string>
+                     </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">section</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item>
+                    <widget class="QLabel" name="FreqRespPreviewSummaryLabel">
+                     <property name="role" stdset="0">
+                      <string notr="true">caption</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item>
+                    <spacer name="FreqRespPreviewHeaderSpacer">
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                     <property name="sizeHint" stdset="0">
+                      <size>
+                       <width>0</width>
+                       <height>0</height>
+                      </size>
+                     </property>
+                    </spacer>
+                   </item>
+                  </layout>
+                 </item>
+                 <item>
+                  <widget class="QWidget" name="FreqRespPreviewPlotLabel" native="true">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Expanding">
+                     <horstretch>0</horstretch>
+                     <verstretch>1</verstretch>
+                    </sizepolicy>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
                   <layout class="QHBoxLayout" name="FreqRespStatusLayout">
                    <item>
                     <widget class="QLabel" name="FreqRespStatusLabel">
                      <property name="text">
                       <string>Running Test...</string>
+                     </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">section</string>
                      </property>
                     </widget>
                    </item>
@@ -1803,7 +2083,7 @@
                      <property name="sizeHint" stdset="0">
                       <size>
                        <width>40</width>
-                       <height>20</height>
+                       <height>0</height>
                       </size>
                      </property>
                     </spacer>
@@ -1827,7 +2107,7 @@
                      <property name="sizeHint" stdset="0">
                       <size>
                        <width>40</width>
-                       <height>20</height>
+                       <height>0</height>
                       </size>
                      </property>
                     </spacer>
@@ -1951,7 +2231,7 @@
                      <property name="sizeHint" stdset="0">
                       <size>
                        <width>40</width>
-                       <height>20</height>
+                       <height>0</height>
                       </size>
                      </property>
                     </spacer>
@@ -1972,6 +2252,9 @@
                      <property name="text">
                       <string>Live Signal</string>
                      </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">section</string>
+                     </property>
                     </widget>
                    </item>
                    <item>
@@ -1982,7 +2265,7 @@
                      <property name="sizeHint" stdset="0">
                       <size>
                        <width>40</width>
-                       <height>20</height>
+                       <height>0</height>
                       </size>
                      </property>
                     </spacer>
@@ -2029,36 +2312,12 @@
                    <property name="sizeHint" stdset="0">
                     <size>
                      <width>20</width>
-                     <height>40</height>
+                     <height>0</height>
                     </size>
                    </property>
                   </spacer>
                  </item>
                 </layout>
-               </item>
-              </layout>
-             </item>
-             <item>
-              <layout class="QHBoxLayout" name="FreqRespRunButtonLayout">
-               <item>
-                <spacer name="FreqRespRunButtonSpacer">
-                 <property name="orientation">
-                  <enum>Qt::Horizontal</enum>
-                 </property>
-                 <property name="sizeHint" stdset="0">
-                  <size>
-                   <width>40</width>
-                   <height>20</height>
-                  </size>
-                 </property>
-                </spacer>
-               </item>
-               <item>
-                <widget class="QPushButton" name="FreqRespRunTestPushButton">
-                 <property name="text">
-                  <string>Run Test</string>
-                 </property>
-                </widget>
                </item>
               </layout>
              </item>
@@ -2082,6 +2341,16 @@
             </property>
             <layout class="QVBoxLayout" name="TrajRespLayout">
              <item>
+              <widget class="QLabel" name="TrajRespOverlineLabel">
+               <property name="text">
+                <string>NEW TEST</string>
+               </property>
+               <property name="role" stdset="0">
+                <string notr="true">overline</string>
+               </property>
+              </widget>
+             </item>
+             <item>
               <widget class="QLabel" name="TrajRespTitleLabel">
                <property name="sizePolicy">
                 <sizepolicy hsizetype="Preferred" vsizetype="Maximum">
@@ -2090,7 +2359,10 @@
                 </sizepolicy>
                </property>
                <property name="text">
-                <string>NEW TEST · TRAJECTORY RESPONSE</string>
+                <string>Trajectory Response</string>
+               </property>
+               <property name="role" stdset="0">
+                <string notr="true">title</string>
                </property>
               </widget>
              </item>
@@ -2104,6 +2376,9 @@
                     <widget class="QLabel" name="TrajRespConditionsCaptionLabel">
                      <property name="text">
                       <string>Conditions</string>
+                     </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">section</string>
                      </property>
                     </widget>
                    </item>
@@ -2124,14 +2399,14 @@
                  </item>
                  <item>
                   <layout class="QGridLayout" name="TrajRespConditionsGridLayout">
-                   <item row="6" column="0">
+                   <item row="7" column="0">
                     <widget class="QLabel" name="TrajRespNPerCaptionLabel">
                      <property name="text">
                       <string>Periods</string>
                      </property>
                     </widget>
                    </item>
-                   <item row="6" column="1">
+                   <item row="7" column="1">
                     <widget class="QSpinBox" name="TrajRespNPerSpinBox">
                      <property name="minimum">
                       <number>1</number>
@@ -2147,14 +2422,14 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="7" column="0">
+                   <item row="9" column="0">
                     <widget class="QLabel" name="TrajRespKpCaptionLabel">
                      <property name="text">
                       <string>Kp</string>
                      </property>
                     </widget>
                    </item>
-                   <item row="5" column="1">
+                   <item row="6" column="1">
                     <widget class="QDoubleSpinBox" name="TrajRespFreqSpinBox">
                      <property name="suffix">
                       <string> Hz</string>
@@ -2173,7 +2448,7 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="8" column="1">
+                   <item row="10" column="1">
                     <widget class="QDoubleSpinBox" name="TrajRespKdSpinBox">
                      <property name="decimals">
                       <number>2</number>
@@ -2196,7 +2471,7 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="9" column="0">
+                   <item row="13" column="0">
                     <widget class="QLabel" name="TrajRespIKpCaptionLabel">
                      <property name="text">
                       <string>I_Kp</string>
@@ -2217,21 +2492,21 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="4" column="0">
+                   <item row="5" column="0">
                     <widget class="QLabel" name="TrajRespAmplitudeCaptionLabel">
                      <property name="text">
                       <string>Amplitude</string>
                      </property>
                     </widget>
                    </item>
-                   <item row="8" column="0">
+                   <item row="10" column="0">
                     <widget class="QLabel" name="TrajRespKdCaptionLabel">
                      <property name="text">
                       <string>Kd</string>
                      </property>
                     </widget>
                    </item>
-                   <item row="10" column="1">
+                   <item row="14" column="1">
                     <widget class="QDoubleSpinBox" name="TrajRespIKdSpinBox">
                      <property name="decimals">
                       <number>2</number>
@@ -2247,21 +2522,21 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="10" column="0">
+                   <item row="14" column="0">
                     <widget class="QLabel" name="TrajRespIKdCaptionLabel">
                      <property name="text">
                       <string>I_Kd</string>
                      </property>
                     </widget>
                    </item>
-                   <item row="5" column="0">
+                   <item row="6" column="0">
                     <widget class="QLabel" name="TrajRespFreqCaptionLabel">
                      <property name="text">
                       <string>Frequency</string>
                      </property>
                     </widget>
                    </item>
-                   <item row="11" column="0">
+                   <item row="15" column="0">
                     <widget class="QLabel" name="TrajRespIKiCaptionLabel">
                      <property name="text">
                       <string>I_Ki</string>
@@ -2271,7 +2546,7 @@
                    <item row="1" column="1">
                     <widget class="QLineEdit" name="TrajRespCommentLineEdit"/>
                    </item>
-                   <item row="7" column="1">
+                   <item row="9" column="1">
                     <widget class="QDoubleSpinBox" name="TrajRespKpSpinBox">
                      <property name="decimals">
                       <number>2</number>
@@ -2292,11 +2567,17 @@
                      <property name="title">
                       <string>Trajectory Form</string>
                      </property>
-                     <layout class="QVBoxLayout" name="TrajRespFormLayout">
+                     <layout class="QHBoxLayout" name="TrajRespFormLayout">
+                      <property name="spacing">
+                       <number>0</number>
+                      </property>
                       <item>
                        <widget class="QRadioButton" name="TrajRespFormSquareRadioButton">
                         <property name="text">
                          <string>Square</string>
+                        </property>
+                        <property name="segment" stdset="0">
+                         <string notr="true">first</string>
                         </property>
                        </widget>
                       </item>
@@ -2305,6 +2586,9 @@
                         <property name="text">
                          <string>Sine</string>
                         </property>
+                        <property name="segment" stdset="0">
+                         <string notr="true">middle</string>
+                        </property>
                        </widget>
                       </item>
                       <item>
@@ -2312,7 +2596,23 @@
                         <property name="text">
                          <string>Triangle</string>
                         </property>
+                        <property name="segment" stdset="0">
+                         <string notr="true">last</string>
+                        </property>
                        </widget>
+                      </item>
+                      <item>
+                       <spacer name="TrajRespFormSegmentSpacer">
+                        <property name="orientation">
+                         <enum>Qt::Horizontal</enum>
+                        </property>
+                        <property name="sizeHint" stdset="0">
+                         <size>
+                          <width>0</width>
+                          <height>0</height>
+                         </size>
+                        </property>
+                       </spacer>
                       </item>
                      </layout>
                     </widget>
@@ -2320,7 +2620,7 @@
                    <item row="0" column="1">
                     <widget class="QLineEdit" name="TrajRespTestNameLineEdit"/>
                    </item>
-                   <item row="4" column="1">
+                   <item row="5" column="1">
                     <widget class="QDoubleSpinBox" name="TrajRespAmplitudeSpinBox">
                      <property name="suffix">
                       <string> rad</string>
@@ -2344,11 +2644,17 @@
                      <property name="title">
                       <string>Reference Value</string>
                      </property>
-                     <layout class="QVBoxLayout" name="TrajRespRefValueLayout">
+                     <layout class="QHBoxLayout" name="TrajRespRefValueLayout">
+                      <property name="spacing">
+                       <number>0</number>
+                      </property>
                       <item>
                        <widget class="QRadioButton" name="TrajRespRefPositionRadioButton">
                         <property name="text">
                          <string>Position</string>
+                        </property>
+                        <property name="segment" stdset="0">
+                         <string notr="true">first</string>
                         </property>
                        </widget>
                       </item>
@@ -2357,12 +2663,18 @@
                         <property name="text">
                          <string>Position + Velocity</string>
                         </property>
+                        <property name="segment" stdset="0">
+                         <string notr="true">middle</string>
+                        </property>
                        </widget>
                       </item>
                       <item>
                        <widget class="QRadioButton" name="TrajRespRefVelocityRadioButton">
                         <property name="text">
                          <string>Velocity</string>
+                        </property>
+                        <property name="segment" stdset="0">
+                         <string notr="true">middle</string>
                         </property>
                        </widget>
                       </item>
@@ -2371,12 +2683,28 @@
                         <property name="text">
                          <string>Torque</string>
                         </property>
+                        <property name="segment" stdset="0">
+                         <string notr="true">last</string>
+                        </property>
                        </widget>
+                      </item>
+                      <item>
+                       <spacer name="TrajRespRefValueSegmentSpacer">
+                        <property name="orientation">
+                         <enum>Qt::Horizontal</enum>
+                        </property>
+                        <property name="sizeHint" stdset="0">
+                         <size>
+                          <width>0</width>
+                          <height>0</height>
+                         </size>
+                        </property>
+                       </spacer>
                       </item>
                      </layout>
                     </widget>
                    </item>
-                   <item row="11" column="1">
+                   <item row="15" column="1">
                     <widget class="QDoubleSpinBox" name="TrajRespIKiSpinBox">
                      <property name="decimals">
                       <number>1</number>
@@ -2392,7 +2720,7 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="9" column="1">
+                   <item row="13" column="1">
                     <widget class="QDoubleSpinBox" name="TrajRespIKpSpinBox">
                      <property name="decimals">
                       <number>2</number>
@@ -2427,7 +2755,71 @@
                      </property>
                     </widget>
                    </item>
+                   <item row="4" column="0" colspan="2">
+                    <widget class="QLabel" name="TrajRespSignalSubsectionLabel">
+                     <property name="text">
+                      <string>Signal</string>
+                     </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">subsection</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="8" column="0" colspan="2">
+                    <widget class="QLabel" name="TrajRespControllerSubsectionLabel">
+                     <property name="text">
+                      <string>Position controller</string>
+                     </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">subsection</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="11" column="0" colspan="2">
+                    <widget class="QLabel" name="TrajRespRegistersSubsectionLabel">
+                     <property name="text">
+                      <string>Drive registers</string>
+                     </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">subsection</string>
+                     </property>
+                    </widget>
+                   </item>
                   </layout>
+                 </item>
+                 <item>
+                  <layout class="QHBoxLayout" name="TrajRespRunButtonLayout">
+                   <item>
+                    <widget class="QPushButton" name="TrajRespRunTestPushButton">
+                     <property name="text">
+                      <string>Run Test</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item>
+                    <spacer name="TrajRespRunButtonSpacer">
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                     <property name="sizeHint" stdset="0">
+                      <size>
+                       <width>40</width>
+                       <height>20</height>
+                      </size>
+                     </property>
+                    </spacer>
+                   </item>
+                  </layout>
+                 </item>
+                 <item>
+                  <widget class="QLabel" name="TrajRespRunHintLabel">
+                   <property name="wordWrap">
+                    <bool>true</bool>
+                   </property>
+                   <property name="role" stdset="0">
+                    <string notr="true">caption</string>
+                   </property>
+                  </widget>
                  </item>
                  <item>
                   <spacer name="TrajRespConditionsSpacer">
@@ -2463,11 +2855,61 @@
                <item>
                 <layout class="QVBoxLayout" name="TrajRespRunLayout">
                  <item>
+                  <layout class="QHBoxLayout" name="TrajRespPreviewHeaderLayout">
+                   <property name="spacing">
+                    <number>12</number>
+                   </property>
+                   <item>
+                    <widget class="QLabel" name="TrajRespPreviewCaptionLabel">
+                     <property name="text">
+                      <string>Preview</string>
+                     </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">section</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item>
+                    <widget class="QLabel" name="TrajRespPreviewSummaryLabel">
+                     <property name="role" stdset="0">
+                      <string notr="true">caption</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item>
+                    <spacer name="TrajRespPreviewHeaderSpacer">
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                     <property name="sizeHint" stdset="0">
+                      <size>
+                       <width>0</width>
+                       <height>0</height>
+                      </size>
+                     </property>
+                    </spacer>
+                   </item>
+                  </layout>
+                 </item>
+                 <item>
+                  <widget class="QWidget" name="TrajRespPreviewPlotLabel" native="true">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Expanding">
+                     <horstretch>0</horstretch>
+                     <verstretch>1</verstretch>
+                    </sizepolicy>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
                   <layout class="QHBoxLayout" name="TrajRespStatusLayout">
                    <item>
                     <widget class="QLabel" name="TrajRespStatusLabel">
                      <property name="text">
                       <string>Running Test...</string>
+                     </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">section</string>
                      </property>
                     </widget>
                    </item>
@@ -2479,7 +2921,7 @@
                      <property name="sizeHint" stdset="0">
                       <size>
                        <width>40</width>
-                       <height>20</height>
+                       <height>0</height>
                       </size>
                      </property>
                     </spacer>
@@ -2503,7 +2945,7 @@
                      <property name="sizeHint" stdset="0">
                       <size>
                        <width>40</width>
-                       <height>20</height>
+                       <height>0</height>
                       </size>
                      </property>
                     </spacer>
@@ -2610,7 +3052,7 @@
                      <property name="sizeHint" stdset="0">
                       <size>
                        <width>40</width>
-                       <height>20</height>
+                       <height>0</height>
                       </size>
                      </property>
                     </spacer>
@@ -2631,6 +3073,9 @@
                      <property name="text">
                       <string>Live Signal</string>
                      </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">section</string>
+                     </property>
                     </widget>
                    </item>
                    <item>
@@ -2641,7 +3086,7 @@
                      <property name="sizeHint" stdset="0">
                       <size>
                        <width>40</width>
-                       <height>20</height>
+                       <height>0</height>
                       </size>
                      </property>
                     </spacer>
@@ -2688,36 +3133,12 @@
                    <property name="sizeHint" stdset="0">
                     <size>
                      <width>20</width>
-                     <height>40</height>
+                     <height>0</height>
                     </size>
                    </property>
                   </spacer>
                  </item>
                 </layout>
-               </item>
-              </layout>
-             </item>
-             <item>
-              <layout class="QHBoxLayout" name="TrajRespRunButtonLayout">
-               <item>
-                <spacer name="TrajRespRunButtonSpacer">
-                 <property name="orientation">
-                  <enum>Qt::Horizontal</enum>
-                 </property>
-                 <property name="sizeHint" stdset="0">
-                  <size>
-                   <width>40</width>
-                   <height>20</height>
-                  </size>
-                 </property>
-                </spacer>
-               </item>
-               <item>
-                <widget class="QPushButton" name="TrajRespRunTestPushButton">
-                 <property name="text">
-                  <string>Run Test</string>
-                 </property>
-                </widget>
                </item>
               </layout>
              </item>
@@ -2741,9 +3162,9 @@
                  <property name="title">
                   <string>Trajectory</string>
                  </property>
-                 <layout class="QVBoxLayout" name="verticalLayout_7">
+                 <layout class="QHBoxLayout" name="MitTrajectoryLayout">
                   <property name="spacing">
-                   <number>4</number>
+                   <number>0</number>
                   </property>
                   <property name="leftMargin">
                    <number>0</number>
@@ -2765,12 +3186,18 @@
                     <property name="checked">
                      <bool>true</bool>
                     </property>
+                    <property name="segment" stdset="0">
+                     <string notr="true">first</string>
+                    </property>
                    </widget>
                   </item>
                   <item>
                    <widget class="QRadioButton" name="MitSinRadioBtn">
                     <property name="text">
                      <string>Sin</string>
+                    </property>
+                    <property name="segment" stdset="0">
+                     <string notr="true">middle</string>
                     </property>
                    </widget>
                   </item>
@@ -2779,6 +3206,9 @@
                     <property name="text">
                      <string>Meander</string>
                     </property>
+                    <property name="segment" stdset="0">
+                     <string notr="true">middle</string>
+                    </property>
                    </widget>
                   </item>
                   <item>
@@ -2786,7 +3216,23 @@
                     <property name="text">
                      <string>Triangle</string>
                     </property>
+                    <property name="segment" stdset="0">
+                     <string notr="true">last</string>
+                    </property>
                    </widget>
+                  </item>
+                  <item>
+                   <spacer name="MitTrajectorySegmentSpacer">
+                    <property name="orientation">
+                     <enum>Qt::Horizontal</enum>
+                    </property>
+                    <property name="sizeHint" stdset="0">
+                     <size>
+                      <width>0</width>
+                      <height>0</height>
+                     </size>
+                    </property>
+                   </spacer>
                   </item>
                  </layout>
                 </widget>
@@ -2794,7 +3240,7 @@
                <item>
                 <widget class="QStackedWidget" name="MitTargetsStack">
                  <property name="currentIndex">
-                  <number>0</number>
+                  <number>1</number>
                  </property>
                  <widget class="QWidget" name="MitStepPage">
                   <layout class="QVBoxLayout" name="verticalLayout_10">
@@ -3111,14 +3557,14 @@
                         </property>
                        </widget>
                       </item>
-                      <item row="5" column="0">
+                      <item row="3" column="0">
                        <widget class="QLabel" name="MitTrajKpLbl">
                         <property name="text">
                          <string>Kp</string>
                         </property>
                        </widget>
                       </item>
-                      <item row="5" column="1">
+                      <item row="3" column="1">
                        <widget class="QDoubleSpinBox" name="MitTrajKpDoubleSpinBox">
                         <property name="decimals">
                          <number>2</number>
@@ -3134,21 +3580,21 @@
                         </property>
                        </widget>
                       </item>
-                      <item row="5" column="2">
+                      <item row="3" column="2">
                        <widget class="QSlider" name="MitTrajKpSlider">
                         <property name="orientation">
                          <enum>Qt::Horizontal</enum>
                         </property>
                        </widget>
                       </item>
-                      <item row="6" column="0">
+                      <item row="4" column="0">
                        <widget class="QLabel" name="MitTrajKdLbl">
                         <property name="text">
                          <string>Kd</string>
                         </property>
                        </widget>
                       </item>
-                      <item row="6" column="1">
+                      <item row="4" column="1">
                        <widget class="QDoubleSpinBox" name="MitTrajKdDoubleSpinBox">
                         <property name="decimals">
                          <number>2</number>
@@ -3164,34 +3610,10 @@
                         </property>
                        </widget>
                       </item>
-                      <item row="6" column="2">
+                      <item row="4" column="2">
                        <widget class="QSlider" name="MitTrajKdSlider">
                         <property name="orientation">
                          <enum>Qt::Horizontal</enum>
-                        </property>
-                       </widget>
-                      </item>
-                      <item row="4" column="0">
-                       <widget class="QRadioButton" name="MitTrajTorqueRadioBtn">
-                        <property name="text">
-                         <string>Torque</string>
-                        </property>
-                       </widget>
-                      </item>
-                      <item row="3" column="0">
-                       <widget class="QRadioButton" name="MitTrajVelocityRadioBtn">
-                        <property name="text">
-                         <string>Velocity</string>
-                        </property>
-                       </widget>
-                      </item>
-                      <item row="2" column="0">
-                       <widget class="QRadioButton" name="MitTrajPositionRadioBtn">
-                        <property name="text">
-                         <string>Position</string>
-                        </property>
-                        <property name="checked">
-                         <bool>true</bool>
                         </property>
                        </widget>
                       </item>
@@ -3201,6 +3623,59 @@
                          <string>+derivative</string>
                         </property>
                        </widget>
+                      </item>
+                      <item row="2" column="0" colspan="2">
+                       <layout class="QHBoxLayout" name="MitTrajChannelLayout">
+                        <property name="spacing">
+                         <number>0</number>
+                        </property>
+                        <item>
+                         <widget class="QRadioButton" name="MitTrajPositionRadioBtn">
+                          <property name="text">
+                           <string>Position</string>
+                          </property>
+                          <property name="checked">
+                           <bool>true</bool>
+                          </property>
+                          <property name="segment" stdset="0">
+                           <string notr="true">first</string>
+                          </property>
+                         </widget>
+                        </item>
+                        <item>
+                         <widget class="QRadioButton" name="MitTrajVelocityRadioBtn">
+                          <property name="text">
+                           <string>Velocity</string>
+                          </property>
+                          <property name="segment" stdset="0">
+                           <string notr="true">middle</string>
+                          </property>
+                         </widget>
+                        </item>
+                        <item>
+                         <widget class="QRadioButton" name="MitTrajTorqueRadioBtn">
+                          <property name="text">
+                           <string>Torque</string>
+                          </property>
+                          <property name="segment" stdset="0">
+                           <string notr="true">last</string>
+                          </property>
+                         </widget>
+                        </item>
+                        <item>
+                         <spacer name="MitTrajChannelSegmentSpacer">
+                          <property name="orientation">
+                           <enum>Qt::Horizontal</enum>
+                          </property>
+                          <property name="sizeHint" stdset="0">
+                           <size>
+                            <width>0</width>
+                            <height>0</height>
+                           </size>
+                          </property>
+                         </spacer>
+                        </item>
+                       </layout>
                       </item>
                      </layout>
                     </widget>
@@ -3258,6 +3733,16 @@
                 </widget>
                </item>
                <item>
+                <widget class="QLabel" name="BrakeHintLabel">
+                 <property name="wordWrap">
+                  <bool>true</bool>
+                 </property>
+                 <property name="role" stdset="0">
+                  <string notr="true">caption</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
                 <layout class="QHBoxLayout" name="horizontalLayout_5">
                  <item>
                   <spacer name="horizontalSpacer_2">
@@ -3280,19 +3765,6 @@
                   </widget>
                  </item>
                 </layout>
-               </item>
-               <item>
-                <spacer name="verticalSpacer">
-                 <property name="orientation">
-                  <enum>Qt::Vertical</enum>
-                 </property>
-                 <property name="sizeHint" stdset="0">
-                  <size>
-                   <width>20</width>
-                   <height>40</height>
-                  </size>
-                 </property>
-                </spacer>
                </item>
                <item>
                 <widget class="QGroupBox" name="RegistersGroupBox">
@@ -3457,6 +3929,19 @@
                  </layout>
                 </widget>
                </item>
+               <item>
+                <spacer name="verticalSpacer">
+                 <property name="orientation">
+                  <enum>Qt::Vertical</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>20</width>
+                   <height>40</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
               </layout>
              </item>
              <item>
@@ -3467,6 +3952,9 @@
                   <widget class="QLabel" name="TrajRespLiveSignalCaptionLabel_2">
                    <property name="text">
                     <string>Live Signal</string>
+                   </property>
+                   <property name="role" stdset="0">
+                    <string notr="true">section</string>
                    </property>
                   </widget>
                  </item>
@@ -3679,6 +4167,16 @@
             </property>
             <layout class="QVBoxLayout" name="GetKtLayout">
              <item>
+              <widget class="QLabel" name="GetKtOverlineLabel">
+               <property name="text">
+                <string>NEW TEST</string>
+               </property>
+               <property name="role" stdset="0">
+                <string notr="true">overline</string>
+               </property>
+              </widget>
+             </item>
+             <item>
               <widget class="QLabel" name="GetKtTitleLabel">
                <property name="sizePolicy">
                 <sizepolicy hsizetype="Preferred" vsizetype="Maximum">
@@ -3687,7 +4185,10 @@
                 </sizepolicy>
                </property>
                <property name="text">
-                <string>NEW TEST · GET TORQUE CONSTANT</string>
+                <string>Get k_t</string>
+               </property>
+               <property name="role" stdset="0">
+                <string notr="true">title</string>
                </property>
               </widget>
              </item>
@@ -3701,6 +4202,9 @@
                     <widget class="QLabel" name="GetKtConditionsCaptionLabel">
                      <property name="text">
                       <string>Conditions</string>
+                     </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">section</string>
                      </property>
                     </widget>
                    </item>
@@ -3898,6 +4402,9 @@
                      <property name="text">
                       <string>Running Test...</string>
                      </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">section</string>
+                     </property>
                     </widget>
                    </item>
                    <item>
@@ -4077,6 +4584,9 @@
                      <property name="text">
                       <string>Live Signal</string>
                      </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">section</string>
+                     </property>
                     </widget>
                    </item>
                    <item>
@@ -4192,6 +4702,16 @@
             </property>
             <layout class="QVBoxLayout" name="PerfLayout">
              <item>
+              <widget class="QLabel" name="PerfOverlineLabel">
+               <property name="text">
+                <string>NEW TEST</string>
+               </property>
+               <property name="role" stdset="0">
+                <string notr="true">overline</string>
+               </property>
+              </widget>
+             </item>
+             <item>
               <widget class="QLabel" name="PerfTitleLabel">
                <property name="sizePolicy">
                 <sizepolicy hsizetype="Preferred" vsizetype="Maximum">
@@ -4200,7 +4720,10 @@
                 </sizepolicy>
                </property>
                <property name="text">
-                <string>NEW TEST · PERFORMANCE</string>
+                <string>Performance</string>
+               </property>
+               <property name="role" stdset="0">
+                <string notr="true">title</string>
                </property>
               </widget>
              </item>
@@ -4214,6 +4737,9 @@
                     <widget class="QLabel" name="PerfConditionsCaptionLabel">
                      <property name="text">
                       <string>Conditions</string>
+                     </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">section</string>
                      </property>
                     </widget>
                    </item>
@@ -4430,6 +4956,9 @@
                      <property name="text">
                       <string>Running Test...</string>
                      </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">section</string>
+                     </property>
                     </widget>
                    </item>
                    <item>
@@ -4609,6 +5138,9 @@
                      <property name="text">
                       <string>Live Signal</string>
                      </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">section</string>
+                     </property>
                     </widget>
                    </item>
                    <item>
@@ -4719,6 +5251,16 @@
             </property>
             <layout class="QVBoxLayout" name="BwLayout">
              <item>
+              <widget class="QLabel" name="BwOverlineLabel">
+               <property name="text">
+                <string>NEW TEST</string>
+               </property>
+               <property name="role" stdset="0">
+                <string notr="true">overline</string>
+               </property>
+              </widget>
+             </item>
+             <item>
               <widget class="QLabel" name="BwTitleLabel">
                <property name="sizePolicy">
                 <sizepolicy hsizetype="Preferred" vsizetype="Maximum">
@@ -4727,7 +5269,10 @@
                 </sizepolicy>
                </property>
                <property name="text">
-                <string>NEW TEST · BANDWIDTH</string>
+                <string>Bandwidth</string>
+               </property>
+               <property name="role" stdset="0">
+                <string notr="true">title</string>
                </property>
               </widget>
              </item>
@@ -4741,6 +5286,9 @@
                     <widget class="QLabel" name="BwConditionsCaptionLabel">
                      <property name="text">
                       <string>Conditions</string>
+                     </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">section</string>
                      </property>
                     </widget>
                    </item>
@@ -4771,7 +5319,7 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="15" column="1">
+                   <item row="16" column="1">
                     <widget class="QDoubleSpinBox" name="BwStepKdSpinBox">
                      <property name="sizePolicy">
                       <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
@@ -4810,14 +5358,14 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="6" column="0">
+                   <item row="7" column="0">
                     <widget class="QLabel" name="BwLastFreqCaptionLabel">
                      <property name="text">
                       <string>Last Frequency</string>
                      </property>
                     </widget>
                    </item>
-                   <item row="7" column="1">
+                   <item row="8" column="1">
                     <widget class="QDoubleSpinBox" name="BwStepFreqSpinBox">
                      <property name="sizePolicy">
                       <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
@@ -4842,7 +5390,7 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="13" column="0">
+                   <item row="14" column="0">
                     <widget class="QLabel" name="BwFirstKdCaptionLabel">
                      <property name="text">
                       <string>First Kd</string>
@@ -4856,14 +5404,14 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="9" column="0">
+                   <item row="10" column="0">
                     <widget class="QLabel" name="BwFirstKpCaptionLabel">
                      <property name="text">
                       <string>First Kp</string>
                      </property>
                     </widget>
                    </item>
-                   <item row="11" column="1">
+                   <item row="12" column="1">
                     <widget class="QDoubleSpinBox" name="BwStepKpSpinBox">
                      <property name="sizePolicy">
                       <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
@@ -4885,14 +5433,14 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="11" column="0">
+                   <item row="12" column="0">
                     <widget class="QLabel" name="BwStepKpCaptionLabel">
                      <property name="text">
                       <string>Step Kp</string>
                      </property>
                     </widget>
                    </item>
-                   <item row="6" column="1">
+                   <item row="7" column="1">
                     <widget class="QDoubleSpinBox" name="BwLastFreqSpinBox">
                      <property name="sizePolicy">
                       <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
@@ -4917,7 +5465,7 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="4" column="1">
+                   <item row="5" column="1">
                     <widget class="QDoubleSpinBox" name="BwAmplitudeSpinBox">
                      <property name="sizePolicy">
                       <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
@@ -4942,7 +5490,7 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="14" column="0">
+                   <item row="15" column="0">
                     <widget class="QLabel" name="BwLastKdCaptionLabel">
                      <property name="text">
                       <string>Last Kd</string>
@@ -4961,11 +5509,17 @@
                      <property name="title">
                       <string>Reference Value</string>
                      </property>
-                     <layout class="QVBoxLayout" name="BwRefValueLayout">
+                     <layout class="QHBoxLayout" name="BwRefValueLayout">
+                      <property name="spacing">
+                       <number>0</number>
+                      </property>
                       <item>
                        <widget class="QRadioButton" name="BwRefPositionRadioButton">
                         <property name="text">
                          <string>Position</string>
+                        </property>
+                        <property name="segment" stdset="0">
+                         <string notr="true">first</string>
                         </property>
                        </widget>
                       </item>
@@ -4974,6 +5528,9 @@
                         <property name="text">
                          <string>Position + Velocity</string>
                         </property>
+                        <property name="segment" stdset="0">
+                         <string notr="true">middle</string>
+                        </property>
                        </widget>
                       </item>
                       <item>
@@ -4981,19 +5538,35 @@
                         <property name="text">
                          <string>Velocity</string>
                         </property>
+                        <property name="segment" stdset="0">
+                         <string notr="true">last</string>
+                        </property>
                        </widget>
+                      </item>
+                      <item>
+                       <spacer name="BwRefValueSegmentSpacer">
+                        <property name="orientation">
+                         <enum>Qt::Horizontal</enum>
+                        </property>
+                        <property name="sizeHint" stdset="0">
+                         <size>
+                          <width>0</width>
+                          <height>0</height>
+                         </size>
+                        </property>
+                       </spacer>
                       </item>
                      </layout>
                     </widget>
                    </item>
-                   <item row="10" column="0">
+                   <item row="11" column="0">
                     <widget class="QLabel" name="BwLastKpCaptionLabel">
                      <property name="text">
                       <string>Last Kp</string>
                      </property>
                     </widget>
                    </item>
-                   <item row="13" column="1">
+                   <item row="14" column="1">
                     <widget class="QDoubleSpinBox" name="BwFirstKdSpinBox">
                      <property name="sizePolicy">
                       <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
@@ -5015,28 +5588,31 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="7" column="0">
+                   <item row="8" column="0">
                     <widget class="QLabel" name="BwStepFreqCaptionLabel">
                      <property name="text">
                       <string>Step Frequency</string>
                      </property>
                     </widget>
                    </item>
-                   <item row="8" column="0">
-                    <widget class="QLabel" name="BwConditionsGapLabel2">
+                   <item row="9" column="0" colspan="2">
+                    <widget class="QLabel" name="BwKpSubsectionLabel">
                      <property name="text">
-                      <string/>
+                      <string>Kp sweep</string>
+                     </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">subsection</string>
                      </property>
                     </widget>
                    </item>
-                   <item row="5" column="0">
+                   <item row="6" column="0">
                     <widget class="QLabel" name="BwFirstFreqCaptionLabel">
                      <property name="text">
                       <string>First Frequency</string>
                      </property>
                     </widget>
                    </item>
-                   <item row="14" column="1">
+                   <item row="15" column="1">
                     <widget class="QDoubleSpinBox" name="BwLastKdSpinBox">
                      <property name="sizePolicy">
                       <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
@@ -5058,21 +5634,21 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="15" column="0">
+                   <item row="16" column="0">
                     <widget class="QLabel" name="BwStepKdCaptionLabel">
                      <property name="text">
                       <string>Step Kd</string>
                      </property>
                     </widget>
                    </item>
-                   <item row="4" column="0">
+                   <item row="5" column="0">
                     <widget class="QLabel" name="BwAmplitudeCaptionLabel">
                      <property name="text">
                       <string>Amplitude</string>
                      </property>
                     </widget>
                    </item>
-                   <item row="5" column="1">
+                   <item row="6" column="1">
                     <widget class="QDoubleSpinBox" name="BwFirstFreqSpinBox">
                      <property name="sizePolicy">
                       <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
@@ -5097,7 +5673,7 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="9" column="1">
+                   <item row="10" column="1">
                     <widget class="QDoubleSpinBox" name="BwFirstKpSpinBox">
                      <property name="sizePolicy">
                       <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
@@ -5119,7 +5695,7 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="10" column="1">
+                   <item row="11" column="1">
                     <widget class="QDoubleSpinBox" name="BwLastKpSpinBox">
                      <property name="sizePolicy">
                       <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
@@ -5141,10 +5717,23 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="12" column="0">
-                    <widget class="QLabel" name="BwConditionsGapLabel3">
+                   <item row="13" column="0" colspan="2">
+                    <widget class="QLabel" name="BwKdSubsectionLabel">
                      <property name="text">
-                      <string/>
+                      <string>Kd sweep</string>
+                     </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">subsection</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="4" column="0" colspan="2">
+                    <widget class="QLabel" name="BwSignalSubsectionLabel">
+                     <property name="text">
+                      <string>Signal</string>
+                     </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">subsection</string>
                      </property>
                     </widget>
                    </item>
@@ -5157,6 +5746,40 @@
                    </property>
                    <property name="wordWrap">
                     <bool>true</bool>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <layout class="QHBoxLayout" name="BwRunButtonLayout">
+                   <item>
+                    <widget class="QPushButton" name="BwRunTestPushButton">
+                     <property name="text">
+                      <string>Run Test</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item>
+                    <spacer name="BwRunButtonSpacer">
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                     <property name="sizeHint" stdset="0">
+                      <size>
+                       <width>40</width>
+                       <height>20</height>
+                      </size>
+                     </property>
+                    </spacer>
+                   </item>
+                  </layout>
+                 </item>
+                 <item>
+                  <widget class="QLabel" name="BwRunHintLabel">
+                   <property name="wordWrap">
+                    <bool>true</bool>
+                   </property>
+                   <property name="role" stdset="0">
+                    <string notr="true">caption</string>
                    </property>
                   </widget>
                  </item>
@@ -5194,11 +5817,61 @@
                <item>
                 <layout class="QVBoxLayout" name="BwRunLayout">
                  <item>
+                  <layout class="QHBoxLayout" name="BwPreviewHeaderLayout">
+                   <property name="spacing">
+                    <number>12</number>
+                   </property>
+                   <item>
+                    <widget class="QLabel" name="BwPreviewCaptionLabel">
+                     <property name="text">
+                      <string>Preview</string>
+                     </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">section</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item>
+                    <widget class="QLabel" name="BwPreviewSummaryLabel">
+                     <property name="role" stdset="0">
+                      <string notr="true">caption</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item>
+                    <spacer name="BwPreviewHeaderSpacer">
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                     <property name="sizeHint" stdset="0">
+                      <size>
+                       <width>0</width>
+                       <height>0</height>
+                      </size>
+                     </property>
+                    </spacer>
+                   </item>
+                  </layout>
+                 </item>
+                 <item>
+                  <widget class="QWidget" name="BwPreviewPlotLabel" native="true">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Expanding">
+                     <horstretch>0</horstretch>
+                     <verstretch>1</verstretch>
+                    </sizepolicy>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
                   <layout class="QHBoxLayout" name="BwStatusLayout">
                    <item>
                     <widget class="QLabel" name="BwStatusLabel">
                      <property name="text">
                       <string>Running Test...</string>
+                     </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">section</string>
                      </property>
                     </widget>
                    </item>
@@ -5210,7 +5883,7 @@
                      <property name="sizeHint" stdset="0">
                       <size>
                        <width>40</width>
-                       <height>20</height>
+                       <height>0</height>
                       </size>
                      </property>
                     </spacer>
@@ -5234,7 +5907,7 @@
                      <property name="sizeHint" stdset="0">
                       <size>
                        <width>40</width>
-                       <height>20</height>
+                       <height>0</height>
                       </size>
                      </property>
                     </spacer>
@@ -5323,7 +5996,7 @@
                      <property name="sizeHint" stdset="0">
                       <size>
                        <width>40</width>
-                       <height>20</height>
+                       <height>0</height>
                       </size>
                      </property>
                     </spacer>
@@ -5444,6 +6117,9 @@
                      <property name="text">
                       <string>Live Signal</string>
                      </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">section</string>
+                     </property>
                     </widget>
                    </item>
                    <item>
@@ -5454,7 +6130,7 @@
                      <property name="sizeHint" stdset="0">
                       <size>
                        <width>40</width>
-                       <height>20</height>
+                       <height>0</height>
                       </size>
                      </property>
                     </spacer>
@@ -5501,36 +6177,12 @@
                    <property name="sizeHint" stdset="0">
                     <size>
                      <width>20</width>
-                     <height>40</height>
+                     <height>0</height>
                     </size>
                    </property>
                   </spacer>
                  </item>
                 </layout>
-               </item>
-              </layout>
-             </item>
-             <item>
-              <layout class="QHBoxLayout" name="BwRunButtonLayout">
-               <item>
-                <spacer name="BwRunButtonSpacer">
-                 <property name="orientation">
-                  <enum>Qt::Horizontal</enum>
-                 </property>
-                 <property name="sizeHint" stdset="0">
-                  <size>
-                   <width>40</width>
-                   <height>20</height>
-                  </size>
-                 </property>
-                </spacer>
-               </item>
-               <item>
-                <widget class="QPushButton" name="BwRunTestPushButton">
-                 <property name="text">
-                  <string>Run Test</string>
-                 </property>
-                </widget>
                </item>
               </layout>
              </item>

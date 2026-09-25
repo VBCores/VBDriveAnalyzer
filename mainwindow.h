@@ -54,6 +54,7 @@ class RegisterPanel;
 class ResizableColumns;
 class ResultPlotController;
 class ResultsCardController;
+class SignalPreview;
 class TranslationController;
 class TrajRespSession;
 struct FreqRespRun;
@@ -132,6 +133,9 @@ private:
     void onNodeIdSelected(int index);
     void reportConnectionProblem(const QString &title, const QString &message);
     void lockConnectButtonWidth();
+    /// The dot beside Connect: grey without a link, amber while it changes or has
+    /// no actuator to work with, green with one.
+    void updateConnectionDot();
 
     // --- header -----------------------------------------------------------------
     /// 50 Hz: re-reads the status registers of the selected actuator.
@@ -349,6 +353,13 @@ private:
     void fillLiveSignalCombo(QComboBox *combo, const QVector<PlotSignal> &available);
     void onLiveSignalChanged(QComboBox *combo, LivePlotController *plot);
     void setLivePlotPaused(bool paused);
+    /// Icon and caption of the Live Test pause button, for its current state.
+    void updatePauseButton();
+    /// Redraws the signal previews of the three test pages from their conditions.
+    void updateSignalPreviews();
+    /// Why a test page's Run Test cannot be pressed, or nothing when it can.
+    /// `otherTestActive` is any other test running on the actuator.
+    QString runBlockedReason(bool conditionsValid, bool otherTestActive) const;
     /// The picked-point coordinates and distances under the Live Test plot.
     void setMeasurementReadoutVisible(bool visible);
 
@@ -495,6 +506,10 @@ private:
     LivePlotController *m_liveTestPlot = nullptr;
     ResultPlotController *m_resultsPlot = nullptr;
     ResultPlotController *m_comparePlot = nullptr;
+    SignalPreview *m_trajPreview = nullptr;
+    SignalPreview *m_freqPreview = nullptr;
+    SignalPreview *m_bwPreview = nullptr;
+    QTimer *m_previewTimer = nullptr;
     ResultsCardController *m_resultsCard = nullptr;
     CompareController *m_compare = nullptr;
 

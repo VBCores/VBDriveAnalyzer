@@ -233,7 +233,8 @@ QString CompareController::displayName(const Test &test) const
 
 void CompareController::showHeader()
 {
-    m_ui.title->setText(m_view ? tr("Compare · %1").arg(m_view->title()) : tr("Compare"));
+    // "COMPARE" is the overline above it.
+    m_ui.title->setText(m_view ? m_view->title() : QString());
     showHeader(m_ui.test1, m_tests[0]);
     colorName(m_ui.test1.name, 0);
     colorName(m_ui.test2.name, hasSecond() ? 1 : -1);
