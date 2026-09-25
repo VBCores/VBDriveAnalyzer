@@ -31,8 +31,6 @@ std::string paramsYaml(const FreqRespRecord &record)
     emitNumber(out, "bandwidth", r.bandwidth);
     emitNumber(out, "resonant_freq", r.resonantFreq);
     emitNumber(out, "resonant_peak", r.resonantPeak);
-    emitNumber(out, "phase_margin", r.phaseMargin);
-    emitNumber(out, "freq_90", r.freq90);
     out << YAML::EndMap;
     out << YAML::EndMap;
     return finishParams(out);

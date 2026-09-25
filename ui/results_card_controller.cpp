@@ -274,10 +274,14 @@ void ResultsCardController::showPicture(const PlotKind &kind, const storage::Csv
 {
     const PlotPicture picture = m_view->picture(kind, table, m_params, signal, m_angleUnit);
     m_xSuffix = picture.xSuffix;
-    m_plot->setAxisLabels(picture.xLabel, picture.yLabels, picture.keyColumn);
-    m_plot->setSeries(picture.series);
+    if (!picture.maps.isEmpty()) {
+        m_plot->setMaps(picture.maps);
+    } else {
+        m_plot->setAxisLabels(picture.xLabel, picture.yLabels, picture.keyColumn);
+        m_plot->setSeries(picture.series);
+    }
     QString message;
-    if (picture.series.isEmpty()) {
+    if (picture.series.isEmpty() && picture.maps.isEmpty()) {
         message = kind.trajectory
                 ? tr("This test has no %1 data.").arg(view::signalName(signal))
                 : tr("This test has no data for %1.").arg(kind.name);

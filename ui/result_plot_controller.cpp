@@ -9,16 +9,124 @@
 #include <QTextStream>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <cmath>
 
 namespace {
 constexpr double kAxisMargin = 1.05;
 constexpr double kMarkerSize = 6.0;
+/// Beyond this many cells a map is read by its colours alone: the numbers would
+/// not fit in the cells.
+constexpr int kMaxLabelledCells = 150;
+/// At most this many ticks along a map axis; the others are left unlabelled.
+constexpr int kMaxMapTicks = 12;
+/// How far a level line reaches either way along the X axis.
+constexpr double kGuideReach = 1e9;
 
 /// A CSV cell: nothing for a value that was not measured.
 QString csvNumber(double value)
 {
     return std::isfinite(value) ? QString::number(value, 'g', 12) : QString();
+}
+
+/// Viridis: dark to light in one hue sweep, so a cell reads as more or less in
+/// either theme and in greyscale print. Cells with no value are left empty.
+QCPColorGradient mapGradient()
+{
+    QCPColorGradient gradient;
+    gradient.clearColorStops();
+    gradient.setColorStopAt(0.0, QColor(0x44, 0x01, 0x54));
+    gradient.setColorStopAt(0.25, QColor(0x3b, 0x52, 0x8b));
+    gradient.setColorStopAt(0.5, QColor(0x21, 0x91, 0x8c));
+    gradient.setColorStopAt(0.75, QColor(0x5e, 0xc9, 0x62));
+    gradient.setColorStopAt(1.0, QColor(0xfd, 0xe7, 0x25));
+    gradient.setColorInterpolation(QCPColorGradient::ciRGB);
+    gradient.setNanHandling(QCPColorGradient::nhTransparent);
+    return gradient;
+}
+
+/// Where the cells of one map axis lie. Evenly spaced parameters, as a test grid
+/// has them, sit at their own values, so a measured point reads in Kp and Kd.
+/// Uneven ones are put at their indices with the values as tick labels. A single
+/// value has no spacing to take a cell width from: it is drawn as two half cells
+/// around index 0, which QCPColorMap needs to give the cell any width at all.
+struct AxisCells
+{
+    bool indexed = false;
+    /// Cells of the colour map's data; 2 for a single value.
+    int dataSize = 0;
+    QCPRange centres;
+    double halfCell = 0.5;
+    QVector<double> positions; ///< the centre of each parameter value
+
+    double lower() const { return positions.first() - halfCell; }
+    double upper() const { return positions.last() + halfCell; }
+};
+
+AxisCells axisCells(const QVector<double> &values)
+{
+    AxisCells cells;
+    const int count = static_cast<int>(values.size());
+    bool even = count > 1;
+    const double step = count > 1 ? (values.last() - values.first()) / (count - 1) : 0.0;
+    for (int i = 1; even && i < count; ++i) {
+        const double gap = values.at(i) - values.at(i - 1);
+        even = step > 0.0 && std::abs(gap - step) <= 1e-6 * std::max(1.0, std::abs(step));
+    }
+    if (even) {
+        cells.dataSize = count;
+        cells.centres = QCPRange(values.first(), values.last());
+        cells.halfCell = step / 2.0;
+        cells.positions = values;
+        return cells;
+    }
+    cells.indexed = true;
+    for (int i = 0; i < count; ++i)
+        cells.positions << i;
+    if (count > 1) {
+        cells.dataSize = count;
+        cells.centres = QCPRange(0.0, count - 1);
+    } else {
+        cells.dataSize = 2;
+        cells.centres = QCPRange(-0.25, 0.25);
+    }
+    return cells;
+}
+
+/// Tick labels at the cell centres, every so many when there are many.
+QSharedPointer<QCPAxisTickerText> mapTicker(const QVector<double> &values,
+                                            const AxisCells &cells)
+{
+    QSharedPointer<QCPAxisTickerText> ticker(new QCPAxisTickerText);
+    const int count = static_cast<int>(values.size());
+    const int every = std::max(1, (count + kMaxMapTicks - 1) / kMaxMapTicks);
+    for (int i = 0; i < count; i += every)
+        ticker->addTick(cells.positions.at(i), QString::number(values.at(i), 'g', 6));
+    return ticker;
+}
+
+/// Black or white, whichever reads on `background`.
+QColor labelColor(const QColor &background)
+{
+    const double luminance = (0.299 * background.red() + 0.587 * background.green()
+                              + 0.114 * background.blue())
+            / 255.0;
+    return luminance > 0.55 ? QColor(Qt::black) : QColor(Qt::white);
+}
+
+void styleAxis(QCPAxis *axis, const QString &theme, int fontSize)
+{
+    const QColor line = ThemeManager::axisColor(theme);
+    const QColor text = ThemeManager::axisLabelColor(theme);
+    axis->setBasePen(QPen(line));
+    axis->setTickPen(QPen(line));
+    axis->setSubTickPen(QPen(line));
+    axis->setTickLabelColor(text);
+    axis->setLabelColor(text);
+    QFont font = axis->tickLabelFont();
+    font.setPointSize(fontSize);
+    axis->setTickLabelFont(font);
+    axis->setLabelFont(font);
 }
 } // namespace
 
@@ -104,10 +212,33 @@ void ResultPlotController::applyTheme(const QString &theme)
     m_plot->replot(QCustomPlot::rpQueuedReplot);
 }
 
+QColor ResultPlotController::comparisonColor(int dataset, const QString &theme)
+{
+    return dataset == 0 ? ThemeManager::measuredColor(theme) : ThemeManager::setpointColor(theme);
+}
+
+QColor ResultPlotController::comparisonColor(int dataset) const
+{
+    return comparisonColor(dataset, m_theme);
+}
+
 void ResultPlotController::retranslate()
 {
     if (!m_initialized)
         return;
+    if (!m_drawnMaps.isEmpty()) {
+        for (int i = 0; i < m_drawnMaps.size() && i < m_maps.size(); ++i) {
+            QCPAxisRect *rect = m_drawnMaps.at(i).rect;
+            if (!rect)
+                continue;
+            rect->axis(QCPAxis::atBottom)->setLabel(m_maps.at(i).xLabel);
+            rect->axis(QCPAxis::atLeft)->setLabel(m_maps.at(i).yLabel);
+        }
+        if (m_colorScale && !m_maps.isEmpty())
+            m_colorScale->axis()->setLabel(m_maps.first().valueLabel);
+        m_plot->replot(QCustomPlot::rpQueuedReplot);
+        return;
+    }
     // Stacked panels share the X axis, which is named once, under the lowest.
     m_plot->xAxis->setLabel(m_lowerRect ? QString() : m_xLabel);
     m_plot->yAxis->setLabel(m_yLabels.value(0));
@@ -148,6 +279,7 @@ void ResultPlotController::removeGraphs()
 
 void ResultPlotController::setPanelCount(int count)
 {
+    clearMaps();
     removeGraphs();
     // Points picked on the previous picture mean nothing on this one; clearing them
     // also brings the markers back to the upper panel before the lower one goes.
@@ -193,13 +325,12 @@ void ResultPlotController::applyPens(const QString &theme)
     for (int i = 0; i < m_graphs.size() && i < m_series.size(); ++i) {
         const Series &series = m_series.at(i);
         if (series.guide) {
-            m_graphs.at(i)->setPen(QPen(ThemeManager::axisColor(theme), 1, Qt::DashLine));
+            m_graphs.at(i)->setPen(QPen(ThemeManager::axisColor(theme), 2, Qt::DashLine));
             continue;
         }
         QColor colour;
         if (m_comparison) {
-            colour = series.dataset == 0 ? ThemeManager::measuredColor(theme)
-                                         : ThemeManager::setpointColor(theme);
+            colour = comparisonColor(series.dataset, theme);
         } else if (series.dataset != 0) {
             colour = ThemeManager::secondaryColor(theme);
         } else {
@@ -223,6 +354,7 @@ void ResultPlotController::applyPens(const QString &theme)
         m_graphs.at(i)->setPen(pen);
     }
 
+    applyMapPens(theme);
     m_measure->applyTheme(theme);
     m_message->setColor(ThemeManager::foregroundColor(theme));
     QFont font = m_message->font();
@@ -263,7 +395,12 @@ void ResultPlotController::setSeries(const QVector<Series> &series)
         graph->setAdaptiveSampling(true);
         // setData() sorts unless told the keys are already ascending; result files
         // are written in order, so the copy is spared.
-        graph->setData(one.keys, one.values, true);
+        // A level runs across the whole plot, however it is zoomed; one measured
+        // point alone would otherwise leave it no length at all.
+        if (one.guide && one.values.size() == 2 && one.values.first() == one.values.last())
+            graph->setData({-kGuideReach, kGuideReach}, one.values, true);
+        else
+            graph->setData(one.keys, one.values, true);
         if (one.markers)
             graph->setScatterStyle(QCPScatterStyle(QCPScatterStyle::ssCircle, kMarkerSize));
         if (!one.inLegend || one.guide)
@@ -286,7 +423,13 @@ void ResultPlotController::setSeries(const QVector<Series> &series)
 
 void ResultPlotController::rescaleAxes()
 {
-    if (!m_initialized || m_graphs.isEmpty())
+    if (!m_initialized)
+        return;
+    if (!m_drawnMaps.isEmpty()) {
+        rescaleMaps();
+        return;
+    }
+    if (m_graphs.isEmpty())
         return;
 
     // Only the curves on show count; the markers must not stretch the view. The
@@ -304,8 +447,9 @@ void ResultPlotController::rescaleAxes()
         markers = markers || m_series.at(i).markers;
         const int panel = qBound(0, m_series.at(i).panel, panels - 1);
         bool found = false;
+        // A level spans more than the data; its value counts, its reach does not.
         const QCPRange keyRange = graph->getKeyRange(found);
-        if (found) {
+        if (found && !m_series.at(i).guide) {
             if (haveKeys)
                 keys.expand(keyRange);
             else
@@ -442,6 +586,8 @@ bool ResultPlotController::save(const QString &filePath, const SaveFileDialog::O
 
 bool ResultPlotController::saveCsv(const QString &filePath, QString *error)
 {
+    if (!m_drawnMaps.isEmpty())
+        return saveMapsCsv(filePath, error);
     // What is drawn: the curves hidden from the legend are left out.
     QVector<Series> shown;
     for (int i = 0; i < m_series.size(); ++i) {
@@ -521,6 +667,319 @@ bool ResultPlotController::saveCsv(const QString &filePath, QString *error)
         out << cells.join(QLatin1Char(',')) << '\n';
     }
 
+    out.flush();
+    if (!file.commit()) {
+        if (error)
+            *error = tr("Could not write %1: %2").arg(filePath, file.errorString());
+        return false;
+    }
+    return true;
+}
+
+// --- colour maps --------------------------------------------------------------------------
+
+void ResultPlotController::setMaps(const QVector<GridMap> &maps)
+{
+    if (!m_initialized)
+        return;
+
+    // A grid of one row or one column is a curve of the value over the other
+    // parameter; a single cell is a point over the row parameter.
+    const bool oneColumn = !maps.isEmpty()
+            && std::all_of(maps.cbegin(), maps.cend(),
+                           [](const GridMap &map) { return map.xs.size() <= 1; });
+    const bool oneRow = !maps.isEmpty()
+            && std::all_of(maps.cbegin(), maps.cend(),
+                           [](const GridMap &map) { return map.ys.size() <= 1; });
+    if (maps.isEmpty() || oneColumn || oneRow) {
+        QVector<Series> curves;
+        for (const GridMap &map : maps) {
+            Series curve;
+            curve.name = map.name.isEmpty() ? map.valueLabel : map.name;
+            // In a comparison each test's column is told apart the way a curve's is.
+            curve.csvColumn = m_comparison
+                    ? QStringLiteral("test%1_").arg(map.dataset + 1) + map.valueColumn
+                    : map.valueColumn;
+            curve.keys = oneColumn ? map.ys : map.xs;
+            curve.values = map.cells;
+            curve.markers = true;
+            curve.dataset = map.dataset;
+            if (!curve.keys.isEmpty())
+                curves << curve;
+        }
+        if (!maps.isEmpty()) {
+            const GridMap &first = maps.first();
+            setAxisLabels(oneColumn ? first.yLabel : first.xLabel, first.valueLabel,
+                          oneColumn ? first.yColumn : first.xColumn);
+        }
+        setSeries(curves);
+        return;
+    }
+
+    // Leaves one panel, no curves and no maps.
+    setPanelCount(1);
+    m_series.clear();
+    m_maps = maps.mid(0, 2);
+    m_plot->legend->setVisible(false);
+
+    // One colour scale for both maps, so the same colour is the same value.
+    // Not const: QCPColorGradient::color() fills its colour table on first use.
+    QCPColorGradient gradient = mapGradient();
+    QCPRange range;
+    bool haveRange = false;
+    for (const GridMap &map : std::as_const(m_maps)) {
+        for (double value : map.cells) {
+            if (!std::isfinite(value))
+                continue;
+            if (haveRange) {
+                range.expand(value);
+            } else {
+                range = QCPRange(value, value);
+                haveRange = true;
+            }
+        }
+    }
+    if (!haveRange)
+        range = QCPRange(0.0, 1.0);
+    else if (qFuzzyCompare(range.lower, range.upper))
+        range = QCPRange(range.lower - 1.0, range.upper + 1.0);
+
+    QCPLayoutGrid *layout = m_plot->plotLayout();
+    const bool titled = std::any_of(m_maps.cbegin(), m_maps.cend(),
+                                    [](const GridMap &map) { return !map.name.isEmpty(); });
+    if (titled)
+        layout->insertRow(0);
+    const int row = titled ? 1 : 0;
+    if (!m_mapMarginGroup)
+        m_mapMarginGroup = new QCPMarginGroup(m_plot);
+
+    m_colorScale = new QCPColorScale(m_plot);
+    layout->addElement(row, static_cast<int>(m_maps.size()), m_colorScale);
+    m_colorScale->setType(QCPAxis::atRight);
+    m_colorScale->setRangeDrag(false);
+    m_colorScale->setRangeZoom(false);
+    m_colorScale->setGradient(gradient);
+    m_colorScale->setDataRange(range);
+    m_colorScale->setMarginGroup(QCP::msTop | QCP::msBottom, m_mapMarginGroup);
+
+    // Enough decimals to tell the cells apart: a grid whose bandwidths all lie within
+    // a fraction of a hertz needs more than one.
+    const double span = range.size();
+    const int decimals =
+            span > 0.0 ? qBound(1, 1 - static_cast<int>(std::floor(std::log10(span))), 3) : 1;
+    const int fontSize = m_settings.plot_font_size;
+    for (int index = 0; index < m_maps.size(); ++index) {
+        const GridMap &map = m_maps.at(index);
+        DrawnMap drawn;
+        QCPAxisRect *rect = m_plot->axisRect();
+        if (index > 0) {
+            rect = new QCPAxisRect(m_plot);
+            layout->addElement(row, index, rect);
+            m_sideRect = rect;
+        }
+        drawn.rect = rect;
+        rect->setMarginGroup(QCP::msTop | QCP::msBottom, m_mapMarginGroup);
+        if (titled) {
+            drawn.title = new QCPTextElement(m_plot, map.name);
+            layout->addElement(0, index, drawn.title);
+        }
+
+        QCPAxis *xAxis = rect->axis(QCPAxis::atBottom);
+        QCPAxis *yAxis = rect->axis(QCPAxis::atLeft);
+        const AxisCells across = axisCells(map.xs);
+        const AxisCells up = axisCells(map.ys);
+        xAxis->setTicker(mapTicker(map.xs, across));
+        yAxis->setTicker(mapTicker(map.ys, up));
+        // The cells are the grid; the lines would only show through the empty ones.
+        xAxis->grid()->setVisible(false);
+        yAxis->grid()->setVisible(false);
+        drawn.xLower = across.lower();
+        drawn.xUpper = across.upper();
+        drawn.yLower = up.lower();
+        drawn.yUpper = up.upper();
+
+        const int columns = static_cast<int>(map.xs.size());
+        const int rows = static_cast<int>(map.ys.size());
+        const auto cell = [&map, columns](int x, int y) {
+            const int at = y * columns + x;
+            return at < map.cells.size() ? map.cells.at(at) : qQNaN();
+        };
+
+        auto *colorMap = new QCPColorMap(xAxis, yAxis);
+        colorMap->removeFromLegend();
+        colorMap->setInterpolate(false);
+        colorMap->data()->setSize(across.dataSize, up.dataSize);
+        colorMap->data()->setRange(across.centres, up.centres);
+        for (int x = 0; x < across.dataSize; ++x) {
+            for (int y = 0; y < up.dataSize; ++y)
+                colorMap->data()->setCell(x, y, cell(columns == 1 ? 0 : x, rows == 1 ? 0 : y));
+        }
+        colorMap->setColorScale(m_colorScale);
+        colorMap->setGradient(gradient);
+        colorMap->setDataRange(range);
+        drawn.colorMap = colorMap;
+
+        // The value in each cell, when the cells have room for it.
+        if (columns * rows <= kMaxLabelledCells) {
+            for (int y = 0; y < rows; ++y) {
+                for (int x = 0; x < columns; ++x) {
+                    const double value = cell(x, y);
+                    if (!std::isfinite(value))
+                        continue;
+                    auto *label = new QCPItemText(m_plot);
+                    label->setClipAxisRect(rect);
+                    label->setClipToAxisRect(true);
+                    label->position->setAxes(xAxis, yAxis);
+                    label->position->setType(QCPItemPosition::ptPlotCoords);
+                    label->position->setCoords(across.positions.at(x), up.positions.at(y));
+                    label->setPositionAlignment(Qt::AlignCenter);
+                    label->setText(QString::number(value, 'f', decimals));
+                    QFont font = label->font();
+                    font.setPointSize(std::max(6, fontSize - 1));
+                    label->setFont(font);
+                    drawn.labels << label;
+                    drawn.labelBackgrounds << gradient.color(value, range);
+                }
+            }
+        }
+
+        if (map.bestX >= 0 && map.bestX < columns && map.bestY >= 0 && map.bestY < rows) {
+            auto *frame = new QCPItemRect(m_plot);
+            frame->setClipAxisRect(rect);
+            frame->setClipToAxisRect(true);
+            const double x = across.positions.at(map.bestX);
+            const double y = up.positions.at(map.bestY);
+            for (QCPItemPosition *corner : {frame->topLeft, frame->bottomRight}) {
+                corner->setAxes(xAxis, yAxis);
+                corner->setType(QCPItemPosition::ptPlotCoords);
+            }
+            frame->topLeft->setCoords(x - across.halfCell, y + up.halfCell);
+            frame->bottomRight->setCoords(x + across.halfCell, y - up.halfCell);
+            frame->setBrush(Qt::NoBrush);
+            drawn.bestFrame = frame;
+        }
+        m_drawnMaps << drawn;
+    }
+
+    // The new panel and the scale take the theme; the labels follow the maps.
+    ThemeManager::applyPlotTheme(m_plot, m_theme, m_settings.plot_font_size);
+    applyPens(m_theme);
+    retranslate();
+    rescaleMaps();
+    m_plot->replot(QCustomPlot::rpQueuedReplot);
+}
+
+void ResultPlotController::clearMaps()
+{
+    if (!m_initialized || (m_drawnMaps.isEmpty() && !m_colorScale && !m_sideRect)) {
+        m_maps.clear();
+        return;
+    }
+    // The measuring markers may sit in the second panel, which is about to go.
+    m_measure->clear();
+    for (const DrawnMap &drawn : std::as_const(m_drawnMaps)) {
+        for (QCPItemText *label : drawn.labels)
+            m_plot->removeItem(label);
+        if (drawn.bestFrame)
+            m_plot->removeItem(drawn.bestFrame);
+        if (drawn.colorMap)
+            m_plot->removePlottable(drawn.colorMap);
+        if (drawn.title)
+            m_plot->plotLayout()->remove(drawn.title);
+    }
+    m_drawnMaps.clear();
+    m_maps.clear();
+    if (m_colorScale)
+        m_plot->plotLayout()->remove(m_colorScale);
+    if (m_sideRect)
+        m_plot->plotLayout()->remove(m_sideRect);
+    // The rows and columns the titles and the scale leave behind.
+    m_plot->plotLayout()->simplify();
+
+    QCPAxisRect *main = m_plot->axisRect();
+    main->setMarginGroup(QCP::msTop | QCP::msBottom, nullptr);
+    for (QCPAxis *axis : {main->axis(QCPAxis::atBottom), main->axis(QCPAxis::atLeft)}) {
+        axis->setTicker(QSharedPointer<QCPAxisTicker>(new QCPAxisTicker));
+        axis->grid()->setVisible(true);
+    }
+}
+
+void ResultPlotController::rescaleMaps()
+{
+    for (const DrawnMap &drawn : std::as_const(m_drawnMaps)) {
+        if (!drawn.rect)
+            continue;
+        drawn.rect->axis(QCPAxis::atBottom)->setRange(drawn.xLower, drawn.xUpper);
+        drawn.rect->axis(QCPAxis::atLeft)->setRange(drawn.yLower, drawn.yUpper);
+    }
+}
+
+void ResultPlotController::applyMapPens(const QString &theme)
+{
+    if (m_drawnMaps.isEmpty())
+        return;
+    const QColor foreground = ThemeManager::foregroundColor(theme);
+    const int fontSize = m_settings.plot_font_size;
+    // The scale is not an axis rect of the plot, so the plot theme passes it by.
+    if (m_colorScale)
+        styleAxis(m_colorScale->axis(), theme, fontSize);
+    for (const DrawnMap &drawn : std::as_const(m_drawnMaps)) {
+        if (drawn.title) {
+            drawn.title->setTextColor(foreground);
+            QFont font = drawn.title->font();
+            font.setPointSize(fontSize + 1);
+            font.setBold(true);
+            drawn.title->setFont(font);
+        }
+        for (int i = 0; i < drawn.labels.size(); ++i)
+            drawn.labels.at(i)->setColor(labelColor(drawn.labelBackgrounds.value(i)));
+        // The outline stands out against the brightest cells and the background.
+        if (auto *frame = qobject_cast<QCPItemRect *>(drawn.bestFrame))
+            frame->setPen(QPen(foreground, 2.5));
+    }
+}
+
+bool ResultPlotController::saveMapsCsv(const QString &filePath, QString *error)
+{
+    // One group of columns per map: the two parameters and the value, a row per cell,
+    // the column parameter outer as in the test's own summary file.
+    QVector<QVector<QStringList>> groups;
+    QStringList header;
+    int rows = 0;
+    for (const GridMap &map : std::as_const(m_maps)) {
+        // In a comparison the columns carry the test they belong to.
+        const QString prefix =
+                m_comparison ? QStringLiteral("test%1_").arg(map.dataset + 1) : QString();
+        header << prefix + map.xColumn << prefix + map.yColumn << prefix + map.valueColumn;
+        QVector<QStringList> lines;
+        const int columns = static_cast<int>(map.xs.size());
+        for (int x = 0; x < columns; ++x) {
+            for (int y = 0; y < map.ys.size(); ++y) {
+                const int at = y * columns + x;
+                lines.push_back({csvNumber(map.xs.at(x)), csvNumber(map.ys.at(y)),
+                                 csvNumber(at < map.cells.size() ? map.cells.at(at) : qQNaN())});
+            }
+        }
+        rows = qMax(rows, static_cast<int>(lines.size()));
+        groups << lines;
+    }
+
+    QSaveFile file(filePath);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        if (error)
+            *error = tr("Could not write %1: %2").arg(filePath, file.errorString());
+        return false;
+    }
+    QTextStream out(&file);
+    out.setEncoding(QStringConverter::Utf8);
+    out << header.join(QLatin1Char(',')) << '\n';
+    for (int row = 0; row < rows; ++row) {
+        QStringList cells;
+        for (const QVector<QStringList> &lines : std::as_const(groups))
+            cells << (row < lines.size() ? lines.at(row)
+                                         : QStringList{QString(), QString(), QString()});
+        out << cells.join(QLatin1Char(',')) << '\n';
+    }
     out.flush();
     if (!file.commit()) {
         if (error)

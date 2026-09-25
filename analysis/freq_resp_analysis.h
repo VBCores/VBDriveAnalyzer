@@ -21,8 +21,6 @@ struct FreqRespResults
     std::optional<double> bandwidth;    ///< Hz
     std::optional<double> resonantPeak; ///< the largest amplitude ratio
     std::optional<double> resonantFreq; ///< Hz
-    std::optional<double> phaseMargin;  ///< degrees
-    std::optional<double> freq90;       ///< Hz, where the phase reaches -90 degrees
     BandwidthStatus bandwidthStatus = BandwidthStatus::NoData;
 };
 

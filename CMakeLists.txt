@@ -48,6 +48,8 @@ set(PROJECT_SOURCES
     savefiledialog.h
     savefiledialog.ui
 
+    analysis/bandwidth_analysis.cpp
+    analysis/bandwidth_analysis.h
     analysis/freq_resp_analysis.cpp
     analysis/freq_resp_analysis.h
     analysis/transient_analysis.cpp
@@ -55,6 +57,8 @@ set(PROJECT_SOURCES
     analysis/traj_resp_analysis.cpp
     analysis/traj_resp_analysis.h
 
+    control/bandwidth.cpp
+    control/bandwidth.h
     control/freq_response.cpp
     control/freq_response.h
     control/freq_response_session.cpp
@@ -82,6 +86,8 @@ set(PROJECT_SOURCES
     core/register_value.h
     core/units.h
 
+    storage/bandwidth_files.cpp
+    storage/bandwidth_files.h
     storage/csv_reader.cpp
     storage/csv_reader.h
     storage/freq_resp_files.cpp
@@ -137,6 +143,8 @@ set(PROJECT_SOURCES
     ui/results_card_controller.h
     ui/test_result_view.cpp
     ui/test_result_view.h
+    ui/bandwidth_view.cpp
+    ui/bandwidth_view.h
     ui/freq_resp_view.cpp
     ui/freq_resp_view.h
     ui/traj_resp_view.cpp

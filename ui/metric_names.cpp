@@ -49,6 +49,12 @@ const Entry kEntries[] = {
     {"kp", QT_TRANSLATE_NOOP("metric_names", "Kp"), Quantity::None},
     {"Kp", QT_TRANSLATE_NOOP("metric_names", "Kp"), Quantity::None},
     {"kd", QT_TRANSLATE_NOOP("metric_names", "Kd"), Quantity::None},
+    {"first_kp", QT_TRANSLATE_NOOP("metric_names", "First Kp"), Quantity::None},
+    {"last_kp", QT_TRANSLATE_NOOP("metric_names", "Last Kp"), Quantity::None},
+    {"step_kp", QT_TRANSLATE_NOOP("metric_names", "Kp step"), Quantity::None},
+    {"first_kd", QT_TRANSLATE_NOOP("metric_names", "First Kd"), Quantity::None},
+    {"last_kd", QT_TRANSLATE_NOOP("metric_names", "Last Kd"), Quantity::None},
+    {"step_kd", QT_TRANSLATE_NOOP("metric_names", "Kd step"), Quantity::None},
     {"Kd", QT_TRANSLATE_NOOP("metric_names", "Kd"), Quantity::None},
     {"i_kp", QT_TRANSLATE_NOOP("metric_names", "Current loop Kp"), Quantity::None},
     {"i_kd", QT_TRANSLATE_NOOP("metric_names", "Current loop Kd"), Quantity::None},
@@ -69,10 +75,6 @@ const Entry kEntries[] = {
     {"bandwidth", QT_TRANSLATE_NOOP("metric_names", "Bandwidth"), Quantity::Frequency},
     {"resonant_peak", QT_TRANSLATE_NOOP("metric_names", "Resonant peak"), Quantity::None},
     {"resonant_freq", QT_TRANSLATE_NOOP("metric_names", "Resonant frequency"),
-     Quantity::Frequency},
-    {"phase_margin", QT_TRANSLATE_NOOP("metric_names", "Phase margin"), Quantity::Degrees},
-    {"freq_90", QT_TRANSLATE_NOOP("metric_names", "Frequency at -90°"), Quantity::Frequency},
-    {"freq_at_minus_90", QT_TRANSLATE_NOOP("metric_names", "Frequency at -90°"),
      Quantity::Frequency},
     {"best_kp", QT_TRANSLATE_NOOP("metric_names", "Best Kp"), Quantity::None},
     {"best_kd", QT_TRANSLATE_NOOP("metric_names", "Best Kd"), Quantity::None},
@@ -245,8 +247,6 @@ QString unitText(Quantity quantity, AngleUnit unit)
         return QStringLiteral("Hz");
     case Quantity::Percent:
         return QStringLiteral("%");
-    case Quantity::Degrees:
-        return QString(QChar(0x00B0));
     case Quantity::Temperature:
         return QString(QChar(0x00B0)) + QStringLiteral("C");
     case Quantity::None:

@@ -15,8 +15,17 @@
   </property>
   <widget class="QWidget" name="centralwidget">
    <layout class="QVBoxLayout" name="MainLayout">
-    <property name="topMargin">
+    <property name="spacing">
+     <number>1</number>
+    </property>
+    <property name="leftMargin">
      <number>9</number>
+    </property>
+    <property name="topMargin">
+     <number>1</number>
+    </property>
+    <property name="bottomMargin">
+     <number>1</number>
     </property>
     <item>
      <widget class="QGroupBox" name="HeaderGroupBox">
@@ -335,7 +344,7 @@
       <item>
        <widget class="QStackedWidget" name="MainStackedWidget">
         <property name="currentIndex">
-         <number>2</number>
+         <number>4</number>
         </property>
         <widget class="QWidget" name="page2_results">
          <layout class="QVBoxLayout" name="ResultsPageLayout">
@@ -4976,13 +4985,6 @@
                         </property>
                        </widget>
                       </item>
-                      <item>
-                       <widget class="QRadioButton" name="BwRefTorqueRadioButton">
-                        <property name="text">
-                         <string>Torque</string>
-                        </property>
-                       </widget>
-                      </item>
                      </layout>
                     </widget>
                    </item>
@@ -5149,6 +5151,16 @@
                     </widget>
                    </item>
                   </layout>
+                 </item>
+                 <item>
+                  <widget class="QLabel" name="BwEstimateLabel">
+                   <property name="text">
+                    <string/>
+                   </property>
+                   <property name="wordWrap">
+                    <bool>true</bool>
+                   </property>
+                  </widget>
                  </item>
                  <item>
                   <spacer name="BwConditionsSpacer">

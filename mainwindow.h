@@ -3,11 +3,13 @@
 
 #include "app_types.h"
 #include "analysis/freq_resp_analysis.h"
+#include "control/bandwidth.h"
 #include "control/freq_response.h"
 #include "control/traj_response.h"
 #include "savefiledialog.h"
 #include "control/trajectory.h"
 #include "core/register_value.h"
+#include "storage/bandwidth_files.h"
 #include "storage/freq_resp_files.h"
 #include "storage/test_index.h"
 #include "storage/traj_resp_files.h"
@@ -82,6 +84,7 @@ private:
     void setupLiveTestUi();
     void setupTrajRespUi();
     void setupFreqRespUi();
+    void setupBandwidthUi();
     void setupSaveUi();
     void setupHeaderUi();
     void setupRecentResultsUi();
@@ -204,6 +207,8 @@ private:
     /// the test may start.
     bool checkReadyToStart(const QString &title, quint8 nodeId, bool positionMode,
                            double seconds);
+    /// "about 12 min 30 s" style text for a test length.
+    static QString durationText(double seconds);
     /// Asks whether the data of a test stopped before its end are kept; true to save.
     bool askSaveInterrupted(const QString &title, const QString &failure);
     /// A finished test being analysed and written.
@@ -262,6 +267,33 @@ private:
     /// 30 Hz: the drive's position, velocity and torque while a sweep is on.
     void updateFreqRespLiveValues();
 
+    // --- bandwidth ----------------------------------------------------------------
+    /// Checks the conditions that make the test meaningless (REQ-TEST-05), marks the
+    /// fields at fault and returns whether Run Test may be pressed.
+    bool validateBandwidthConditions();
+    /// The panel's conditions in drive-native units.
+    BandwidthSpec collectBandwidthSpec() const;
+    void onBandwidthRunClicked();
+    void onBandwidthStateChanged();
+    void onBandwidthStep(int sweep, int index, int total, double frequency);
+    void onBandwidthStepFinished(int sweep, int index);
+    void onBandwidthStartFailed(const QString &reason);
+    void onBandwidthFinished(const FreqRespRun &run);
+    /// Works out the bandwidth of every pair and writes the folder off the GUI thread.
+    void saveBandwidthRun(FreqRespRun run);
+    void onBandwidthSaved();
+    /// Enables the conditions on the left of the panel, or locks them for a test.
+    void setBandwidthConditionsEnabled(bool enabled);
+    void setBandwidthStatus(const QString &text);
+    /// Button caption, status line, current frequency and gains and live readings,
+    /// which retranslateUi() resets.
+    void updateBandwidthTexts();
+    /// 30 Hz: the drive's position, velocity and torque while the test is on.
+    void updateBandwidthLiveValues();
+    /// The number of runs and how long they may take, under the conditions
+    /// (REQ-BW-05).
+    void updateBandwidthEstimate();
+
     // --- recent results -------------------------------------------------------
     /// Reads the list of stored tests again, in the background (REQ-FS-19).
     void rescanRecentTests();
@@ -283,6 +315,7 @@ private:
     /// stored value.
     void runAgainTrajResp(const storage::TestParams &params, QStringList *adjusted);
     void runAgainFreqResp(const storage::TestParams &params, QStringList *adjusted);
+    void runAgainBandwidth(const storage::TestParams &params, QStringList *adjusted);
     void onResultsSaveClicked();
 
     // --- compare mode ---------------------------------------------------------
@@ -426,6 +459,30 @@ private:
     /// The latest reading shown under the Frequency Response status line.
     TelemetrySample m_freqLiveSample;
     bool m_freqLiveDirty = false;
+
+    /// Bandwidth runs its pairs as the sweeps of one FreqRespSession.
+    FreqRespSession *m_bwSession = nullptr;
+    /// Name, comment, drive and grid of the test in progress, as they were at Run Test.
+    BandwidthRecord m_bwRecord;
+    bool m_bwConditionsValid = true;
+    /// Result of analysing and saving a test: the folder, or why there is none, the
+    /// best pair and how many pairs have a bandwidth outside the swept range.
+    struct BandwidthSaveResult
+    {
+        QString folder;
+        QString error;
+        BandwidthResults results;
+        int outOfRangePairs = 0;
+    };
+    QFutureWatcher<BandwidthSaveResult> *m_bwSaveWatcher = nullptr;
+    QString m_bwStatusText;
+    /// Frequency and gains of the step in progress; NaN before the first one.
+    double m_bwCurrentFreq = std::numeric_limits<double>::quiet_NaN();
+    double m_bwCurrentKp = std::numeric_limits<double>::quiet_NaN();
+    double m_bwCurrentKd = std::numeric_limits<double>::quiet_NaN();
+    /// The latest reading shown under the Bandwidth status line.
+    TelemetrySample m_bwLiveSample;
+    bool m_bwLiveDirty = false;
 
     LivePlotController *m_getKtPlot = nullptr;
     LivePlotController *m_perfPlot = nullptr;

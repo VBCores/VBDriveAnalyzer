@@ -50,12 +50,35 @@ struct FreqRespPoint
     std::optional<double> phase;
 };
 
+/// What one FreqRespSession runs: a single sweep for Frequency Response, one sweep per
+/// (Kp, Kd) pair for Bandwidth, run in order.
+struct FreqRespPlan
+{
+    std::vector<FreqRespSpec> sweeps;
+    /// A sweep ends at the first frequency whose amplitude ratio drops below the -3 dB
+    /// level, and the next sweep starts (REQ-BW-02). Every sweep starts afresh
+    /// (REQ-BW-04).
+    bool stopBelowBandwidth = false;
+    /// Whether the recordings of the steps are kept once they have been analysed.
+    /// Bandwidth keeps the points only (REQ-BW-12).
+    bool keepSamples = true;
+
+    /// Length of every sweep run to its last frequency; an upper bound when sweeps may
+    /// end early.
+    double duration() const;
+    /// The number of steps of every sweep together.
+    int totalSteps() const;
+};
+
 /// One step of a sweep: the recording of its sine and what was measured from it.
 struct FreqRespStep
 {
-    int index = 0;
+    int sweep = 0; ///< index into FreqRespPlan::sweeps
+    int index = 0; ///< index into the sweep's frequencies
     double frequency = 0.0;
-    TestSamples samples; ///< t from the start of the step, pause included
+    /// t from the start of the step, pause included. Empty once analysed when the plan
+    /// does not keep samples.
+    TestSamples samples;
     FreqRespPoint point;
     /// The step was cut short; its point is not part of the response.
     bool partial = false;

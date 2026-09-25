@@ -52,13 +52,13 @@ void FreqRespSession::setState(State state)
 
 // --- start --------------------------------------------------------------------------
 
-void FreqRespSession::start(quint8 nodeId, const FreqRespSpec &spec)
+void FreqRespSession::start(quint8 nodeId, const FreqRespPlan &plan)
 {
-    if (isActive() || !m_link->isOpen() || spec.frequencies.empty())
+    if (isActive() || !m_link->isOpen() || plan.totalSteps() == 0)
         return;
 
     m_run = FreqRespRun{};
-    m_run.spec = spec;
+    m_run.plan = plan;
     m_run.nodeId = nodeId;
     m_run.started = QDateTime::currentDateTime();
     m_enableBatch = m_disableBatch = -1;
@@ -99,9 +99,8 @@ void FreqRespSession::onRegisterRead(quint8 nodeId, const QString &name,
 
 void FreqRespSession::startMotion()
 {
-    m_worker = std::make_unique<FreqRespWorker>(m_run.nodeId, m_link, m_run.spec);
+    m_worker = std::make_unique<FreqRespWorker>(m_run.nodeId, m_link, m_run.plan);
     m_worker->setStatus(m_temperature, m_busVoltage);
-    const int total = static_cast<int>(m_run.spec.frequencies.size());
     // Queued signals from a worker already stopped may still arrive; the state checks
     // below drop them.
     connect(m_worker.get(), &FreqRespWorker::setpointsProduced, this,
@@ -111,15 +110,20 @@ void FreqRespSession::startMotion()
             },
             Qt::QueuedConnection);
     connect(m_worker.get(), &FreqRespWorker::stepStarted, this,
-            [this, total](int index, double frequency) {
-                if (m_state == State::Running)
-                    emit stepChanged(index, total, frequency);
+            [this](int sweep, int index, double frequency) {
+                if (m_state != State::Running || sweep < 0
+                    || sweep >= static_cast<int>(m_run.plan.sweeps.size())) {
+                    return;
+                }
+                const auto total = static_cast<int>(
+                        m_run.plan.sweeps[static_cast<size_t>(sweep)].frequencies.size());
+                emit stepChanged(sweep, index, total, frequency);
             },
             Qt::QueuedConnection);
     connect(m_worker.get(), &FreqRespWorker::stepFinished, this,
-            [this](int index, const FreqRespPoint &point) {
+            [this](int sweep, int index, const FreqRespPoint &point) {
                 if (m_state == State::Running)
-                    emit stepFinished(index, point);
+                    emit stepFinished(sweep, index, point);
             },
             Qt::QueuedConnection);
     connect(m_worker.get(), &FreqRespWorker::completed, this,

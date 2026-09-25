@@ -65,42 +65,42 @@ VBDrive использует Cyphal поверх CAN FD, поэтому нуже
         <translation>У этих проверок нет общих графиков.</translation>
     </message>
     <message>
-        <location filename="../ui/compare_controller.cpp" line="544"/>
+        <location filename="../ui/compare_controller.cpp" line="551"/>
         <source>%1 — reference</source>
         <translation>%1 — задание</translation>
     </message>
     <message>
-        <location filename="../ui/compare_controller.cpp" line="547"/>
+        <location filename="../ui/compare_controller.cpp" line="554"/>
         <source>%1 — DYN-200</source>
         <translation>%1 — DYN-200</translation>
     </message>
     <message>
-        <location filename="../ui/compare_controller.cpp" line="557"/>
+        <location filename="../ui/compare_controller.cpp" line="564"/>
         <source>%1 has no %2 data.</source>
         <translation>В проверке %1 нет данных: %2.</translation>
     </message>
     <message>
-        <location filename="../ui/compare_controller.cpp" line="558"/>
+        <location filename="../ui/compare_controller.cpp" line="565"/>
         <source>%1 has no data for %2.</source>
         <translation>В проверке %1 нет данных для графика %2.</translation>
     </message>
     <message>
-        <location filename="../ui/compare_controller.cpp" line="566"/>
+        <location filename="../ui/compare_controller.cpp" line="576"/>
         <source>Loading...</source>
         <translation>Загрузка...</translation>
     </message>
     <message>
-        <location filename="../ui/compare_controller.cpp" line="674"/>
+        <location filename="../ui/compare_controller.cpp" line="684"/>
         <source>The recordings of these tests are not loaded.</source>
         <translation>Записи этих проверок не загружены.</translation>
     </message>
     <message>
-        <location filename="../ui/compare_controller.cpp" line="683"/>
+        <location filename="../ui/compare_controller.cpp" line="693"/>
         <source>Could not create the folder %1.</source>
         <translation>Не удалось создать папку %1.</translation>
     </message>
     <message>
-        <location filename="../ui/compare_controller.cpp" line="714"/>
+        <location filename="../ui/compare_controller.cpp" line="724"/>
         <source>%1 could not be read.</source>
         <translation>Не удалось прочитать %1.</translation>
     </message>
@@ -108,23 +108,23 @@ VBDrive использует Cyphal поверх CAN FD, поэтому нуже
 <context>
     <name>ConfigManager</name>
     <message>
-        <location filename="../ui/config_manager.cpp" line="357"/>
-        <location filename="../ui/config_manager.cpp" line="483"/>
+        <location filename="../ui/config_manager.cpp" line="358"/>
+        <location filename="../ui/config_manager.cpp" line="484"/>
         <source>Cannot write %1: %2</source>
         <translation>Не удалось записать %1: %2</translation>
     </message>
     <message>
-        <location filename="../ui/config_manager.cpp" line="495"/>
+        <location filename="../ui/config_manager.cpp" line="496"/>
         <source>Settings loaded.</source>
         <translation>Настройки загружены.</translation>
     </message>
     <message>
-        <location filename="../ui/config_manager.cpp" line="497"/>
+        <location filename="../ui/config_manager.cpp" line="498"/>
         <source>No settings file found; defaults are in use.</source>
         <translation>Файл настроек не найден, используются значения по умолчанию.</translation>
     </message>
     <message>
-        <location filename="../ui/config_manager.cpp" line="500"/>
+        <location filename="../ui/config_manager.cpp" line="501"/>
         <source>Settings file could not be read; defaults are in use.</source>
         <translation>Не удалось прочитать файл настроек, используются значения по умолчанию.</translation>
     </message>
@@ -208,17 +208,17 @@ VBDrive использует Cyphal поверх CAN FD, поэтому нуже
         <translation>Включение привода...</translation>
     </message>
     <message>
-        <location filename="../control/freq_response_session.cpp" line="179"/>
+        <location filename="../control/freq_response_session.cpp" line="183"/>
         <source>Releasing the actuator...</source>
         <translation>Снятие задания с привода...</translation>
     </message>
     <message>
-        <location filename="../control/freq_response_session.cpp" line="241"/>
+        <location filename="../control/freq_response_session.cpp" line="245"/>
         <source>The connection to the actuator was closed.</source>
         <translation>Соединение с приводом закрыто.</translation>
     </message>
     <message>
-        <location filename="../control/freq_response_session.cpp" line="262"/>
+        <location filename="../control/freq_response_session.cpp" line="266"/>
         <source>The actuator could not be enabled (is_on): %1
 
 If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
@@ -227,7 +227,7 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
 Если привод не откалиброван, сначала откалибруйте его в VBDriveWizard.</translation>
     </message>
     <message>
-        <location filename="../control/freq_response_session.cpp" line="274"/>
+        <location filename="../control/freq_response_session.cpp" line="278"/>
         <source>Could not disable the actuator (is_on): %1</source>
         <translation>Не удалось выключить привод (is_on): %1</translation>
     </message>
@@ -374,88 +374,88 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
     <message>
         <location filename="../mainwindow.ui" line="14"/>
         <location filename="../mainwindow.ui" line="32"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4160"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4162"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4161"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4163"/>
         <source>VBDrive Analyzer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="39"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4163"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4164"/>
         <source>v0.0.1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="63"/>
-        <location filename="../mainwindow.cpp" line="3051"/>
         <location filename="../mainwindow.cpp" line="3613"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4164"/>
+        <location filename="../mainwindow.cpp" line="4177"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4165"/>
         <source>Connect</source>
         <translation>Подключить</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="77"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4165"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4166"/>
         <source>Node ID:</source>
         <translation type="unfinished">Node ID:</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="94"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4166"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4167"/>
         <source>VBDrive 4310R10</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="108"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4167"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4168"/>
         <source>Bus Voltage:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="115"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4168"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4169"/>
         <source>24.1 V</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="129"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4169"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4170"/>
         <source>Motor Temp:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="136"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4170"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4171"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;28 &amp;deg;C&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="150"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4171"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4172"/>
         <source>MCU Temp:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="157"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4172"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4173"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;45 &amp;deg;C&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="171"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4173"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4174"/>
         <source>k_t:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="178"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4174"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4175"/>
         <source>0.73</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="198"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4175"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4176"/>
         <source>Preferences</source>
         <translation>Параметры</translation>
     </message>
@@ -465,84 +465,89 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="224"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4177"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4178"/>
         <source>&lt;Select test&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="229"/>
         <location filename="../mainwindow.cpp" line="487"/>
-        <location filename="../mainwindow.cpp" line="1220"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4178"/>
+        <location filename="../mainwindow.cpp" line="1231"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4179"/>
         <source>Live Test</source>
         <translation>Живой тест</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="234"/>
         <location filename="../mainwindow.ui" line="286"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4179"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4188"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4180"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4189"/>
         <source>Get k_t</source>
         <translation>Получение k_t</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="239"/>
         <location filename="../mainwindow.ui" line="291"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4180"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4189"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4181"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4190"/>
         <source>Performance</source>
         <translation>Производительность</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="244"/>
         <location filename="../mainwindow.ui" line="296"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4181"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4190"/>
+        <location filename="../mainwindow.cpp" line="2485"/>
+        <location filename="../mainwindow.cpp" line="2599"/>
+        <location filename="../mainwindow.cpp" line="2616"/>
+        <location filename="../mainwindow.cpp" line="2686"/>
+        <location filename="../mainwindow.cpp" line="4292"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4182"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4191"/>
         <source>Bandwidth</source>
         <translation>Полоса пропускания</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="249"/>
         <location filename="../mainwindow.ui" line="301"/>
-        <location filename="../mainwindow.cpp" line="2025"/>
-        <location filename="../mainwindow.cpp" line="2117"/>
-        <location filename="../mainwindow.cpp" line="2133"/>
-        <location filename="../mainwindow.cpp" line="2188"/>
-        <location filename="../mainwindow.cpp" line="3714"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4182"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4191"/>
+        <location filename="../mainwindow.cpp" line="2053"/>
+        <location filename="../mainwindow.cpp" line="2145"/>
+        <location filename="../mainwindow.cpp" line="2161"/>
+        <location filename="../mainwindow.cpp" line="2217"/>
+        <location filename="../mainwindow.cpp" line="4283"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4183"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4192"/>
         <source>Frequency Response</source>
         <translation>Частотная характеристика</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="254"/>
         <location filename="../mainwindow.ui" line="306"/>
-        <location filename="../mainwindow.cpp" line="1553"/>
-        <location filename="../mainwindow.cpp" line="1744"/>
-        <location filename="../mainwindow.cpp" line="1760"/>
+        <location filename="../mainwindow.cpp" line="1571"/>
         <location filename="../mainwindow.cpp" line="1767"/>
-        <location filename="../mainwindow.cpp" line="1820"/>
-        <location filename="../mainwindow.cpp" line="3705"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4183"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4192"/>
+        <location filename="../mainwindow.cpp" line="1783"/>
+        <location filename="../mainwindow.cpp" line="1790"/>
+        <location filename="../mainwindow.cpp" line="1843"/>
+        <location filename="../mainwindow.cpp" line="4274"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4184"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4193"/>
         <source>Trajectory Response</source>
         <translation>Отработка траектории</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="262"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4185"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4186"/>
         <source>NEW TEST</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="278"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4187"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4188"/>
         <source>RECENT RESULTS</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="315"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4197"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4198"/>
         <source>Name</source>
         <translation>Имя</translation>
     </message>
@@ -551,10 +556,10 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="439"/>
         <location filename="../mainwindow.ui" line="911"/>
         <location filename="../mainwindow.ui" line="1080"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4196"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4203"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4229"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4235"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4197"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4204"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4230"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4236"/>
         <source>Date</source>
         <translation>Дата</translation>
     </message>
@@ -563,30 +568,30 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="459"/>
         <location filename="../mainwindow.ui" line="937"/>
         <location filename="../mainwindow.ui" line="1100"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4195"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4204"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4230"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4236"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4196"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4205"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4231"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4237"/>
         <source>Time</source>
         <translation>Время</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="362"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4199"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4200"/>
         <source>Step Response</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="388"/>
         <location filename="../mainwindow.ui" line="847"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4200"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4227"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4201"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4228"/>
         <source>x</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="399"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4201"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4202"/>
         <source>Model</source>
         <translation>Модель</translation>
     </message>
@@ -597,12 +602,12 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="3758"/>
         <location filename="../mainwindow.ui" line="4291"/>
         <location filename="../mainwindow.ui" line="4948"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4202"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4268"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4302"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4405"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4441"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4483"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4203"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4269"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4303"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4406"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4442"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4484"/>
         <source>Test Name</source>
         <translation>Имя проверки</translation>
     </message>
@@ -610,15 +615,15 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="479"/>
         <location filename="../mainwindow.ui" line="967"/>
         <location filename="../mainwindow.ui" line="1130"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4205"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4231"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4237"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4206"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4232"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4238"/>
         <source>Comment:</source>
         <translation>Комментарий:</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="486"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4206"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4207"/>
         <source>text</source>
         <translation type="unfinished"></translation>
     </message>
@@ -630,51 +635,51 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="3696"/>
         <location filename="../mainwindow.ui" line="4209"/>
         <location filename="../mainwindow.ui" line="4736"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4208"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4239"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4254"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4295"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4402"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4436"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4472"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4209"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4240"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4255"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4296"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4403"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4437"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4473"/>
         <source>Conditions</source>
         <translation>Условия</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="2253"/>
         <location filename="../mainwindow.ui" line="3077"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4306"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4356"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4307"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4357"/>
         <source>Frequency</source>
         <translation>Частота</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="2292"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4309"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4310"/>
         <source>Square</source>
         <translation>Меандр</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="560"/>
         <location filename="../mainwindow.ui" line="1219"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4209"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4240"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4210"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4241"/>
         <source>Numerical Results</source>
         <translation>Численные результаты</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="588"/>
         <location filename="../mainwindow.ui" line="1259"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4211"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4241"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4212"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4242"/>
         <source>Plot Type:</source>
         <translation>Тип графика:</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="611"/>
         <location filename="../mainwindow.ui" line="1295"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4212"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4242"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4213"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4243"/>
         <source>Data:</source>
         <translation>Данные:</translation>
     </message>
@@ -689,19 +694,19 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="4092"/>
         <location filename="../mainwindow.ui" line="4624"/>
         <location filename="../mainwindow.ui" line="4961"/>
-        <location filename="../mainwindow.ui" line="5456"/>
+        <location filename="../mainwindow.ui" line="5459"/>
         <location filename="../mainwindow.cpp" line="178"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4260"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4288"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4314"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4333"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4345"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4362"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4380"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4428"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4465"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4485"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4517"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4261"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4289"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4315"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4334"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4346"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4363"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4381"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4429"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4466"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4486"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4518"/>
         <source>Position</source>
         <translation>Положение</translation>
     </message>
@@ -716,19 +721,19 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="4097"/>
         <location filename="../mainwindow.ui" line="4629"/>
         <location filename="../mainwindow.ui" line="4975"/>
-        <location filename="../mainwindow.ui" line="5461"/>
+        <location filename="../mainwindow.ui" line="5464"/>
         <location filename="../mainwindow.cpp" line="180"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4262"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4289"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4316"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4334"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4347"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4361"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4381"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4429"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4466"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4487"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4518"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4263"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4290"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4317"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4335"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4348"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4362"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4382"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4430"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4467"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4488"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4519"/>
         <source>Velocity</source>
         <translation>Скорость</translation>
     </message>
@@ -742,20 +747,18 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="3493"/>
         <location filename="../mainwindow.ui" line="4102"/>
         <location filename="../mainwindow.ui" line="4634"/>
-        <location filename="../mainwindow.ui" line="4982"/>
-        <location filename="../mainwindow.ui" line="5466"/>
+        <location filename="../mainwindow.ui" line="5469"/>
         <location filename="../mainwindow.cpp" line="182"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4263"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4290"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4317"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4335"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4349"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4360"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4382"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4430"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4467"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4488"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4519"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4264"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4291"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4318"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4336"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4350"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4361"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4383"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4431"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4468"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4520"/>
         <source>Torque</source>
         <translation>Момент</translation>
     </message>
@@ -770,61 +773,61 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="754"/>
-        <location filename="../mainwindow.cpp" line="2647"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4221"/>
+        <location filename="../mainwindow.cpp" line="3150"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4222"/>
         <source>Run Again</source>
         <translation>Повторить</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="761"/>
-        <location filename="../mainwindow.cpp" line="2842"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4222"/>
+        <location filename="../mainwindow.cpp" line="3403"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4223"/>
         <source>Compare</source>
         <translation>Сравнить</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="768"/>
         <location filename="../mainwindow.ui" line="1325"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4223"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4243"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4224"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4244"/>
         <source>Save As…</source>
         <translation>Сохранить как…</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="788"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4224"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4225"/>
         <source>Write k_t</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="821"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4226"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4227"/>
         <source>COMPARE · FREQUENCY RESPONSE</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="881"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4228"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4229"/>
         <source>Test 1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="980"/>
         <location filename="../mainwindow.ui" line="1143"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4232"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4238"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4233"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4239"/>
         <source>TextLabel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1017"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4233"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4234"/>
         <source>VS</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1050"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4234"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4235"/>
         <source>Test 2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -838,7 +841,7 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1470"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4253"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4254"/>
         <source>NEW TEST · FREQUENCY RESPONSE</source>
         <translation type="unfinished"></translation>
     </message>
@@ -850,14 +853,14 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="3084"/>
         <location filename="../mainwindow.ui" line="4822"/>
         <location filename="../mainwindow.ui" line="4897"/>
-        <location filename="../mainwindow.ui" line="5084"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4255"/>
+        <location filename="../mainwindow.ui" line="5077"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4256"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4266"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4298"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4357"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4475"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4480"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4257"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4267"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4299"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4358"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4476"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4481"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4495"/>
         <source> Hz</source>
         <translation type="unfinished"> Гц</translation>
@@ -866,10 +869,10 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="1551"/>
         <location filename="../mainwindow.ui" line="2216"/>
         <location filename="../mainwindow.ui" line="3044"/>
-        <location filename="../mainwindow.ui" line="5071"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4257"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4303"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4354"/>
+        <location filename="../mainwindow.ui" line="5064"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4258"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4304"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4355"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4494"/>
         <source>Amplitude</source>
         <translation>Амплитуда</translation>
@@ -880,11 +883,11 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="3838"/>
         <location filename="../mainwindow.ui" line="4373"/>
         <location filename="../mainwindow.ui" line="4792"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4258"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4301"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4410"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4447"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4473"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4259"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4302"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4411"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4448"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4474"/>
         <source>Comment</source>
         <translation>Комментарий</translation>
     </message>
@@ -892,9 +895,9 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="1565"/>
         <location filename="../mainwindow.ui" line="2338"/>
         <location filename="../mainwindow.ui" line="4955"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4259"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4313"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4484"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4260"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4314"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4485"/>
         <source>Reference Value</source>
         <translation>Задающее воздействие</translation>
     </message>
@@ -902,9 +905,9 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="1578"/>
         <location filename="../mainwindow.ui" line="2351"/>
         <location filename="../mainwindow.ui" line="4968"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4261"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4315"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4486"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4262"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4316"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4487"/>
         <source>Position + Velocity</source>
         <translation>Положение + скорость</translation>
     </message>
@@ -913,10 +916,10 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="2146"/>
         <location filename="../mainwindow.ui" line="2938"/>
         <location filename="../mainwindow.ui" line="3110"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4264"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4297"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4351"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4358"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4265"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4298"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4352"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4359"/>
         <source>Kp</source>
         <translation type="unfinished">Kp</translation>
     </message>
@@ -926,11 +929,11 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="2968"/>
         <location filename="../mainwindow.ui" line="3140"/>
         <location filename="../mainwindow.ui" line="4366"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4265"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4304"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4352"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4359"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4446"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4266"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4305"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4353"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4360"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4447"/>
         <source>Kd</source>
         <translation type="unfinished">Kd</translation>
     </message>
@@ -940,18 +943,18 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="2846"/>
         <location filename="../mainwindow.ui" line="3051"/>
         <location filename="../mainwindow.ui" line="4922"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4267"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4312"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4346"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4355"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4481"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4268"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4313"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4347"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4356"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4482"/>
         <source> rad</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1711"/>
-        <location filename="../mainwindow.ui" line="5035"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4269"/>
+        <location filename="../mainwindow.ui" line="5028"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4270"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4492"/>
         <source>First Frequency</source>
         <translation>Начальная частота</translation>
@@ -961,18 +964,18 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="2756"/>
         <location filename="../mainwindow.ui" line="3771"/>
         <location filename="../mainwindow.ui" line="4233"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4270"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4340"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4406"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4437"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4271"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4341"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4407"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4438"/>
         <source>Step</source>
         <translation>Ступенька</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1737"/>
         <location filename="../mainwindow.ui" line="4809"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4271"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4474"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4272"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4475"/>
         <source>Last Frequency</source>
         <translation>Конечная частота</translation>
     </message>
@@ -981,20 +984,20 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="2463"/>
         <location filename="../mainwindow.ui" line="3892"/>
         <location filename="../mainwindow.ui" line="4424"/>
-        <location filename="../mainwindow.ui" line="5191"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4272"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4319"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4412"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4449"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4497"/>
+        <location filename="../mainwindow.ui" line="5194"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4273"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4320"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4413"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4450"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4498"/>
         <source>Running Test...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1837"/>
-        <location filename="../mainwindow.ui" line="5239"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4273"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4498"/>
+        <location filename="../mainwindow.ui" line="5242"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4274"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4499"/>
         <source>Current Frequency:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1002,23 +1005,23 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="1844"/>
         <location filename="../mainwindow.ui" line="3949"/>
         <location filename="../mainwindow.ui" line="4481"/>
-        <location filename="../mainwindow.ui" line="5246"/>
-        <location filename="../mainwindow.ui" line="5277"/>
-        <location filename="../mainwindow.ui" line="5301"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4274"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4414"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4451"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4499"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4502"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4504"/>
+        <location filename="../mainwindow.ui" line="5249"/>
+        <location filename="../mainwindow.ui" line="5280"/>
+        <location filename="../mainwindow.ui" line="5304"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4275"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4415"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4452"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4500"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4503"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4505"/>
         <source>1.0</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1854"/>
-        <location filename="../mainwindow.ui" line="5256"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4275"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4500"/>
+        <location filename="../mainwindow.ui" line="5259"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4276"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4501"/>
         <source>Hz</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1027,12 +1030,12 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="2564"/>
         <location filename="../mainwindow.ui" line="3973"/>
         <location filename="../mainwindow.ui" line="4505"/>
-        <location filename="../mainwindow.ui" line="5351"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4277"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4326"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4417"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4454"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4508"/>
+        <location filename="../mainwindow.ui" line="5354"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4278"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4327"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4418"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4455"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4509"/>
         <source>Position:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1041,12 +1044,12 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="2533"/>
         <location filename="../mainwindow.ui" line="3980"/>
         <location filename="../mainwindow.ui" line="4512"/>
-        <location filename="../mainwindow.ui" line="5399"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4278"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4322"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4418"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4455"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4514"/>
+        <location filename="../mainwindow.ui" line="5402"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4279"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4323"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4419"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4456"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4515"/>
         <source>1.23</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1055,12 +1058,12 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="2557"/>
         <location filename="../mainwindow.ui" line="3990"/>
         <location filename="../mainwindow.ui" line="4522"/>
-        <location filename="../mainwindow.ui" line="5358"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4279"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4325"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4419"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4456"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4509"/>
+        <location filename="../mainwindow.ui" line="5361"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4280"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4326"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4420"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4457"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4510"/>
         <source>rad</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1069,12 +1072,12 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="2571"/>
         <location filename="../mainwindow.ui" line="3997"/>
         <location filename="../mainwindow.ui" line="4529"/>
-        <location filename="../mainwindow.ui" line="5344"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4280"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4327"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4420"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4457"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4507"/>
+        <location filename="../mainwindow.ui" line="5347"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4281"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4328"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4421"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4458"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4508"/>
         <source>Velocity:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1083,12 +1086,12 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="2513"/>
         <location filename="../mainwindow.ui" line="4004"/>
         <location filename="../mainwindow.ui" line="4536"/>
-        <location filename="../mainwindow.ui" line="5365"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4281"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4320"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4421"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4458"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4510"/>
+        <location filename="../mainwindow.ui" line="5368"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4282"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4321"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4422"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4459"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4511"/>
         <source>5.1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1097,12 +1100,12 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="2543"/>
         <location filename="../mainwindow.ui" line="4014"/>
         <location filename="../mainwindow.ui" line="4546"/>
-        <location filename="../mainwindow.ui" line="5337"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4282"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4323"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4422"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4459"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4506"/>
+        <location filename="../mainwindow.ui" line="5340"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4283"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4324"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4423"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4460"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4507"/>
         <source>rad/s</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1111,12 +1114,12 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="2578"/>
         <location filename="../mainwindow.ui" line="4021"/>
         <location filename="../mainwindow.ui" line="4553"/>
-        <location filename="../mainwindow.ui" line="5392"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4283"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4328"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4423"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4460"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4513"/>
+        <location filename="../mainwindow.ui" line="5395"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4284"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4329"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4424"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4461"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4514"/>
         <source>Torque:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1125,12 +1128,12 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="2523"/>
         <location filename="../mainwindow.ui" line="4028"/>
         <location filename="../mainwindow.ui" line="4560"/>
-        <location filename="../mainwindow.ui" line="5375"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4284"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4321"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4424"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4461"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4511"/>
+        <location filename="../mainwindow.ui" line="5378"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4285"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4322"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4425"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4462"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4512"/>
         <source>0.4</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1140,13 +1143,13 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="3959"/>
         <location filename="../mainwindow.ui" line="4038"/>
         <location filename="../mainwindow.ui" line="4570"/>
-        <location filename="../mainwindow.ui" line="5385"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4285"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4329"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4415"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4425"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4462"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4512"/>
+        <location filename="../mainwindow.ui" line="5388"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4286"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4330"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4416"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4426"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4463"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4513"/>
         <source>N·m</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1156,13 +1159,13 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="3462"/>
         <location filename="../mainwindow.ui" line="4071"/>
         <location filename="../mainwindow.ui" line="4603"/>
-        <location filename="../mainwindow.ui" line="5435"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4287"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4332"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4379"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4427"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4464"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4516"/>
+        <location filename="../mainwindow.ui" line="5438"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4288"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4333"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4380"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4428"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4465"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4517"/>
         <source>Live Signal</source>
         <translation>Отображаемый сигнал</translation>
     </message>
@@ -1171,140 +1174,141 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="2711"/>
         <location filename="../mainwindow.ui" line="4162"/>
         <location filename="../mainwindow.ui" line="4689"/>
-        <location filename="../mainwindow.ui" line="5521"/>
-        <location filename="../mainwindow.cpp" line="1870"/>
-        <location filename="../mainwindow.cpp" line="2246"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4292"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4337"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4433"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4469"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4521"/>
+        <location filename="../mainwindow.ui" line="5524"/>
+        <location filename="../mainwindow.cpp" line="1893"/>
+        <location filename="../mainwindow.cpp" line="2275"/>
+        <location filename="../mainwindow.cpp" line="2745"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4293"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4338"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4434"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4470"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4522"/>
         <source>Run Test</source>
         <translation>Запустить</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="2086"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4294"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4295"/>
         <source>NEW TEST · TRAJECTORY RESPONSE</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="2123"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4296"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4297"/>
         <source>Periods</source>
         <translation>Число периодов</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="2188"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4299"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4300"/>
         <source>k_t</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="2195"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4300"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4301"/>
         <source>I_Kp</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="2246"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4305"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4306"/>
         <source>I_Kd</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="2260"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4307"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4308"/>
         <source>I_Ki</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="2286"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4308"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4309"/>
         <source>Trajectory Form</source>
         <translation>Форма траектории</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="2299"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4310"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4311"/>
         <source>Sine</source>
         <translation>Синус</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="2306"/>
         <location filename="../mainwindow.ui" line="2780"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4311"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4343"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4312"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4344"/>
         <source>Triangle</source>
         <translation>Треугольник</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="2407"/>
         <location filename="../mainwindow.ui" line="3312"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4318"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4370"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4319"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4371"/>
         <source> N·m/A</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="2735"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4339"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4340"/>
         <source>Trajectory</source>
         <translation>Траектория</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="2766"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4341"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4342"/>
         <source>Sin</source>
         <translation>Синус</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="2773"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4342"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4343"/>
         <source>Meander</source>
         <translation>Меандр</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="2812"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4344"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4345"/>
         <source>Step Targets</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="2879"/>
         <location filename="../mainwindow.ui" line="4243"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4348"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4438"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4349"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4439"/>
         <source> rad/s</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="2912"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4350"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4351"/>
         <source> N·m</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3020"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4353"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4354"/>
         <source>Trajectory Targets</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3194"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4363"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4364"/>
         <source>+derivative</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3208"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4364"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4365"/>
         <source>Brake</source>
         <translation>Тормоз</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3214"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4365"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4366"/>
         <source>Voltage</source>
         <translation>Напряжение</translation>
     </message>
@@ -1313,53 +1317,53 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="4262"/>
         <location filename="../mainwindow.ui" line="4328"/>
         <location filename="../mainwindow.ui" line="4347"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4366"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4439"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4444"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4367"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4440"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4445"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4446"/>
         <source> V</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3271"/>
-        <location filename="../mainwindow.cpp" line="1236"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4367"/>
+        <location filename="../mainwindow.cpp" line="1247"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4368"/>
         <source>Run</source>
         <translation>Пуск</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3293"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4368"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4369"/>
         <source>Registers</source>
         <translation>Регистры</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3299"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4369"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4370"/>
         <source>Torque const</source>
         <translation>Моментная постоянная</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3331"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4371"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4372"/>
         <source>Current Kp</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3360"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4372"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4373"/>
         <source>Current Ki</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3389"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4373"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4374"/>
         <source>Current Kd</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3418"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4374"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4375"/>
         <source>Write</source>
         <translation>Записать</translation>
     </message>
@@ -1368,22 +1372,22 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="3432"/>
         <location filename="../mainwindow.ui" line="3439"/>
         <location filename="../mainwindow.ui" line="3446"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4375"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4376"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4377"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4378"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4379"/>
         <source>arrow</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3498"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4383"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4384"/>
         <source>Ext Velocity</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3503"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4384"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4385"/>
         <source>Ext Torque</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1391,20 +1395,20 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="3508"/>
         <location filename="../mainwindow.ui" line="4107"/>
         <location filename="../mainwindow.cpp" line="190"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4385"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4431"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4386"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4432"/>
         <source>Motor Temp</source>
         <translation>Температура двигателя</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3530"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4388"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4389"/>
         <source>Play/Pause Plot Data</source>
         <translation>Пауза/продолжить отрисовку</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3550"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4391"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4392"/>
         <source>Save Plot</source>
         <translation>Сохранение графика</translation>
     </message>
@@ -1412,9 +1416,9 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="668"/>
         <location filename="../mainwindow.ui" line="1366"/>
         <location filename="../mainwindow.ui" line="3577"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4213"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4244"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4392"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4214"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4245"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4393"/>
         <source>X:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1431,18 +1435,18 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="3605"/>
         <location filename="../mainwindow.ui" line="3626"/>
         <location filename="../mainwindow.ui" line="3647"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4214"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4216"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4218"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4220"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4245"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4247"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4249"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4251"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4393"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4395"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4397"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4399"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4215"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4217"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4219"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4221"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4246"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4248"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4250"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4252"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4394"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4396"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4398"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4400"/>
         <source>00.00</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1450,9 +1454,9 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="689"/>
         <location filename="../mainwindow.ui" line="1387"/>
         <location filename="../mainwindow.ui" line="3598"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4215"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4246"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4394"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4216"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4247"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4395"/>
         <source>Y:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1460,9 +1464,9 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="710"/>
         <location filename="../mainwindow.ui" line="1408"/>
         <location filename="../mainwindow.ui" line="3619"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4217"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4248"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4396"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4218"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4249"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4397"/>
         <source>Dist X:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1470,21 +1474,21 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="731"/>
         <location filename="../mainwindow.ui" line="1429"/>
         <location filename="../mainwindow.ui" line="3640"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4219"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4250"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4398"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4220"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4251"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4399"/>
         <source>Dist Y:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3683"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4401"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4402"/>
         <source>NEW TEST · GET TORQUE CONSTANT</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3726"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4403"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4404"/>
         <source>First Torque</source>
         <translation>Начальный ток</translation>
     </message>
@@ -1492,138 +1496,138 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="3733"/>
         <location filename="../mainwindow.ui" line="3791"/>
         <location filename="../mainwindow.ui" line="3810"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4404"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4408"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4405"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4409"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4410"/>
         <source> A</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3784"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4407"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4408"/>
         <source>Last Torque</source>
         <translation>Конечный ток</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3942"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4413"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4414"/>
         <source>Current Desired Torque:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="4196"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4435"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4436"/>
         <source>NEW TEST · PERFORMANCE</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="4281"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4440"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4441"/>
         <source>Last Ext Current</source>
         <translation>Конечное напряжение тормоза</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="4314"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4442"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4443"/>
         <source>First Ext Current</source>
         <translation>Начальное напряжение тормоза</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="4321"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4443"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4444"/>
         <source>Ref Velocity</source>
         <translation>Задающая скорость</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="4474"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4450"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4451"/>
         <source>External Current:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="4491"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4452"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4453"/>
         <source>A</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="4723"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4471"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4472"/>
         <source>NEW TEST · BANDWIDTH</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="4841"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4476"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4477"/>
         <source>First Kd</source>
         <translation>Начальный Kd</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="4855"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4478"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4479"/>
         <source>First Kp</source>
         <translation>Начальный Kp</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="4884"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4479"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4480"/>
         <source>Step Kp</source>
         <translation>Шаг Kp</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="4941"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4482"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4483"/>
         <source>Last Kd</source>
         <translation>Конечный Kd</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="4992"/>
+        <location filename="../mainwindow.ui" line="4985"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4489"/>
         <source>Last Kp</source>
         <translation>Конечный Kp</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="5021"/>
+        <location filename="../mainwindow.ui" line="5014"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4490"/>
         <source>Step Frequency</source>
         <translation>Шаг частоты</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="5064"/>
+        <location filename="../mainwindow.ui" line="5057"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4493"/>
         <source>Step Kd</source>
         <translation>Шаг Kd</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="5270"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4501"/>
+        <location filename="../mainwindow.ui" line="5273"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4502"/>
         <source>Current Kp:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="5294"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4503"/>
+        <location filename="../mainwindow.ui" line="5297"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4504"/>
         <source>Current Kd:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="5556"/>
-        <location filename="../mainwindow.cpp" line="3559"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4522"/>
+        <location filename="../mainwindow.ui" line="5559"/>
+        <location filename="../mainwindow.cpp" line="4122"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4523"/>
         <source>No actuator connected</source>
         <translation>Привод не подключён</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="5579"/>
-        <location filename="../mainwindow.cpp" line="3561"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4523"/>
+        <location filename="../mainwindow.ui" line="5582"/>
+        <location filename="../mainwindow.cpp" line="4124"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4524"/>
         <source>Press the Connect button in the top-left corner to start a new test</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="5602"/>
-        <location filename="../mainwindow.cpp" line="3562"/>
-        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4524"/>
+        <location filename="../mainwindow.ui" line="5605"/>
+        <location filename="../mainwindow.cpp" line="4125"/>
+        <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4525"/>
         <source>You can still view previous results</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1658,26 +1662,26 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="520"/>
-        <location filename="../mainwindow.cpp" line="2793"/>
+        <location filename="../mainwindow.cpp" line="3354"/>
         <source>No file was selected.</source>
         <translation>Файл не выбран.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="544"/>
-        <location filename="../mainwindow.cpp" line="2800"/>
+        <location filename="../mainwindow.cpp" line="3361"/>
         <source>Saved to %1.</source>
         <translation>Сохранено в %1.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="546"/>
-        <location filename="../mainwindow.cpp" line="2778"/>
-        <location filename="../mainwindow.cpp" line="2802"/>
+        <location filename="../mainwindow.cpp" line="3339"/>
+        <location filename="../mainwindow.cpp" line="3363"/>
         <source>Save plot</source>
         <translation>Сохранение графика</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="812"/>
-        <location filename="../mainwindow.cpp" line="3650"/>
+        <location filename="../mainwindow.cpp" line="818"/>
+        <location filename="../mainwindow.cpp" line="4218"/>
         <source>Connect an actuator to open Live Test.</source>
         <translation>Подключите привод, чтобы открыть Live Test.</translation>
     </message>
@@ -1698,29 +1702,30 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <translation type="vanished">микроконтроллер</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1239"/>
+        <location filename="../mainwindow.cpp" line="1250"/>
         <source>Starting...</source>
         <translation>Запуск...</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1242"/>
+        <location filename="../mainwindow.cpp" line="1253"/>
         <source>Stop</source>
         <translation>Стоп</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1245"/>
-        <location filename="../mainwindow.cpp" line="1872"/>
-        <location filename="../mainwindow.cpp" line="2248"/>
+        <location filename="../mainwindow.cpp" line="1256"/>
+        <location filename="../mainwindow.cpp" line="1895"/>
+        <location filename="../mainwindow.cpp" line="2277"/>
+        <location filename="../mainwindow.cpp" line="2747"/>
         <source>Stopping...</source>
         <translation>Остановка...</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1345"/>
+        <location filename="../mainwindow.cpp" line="1363"/>
         <source>No changes to write.</source>
         <translation>Нет изменений для записи.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../mainwindow.cpp" line="1350"/>
+        <location filename="../mainwindow.cpp" line="1368"/>
         <source>Writing %n register(s); Run is unavailable until the actuator has confirmed them.</source>
         <translation>
             <numerusform>Запись %n регистра; Run недоступен, пока привод не подтвердит запись.</numerusform>
@@ -1729,49 +1734,51 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         </translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1368"/>
+        <location filename="../mainwindow.cpp" line="1386"/>
         <source>Some registers were not written</source>
         <translation>Часть регистров не записана</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1381"/>
+        <location filename="../mainwindow.cpp" line="1399"/>
         <source>Registers written.</source>
         <translation>Регистры записаны.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1399"/>
+        <location filename="../mainwindow.cpp" line="1417"/>
         <source>The brake is not connected: the testbench board does not answer.</source>
         <translation>Тормоз не подключён: плата стенда не отвечает.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1403"/>
+        <location filename="../mainwindow.cpp" line="1421"/>
         <source>The DYN-200 torque sensor is not connected: the testbench board does not answer.</source>
         <translation>Датчик момента DYN-200 не подключён: плата стенда не отвечает.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1480"/>
-        <location filename="../mainwindow.cpp" line="1971"/>
+        <location filename="../mainwindow.cpp" line="1498"/>
+        <location filename="../mainwindow.cpp" line="1999"/>
+        <location filename="../mainwindow.cpp" line="2375"/>
         <source>The amplitude must be greater than zero.</source>
         <translation>Амплитуда должна быть больше нуля.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1482"/>
-        <location filename="../mainwindow.cpp" line="1974"/>
+        <location filename="../mainwindow.cpp" line="1500"/>
+        <location filename="../mainwindow.cpp" line="2002"/>
+        <location filename="../mainwindow.cpp" line="2377"/>
         <source>The frequency must be greater than zero.</source>
         <translation>Частота должна быть больше нуля.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1594"/>
+        <location filename="../mainwindow.cpp" line="1612"/>
         <source>The actuator sends no telemetry (voltbro.foc.State), so the test would record nothing.</source>
         <translation>Привод не присылает телеметрию (voltbro.foc.State), поэтому проверке нечего записывать.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1600"/>
+        <location filename="../mainwindow.cpp" line="1618"/>
         <source>The shaft is turning at %1 rad/s. Wait until it stops before starting the test.</source>
         <translation>Вал вращается со скоростью %1 rad/s. Дождитесь остановки вала перед запуском проверки.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1614"/>
+        <location filename="../mainwindow.cpp" line="1632"/>
         <source>The shaft is at %1 %2. The position reference starts from zero, so the actuator will move the shaft to zero as the test starts.
 
 Start the test?</source>
@@ -1780,22 +1787,22 @@ Start the test?</source>
 Запустить проверку?</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1654"/>
+        <location filename="../mainwindow.cpp" line="1669"/>
         <source>%1 h %2 min</source>
         <translation>%1 ч %2 мин</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1655"/>
+        <location filename="../mainwindow.cpp" line="1670"/>
         <source>%1 min %2 s</source>
         <translation>%1 мин %2 с</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1656"/>
+        <location filename="../mainwindow.cpp" line="1671"/>
         <source>%1 s</source>
         <translation>%1 с</translation>
     </message>
     <message numerus="yes">
-        <location filename="../mainwindow.cpp" line="1661"/>
+        <location filename="../mainwindow.cpp" line="1684"/>
         <source>The test is expected to take about %1, longer than the %n minute(s) set in Preferences.</source>
         <translation>
             <numerusform>Проверка займёт примерно %1 — дольше порога в %n минуту, заданного в Preferences.</numerusform>
@@ -1804,52 +1811,57 @@ Start the test?</source>
         </translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1665"/>
+        <location filename="../mainwindow.cpp" line="1688"/>
         <source>Start the test?</source>
         <translation>Начать проверку?</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1666"/>
+        <location filename="../mainwindow.cpp" line="1689"/>
         <source>Continue</source>
         <translation>Продолжить</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1678"/>
-        <location filename="../mainwindow.cpp" line="2059"/>
+        <location filename="../mainwindow.cpp" line="1701"/>
+        <location filename="../mainwindow.cpp" line="2087"/>
+        <location filename="../mainwindow.cpp" line="2521"/>
         <source>Preparing...</source>
         <translation>Подготовка...</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1681"/>
-        <location filename="../mainwindow.cpp" line="2062"/>
+        <location filename="../mainwindow.cpp" line="1704"/>
+        <location filename="../mainwindow.cpp" line="2090"/>
+        <location filename="../mainwindow.cpp" line="2524"/>
         <source>Finishing...</source>
         <translation>Завершение...</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1728"/>
+        <location filename="../mainwindow.cpp" line="1751"/>
         <source>Running: period %1/%2</source>
         <translation>Выполняется: период %1/%2</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1737"/>
-        <location filename="../mainwindow.cpp" line="2110"/>
+        <location filename="../mainwindow.cpp" line="1760"/>
+        <location filename="../mainwindow.cpp" line="2138"/>
+        <location filename="../mainwindow.cpp" line="2592"/>
         <source>Cancelled.</source>
         <translation>Отменено.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1740"/>
-        <location filename="../mainwindow.cpp" line="2113"/>
+        <location filename="../mainwindow.cpp" line="1763"/>
+        <location filename="../mainwindow.cpp" line="2141"/>
+        <location filename="../mainwindow.cpp" line="2595"/>
         <source>The test did not start.</source>
         <translation>Проверка не запустилась.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1745"/>
-        <location filename="../mainwindow.cpp" line="2118"/>
+        <location filename="../mainwindow.cpp" line="1768"/>
+        <location filename="../mainwindow.cpp" line="2146"/>
+        <location filename="../mainwindow.cpp" line="2599"/>
         <source>The test did not start: %1</source>
         <translation>Проверка не запустилась: %1</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1761"/>
+        <location filename="../mainwindow.cpp" line="1784"/>
         <source>The original values of kt, kp, ki and kd may not have been written back: %1
 
 Check them in the Live Test panel.</source>
@@ -1858,170 +1870,220 @@ Check them in the Live Test panel.</source>
 Проверьте их на панели Live Test.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1773"/>
-        <location filename="../mainwindow.cpp" line="2138"/>
+        <location filename="../mainwindow.cpp" line="1796"/>
+        <location filename="../mainwindow.cpp" line="2166"/>
+        <location filename="../mainwindow.cpp" line="2623"/>
         <source>Stopped.</source>
         <translation>Остановлено.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1774"/>
-        <location filename="../mainwindow.cpp" line="2139"/>
+        <location filename="../mainwindow.cpp" line="1797"/>
+        <location filename="../mainwindow.cpp" line="2167"/>
+        <location filename="../mainwindow.cpp" line="2624"/>
         <source>Stopped: %1</source>
         <translation>Остановлено: %1</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1778"/>
+        <location filename="../mainwindow.cpp" line="1801"/>
         <source>Trajectory Response stopped</source>
         <translation>Отработка траектории остановлена</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1630"/>
+        <location filename="../mainwindow.cpp" line="1648"/>
         <source>The test was stopped before the end.</source>
         <translation>Проверка остановлена до завершения.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1631"/>
+        <location filename="../mainwindow.cpp" line="1649"/>
         <source>The test was stopped: %1</source>
         <translation>Проверка остановлена: %1</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1632"/>
+        <location filename="../mainwindow.cpp" line="1650"/>
         <source>Save the data collected so far?</source>
         <translation>Сохранить уже собранные данные?</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1779"/>
-        <location filename="../mainwindow.cpp" line="2144"/>
+        <location filename="../mainwindow.cpp" line="1802"/>
+        <location filename="../mainwindow.cpp" line="2172"/>
+        <location filename="../mainwindow.cpp" line="2628"/>
         <source>Stopped; the data were discarded.</source>
         <translation>Остановлено, данные не сохранены.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1798"/>
-        <location filename="../mainwindow.cpp" line="2160"/>
+        <location filename="../mainwindow.cpp" line="1821"/>
+        <location filename="../mainwindow.cpp" line="2189"/>
+        <location filename="../mainwindow.cpp" line="2642"/>
         <source>Calculating...</source>
         <translation>Расчёт...</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1806"/>
-        <location filename="../mainwindow.cpp" line="2173"/>
+        <location filename="../mainwindow.cpp" line="1829"/>
+        <location filename="../mainwindow.cpp" line="2202"/>
+        <location filename="../mainwindow.cpp" line="2666"/>
         <source>Saving...</source>
         <translation>Сохранение...</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1819"/>
-        <location filename="../mainwindow.cpp" line="2187"/>
+        <location filename="../mainwindow.cpp" line="1842"/>
+        <location filename="../mainwindow.cpp" line="2216"/>
+        <location filename="../mainwindow.cpp" line="2685"/>
         <source>The test could not be saved.</source>
         <translation>Не удалось сохранить проверку.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1821"/>
-        <location filename="../mainwindow.cpp" line="2189"/>
+        <location filename="../mainwindow.cpp" line="1844"/>
+        <location filename="../mainwindow.cpp" line="2218"/>
+        <location filename="../mainwindow.cpp" line="2687"/>
         <source>The test could not be saved: %1</source>
         <translation>Не удалось сохранить проверку: %1</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1823"/>
-        <location filename="../mainwindow.cpp" line="2194"/>
+        <location filename="../mainwindow.cpp" line="1846"/>
+        <location filename="../mainwindow.cpp" line="2223"/>
+        <location filename="../mainwindow.cpp" line="2692"/>
         <source>Done: %1</source>
         <translation>Готово: %1</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1824"/>
-        <location filename="../mainwindow.cpp" line="2212"/>
+        <location filename="../mainwindow.cpp" line="1847"/>
+        <location filename="../mainwindow.cpp" line="2241"/>
+        <location filename="../mainwindow.cpp" line="2711"/>
         <source>Test saved to %1.</source>
         <translation>Проверка сохранена в %1.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1873"/>
-        <location filename="../mainwindow.cpp" line="2249"/>
+        <location filename="../mainwindow.cpp" line="1896"/>
+        <location filename="../mainwindow.cpp" line="2278"/>
+        <location filename="../mainwindow.cpp" line="2748"/>
         <source>Stop Test</source>
         <translation>Остановить</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1876"/>
-        <location filename="../mainwindow.cpp" line="2252"/>
+        <location filename="../mainwindow.cpp" line="1899"/>
+        <location filename="../mainwindow.cpp" line="2281"/>
+        <location filename="../mainwindow.cpp" line="2751"/>
         <source>Ready</source>
         <translation>Готово к запуску</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1978"/>
+        <location filename="../mainwindow.cpp" line="2006"/>
+        <location filename="../mainwindow.cpp" line="2380"/>
         <source>The last frequency must not be below the first one.</source>
         <translation>Конечная частота не может быть меньше начальной.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1980"/>
+        <location filename="../mainwindow.cpp" line="2008"/>
+        <location filename="../mainwindow.cpp" line="2382"/>
+        <location filename="../mainwindow.cpp" line="2391"/>
+        <location filename="../mainwindow.cpp" line="2396"/>
         <source>The step must be greater than zero.</source>
         <translation>Шаг должен быть больше нуля.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2099"/>
+        <location filename="../mainwindow.cpp" line="2127"/>
         <source>Step %1/%2: %3 Hz</source>
         <translation>Шаг %1/%2: %3 Гц</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2143"/>
+        <location filename="../mainwindow.cpp" line="2171"/>
         <source>Frequency Response stopped</source>
         <translation>Частотная характеристика: проверка остановлена</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2199"/>
+        <location filename="../mainwindow.cpp" line="2228"/>
         <source>The bandwidth is above the highest frequency tested.</source>
         <translation>Полоса пропускания выше максимальной проверенной частоты.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2203"/>
+        <location filename="../mainwindow.cpp" line="2232"/>
         <source>The bandwidth is below the lowest frequency tested.</source>
         <translation>Полоса пропускания ниже минимальной проверенной частоты.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2206"/>
+        <location filename="../mainwindow.cpp" line="2235"/>
         <source>No frequency could be measured.</source>
         <translation>Не удалось измерить ни одной частоты.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2302"/>
+        <location filename="../mainwindow.cpp" line="2389"/>
+        <source>The last Kp must not be below the first one.</source>
+        <translation>Конечный Kp не может быть меньше начального.</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="2394"/>
+        <source>The last Kd must not be below the first one.</source>
+        <translation>Конечный Kd не может быть меньше начального.</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="2404"/>
+        <source>The grid has %1 pairs of gains; at most %2 can be run. Make the Kp or Kd step larger.</source>
+        <translation>В сетке %1 пар коэффициентов, допускается не больше %2. Увеличьте шаг Kp или Kd.</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="2569"/>
+        <source>Kp %1, Kd %2 — %3 Hz (pair %4/%5)</source>
+        <translation>Kp %1, Kd %2 — %3 Гц (пара %4/%5)</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="2627"/>
+        <source>Bandwidth stopped</source>
+        <translation>Полоса пропускания: проверка остановлена</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="2696"/>
+        <source>Best: Kp %1, Kd %2 — %3 Hz</source>
+        <translation>Лучшая пара: Kp %1, Kd %2 — %3 Гц</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="2701"/>
+        <source>No bandwidth could be determined.</source>
+        <translation>Не удалось определить полосу пропускания ни для одной пары.</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="2803"/>
         <source>Test results</source>
         <translation>Результаты проверки</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2399"/>
+        <location filename="../mainwindow.cpp" line="2900"/>
         <source>The test being compared</source>
         <translation>Основная проверка сравнения</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2492"/>
+        <location filename="../mainwindow.cpp" line="2993"/>
         <source>Rename</source>
         <translation>Переименовать</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2493"/>
+        <location filename="../mainwindow.cpp" line="2994"/>
         <source>Delete</source>
         <translation>Удалить</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2510"/>
-        <location filename="../mainwindow.cpp" line="2528"/>
+        <location filename="../mainwindow.cpp" line="3011"/>
+        <location filename="../mainwindow.cpp" line="3029"/>
         <source>Rename test</source>
         <translation>Переименование проверки</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2511"/>
+        <location filename="../mainwindow.cpp" line="3012"/>
         <source>New name:</source>
         <translation>Новое имя:</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2542"/>
+        <location filename="../mainwindow.cpp" line="3043"/>
         <source>Renamed to %1.</source>
         <translation>Переименовано в %1.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2554"/>
-        <location filename="../mainwindow.cpp" line="2584"/>
+        <location filename="../mainwindow.cpp" line="3055"/>
+        <location filename="../mainwindow.cpp" line="3085"/>
         <source>Delete test</source>
         <translation>Удаление проверки</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2555"/>
+        <location filename="../mainwindow.cpp" line="3056"/>
         <source>Delete the test &quot;%1&quot; (%2 %3) with all its files?
 
 The folder is deleted for good, not moved to the trash.</source>
@@ -2030,12 +2092,12 @@ The folder is deleted for good, not moved to the trash.</source>
 Папка удаляется безвозвратно, без перемещения в корзину.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2582"/>
+        <location filename="../mainwindow.cpp" line="3083"/>
         <source>Deleted %1.</source>
         <translation>Удалено: %1.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2648"/>
+        <location filename="../mainwindow.cpp" line="3151"/>
         <source>These values of the original test are outside what the fields allow now and were adjusted:
 %1
 
@@ -2046,12 +2108,12 @@ Check them before running the test.</source>
 Проверьте их перед запуском проверки.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2775"/>
+        <location filename="../mainwindow.cpp" line="3336"/>
         <source>%1 already exists. Overwrite it?</source>
         <translation>%1 уже существует. Перезаписать?</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2776"/>
+        <location filename="../mainwindow.cpp" line="3337"/>
         <source>These files already exist:
 %1
 
@@ -2062,13 +2124,13 @@ Overwrite them?</source>
 Перезаписать их?</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2876"/>
+        <location filename="../mainwindow.cpp" line="3437"/>
         <source>This is the test being compared. Select another test.</source>
         <translation>Это основная проверка сравнения. Выберите другую проверку.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2880"/>
-        <location filename="../mainwindow.cpp" line="3679"/>
+        <location filename="../mainwindow.cpp" line="3441"/>
+        <location filename="../mainwindow.cpp" line="4247"/>
         <source>Only tests of the same type can be compared.</source>
         <translation>Сравнивать можно только проверки одного типа.</translation>
     </message>
@@ -2077,38 +2139,52 @@ Overwrite them?</source>
         <translation type="vanished">Сравнивать можно только проверки с той же формой сигнала (%1).</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3051"/>
-        <location filename="../mainwindow.cpp" line="3611"/>
+        <location filename="../mainwindow.cpp" line="2458"/>
+        <source>Runs: %1 (%2 Kp × %3 Kd)
+Frequencies per run: %4
+Duration: up to %5</source>
+        <translation>Прогонов: %1 (%2 Kp × %3 Kd)
+Частот в прогоне: %4
+Длительность: до %5</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="2706"/>
+        <source>Pairs with the bandwidth outside the swept range: %1. The end of the range was recorded for them.</source>
+        <translation>Пар, у которых полоса пропускания вне диапазона частот: %1. Для них записана граница диапазона.</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="3613"/>
+        <location filename="../mainwindow.cpp" line="4175"/>
         <source>Disconnect</source>
         <translation>Отключить</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3051"/>
-        <location filename="../mainwindow.cpp" line="3612"/>
+        <location filename="../mainwindow.cpp" line="3613"/>
+        <location filename="../mainwindow.cpp" line="4176"/>
         <source>Connecting...</source>
         <translation>Подключение...</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3051"/>
-        <location filename="../mainwindow.cpp" line="3610"/>
+        <location filename="../mainwindow.cpp" line="3613"/>
+        <location filename="../mainwindow.cpp" line="4174"/>
         <source>Disconnecting...</source>
         <translation>Отключение...</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3076"/>
-        <location filename="../mainwindow.cpp" line="3084"/>
-        <location filename="../mainwindow.cpp" line="3149"/>
-        <location filename="../mainwindow.cpp" line="3174"/>
+        <location filename="../mainwindow.cpp" line="3638"/>
+        <location filename="../mainwindow.cpp" line="3646"/>
+        <location filename="../mainwindow.cpp" line="3712"/>
+        <location filename="../mainwindow.cpp" line="3737"/>
         <source>Connection failed</source>
         <translation>Ошибка подключения</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3077"/>
+        <location filename="../mainwindow.cpp" line="3639"/>
         <source>No CAN interface is selected for the actuator. Choose one in the Preferences window.</source>
         <translation>CAN-интерфейс привода не выбран. Выберите его в окне «Параметры».</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3085"/>
+        <location filename="../mainwindow.cpp" line="3647"/>
         <source>%1
 
 Check the interface or choose another one in the Preferences window.</source>
@@ -2117,37 +2193,37 @@ Check the interface or choose another one in the Preferences window.</source>
 Проверьте интерфейс или выберите другой в окне «Параметры».</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3092"/>
+        <location filename="../mainwindow.cpp" line="3654"/>
         <source>Listening for actuators on %1...</source>
         <translation>Поиск приводов на %1...</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3118"/>
+        <location filename="../mainwindow.cpp" line="3681"/>
         <source>Stopping the test before disconnecting...</source>
         <translation>Остановка проверки перед отключением...</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3121"/>
+        <location filename="../mainwindow.cpp" line="3684"/>
         <source>Stopping Live Test before disconnecting...</source>
         <translation>Остановка Live Test перед отключением...</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3133"/>
+        <location filename="../mainwindow.cpp" line="3696"/>
         <source>Disconnected.</source>
         <translation>Отключено.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3158"/>
+        <location filename="../mainwindow.cpp" line="3721"/>
         <source>No VBDrive actuator answered on %1 within %2 seconds.</source>
         <translation>Ни один привод VBDrive не ответил на %1 за %2 с.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3166"/>
+        <location filename="../mainwindow.cpp" line="3729"/>
         <source>Other Cyphal nodes on the bus: %1.</source>
         <translation>Другие узлы Cyphal на шине: %1.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../mainwindow.cpp" line="3194"/>
+        <location filename="../mainwindow.cpp" line="3757"/>
         <source>Connected to %1: %n actuator(s) found.</source>
         <translation>
             <numerusform>Подключено к %1: найден %n привод.</numerusform>
@@ -2156,17 +2232,17 @@ Check the interface or choose another one in the Preferences window.</source>
         </translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3202"/>
+        <location filename="../mainwindow.cpp" line="3765"/>
         <source>node %1 (%2)</source>
         <translation>узел %1 (%2)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3205"/>
+        <location filename="../mainwindow.cpp" line="3768"/>
         <source>Actuator fault</source>
         <translation>Авария привода</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3206"/>
+        <location filename="../mainwindow.cpp" line="3769"/>
         <source>These actuators report a fault (is_fault = 1): %1.
 
 Tests cannot be run on them until the fault is cleared.</source>
@@ -2175,127 +2251,132 @@ Tests cannot be run on them until the fault is cleared.</source>
 Проверки на них нельзя запускать, пока авария не устранена.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3218"/>
+        <location filename="../mainwindow.cpp" line="3781"/>
         <source>Actuator %1 (node %2) appeared on the bus and reports a fault.</source>
         <translation>Привод %1 (узел %2) появился на шине и сообщает об аварии.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3221"/>
+        <location filename="../mainwindow.cpp" line="3784"/>
         <source>Actuator %1 (node %2) appeared on the bus.</source>
         <translation>Привод %1 (узел %2) появился на шине.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3296"/>
+        <location filename="../mainwindow.cpp" line="3859"/>
         <source>Could not read &apos;%1&apos;: %2</source>
         <translation>Не удалось прочитать «%1»: %2</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3347"/>
+        <location filename="../mainwindow.cpp" line="3910"/>
         <source>Actuator node %1 stopped sending heartbeats.</source>
         <translation>Привод (узел %1) перестал отправлять heartbeat.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3363"/>
+        <location filename="../mainwindow.cpp" line="3926"/>
         <source>Actuator %1 (node %2) went quiet after the register write; waiting for it to restart...</source>
         <translation>Привод %1 (узел %2) перестал отвечать после записи регистров; ожидание его перезапуска...</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3384"/>
+        <location filename="../mainwindow.cpp" line="3947"/>
         <source>Actuator %1 (node %2) stopped sending heartbeats. The connection has been closed.</source>
         <translation>Привод %1 (узел %2) перестал отправлять heartbeat. Соединение закрыто.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3393"/>
+        <location filename="../mainwindow.cpp" line="3956"/>
         <source>Connection lost</source>
         <translation>Связь потеряна</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3408"/>
+        <location filename="../mainwindow.cpp" line="3971"/>
         <source>Actuator node %1 is back.</source>
         <translation>Привод (узел %1) снова на связи.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3533"/>
+        <location filename="../mainwindow.cpp" line="4096"/>
         <source>V</source>
         <translation>В</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3568"/>
+        <location filename="../mainwindow.cpp" line="4131"/>
         <source>actuator</source>
         <translation>привод</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3570"/>
+        <location filename="../mainwindow.cpp" line="4133"/>
         <source>torque sensor</source>
         <translation>датчик момента</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3572"/>
+        <location filename="../mainwindow.cpp" line="4135"/>
         <source>brake</source>
         <translation>тормоз</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3576"/>
+        <location filename="../mainwindow.cpp" line="4139"/>
         <source>Actuator and all the testbench devices are connected</source>
         <translation>Привод и все устройства стенда подключены</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3577"/>
+        <location filename="../mainwindow.cpp" line="4140"/>
         <source>You can start any test you want</source>
         <translation>Можно запускать любую проверку</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3578"/>
+        <location filename="../mainwindow.cpp" line="4141"/>
         <source>You also can view previous results</source>
         <translation>Также можно просмотреть предыдущие результаты</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3581"/>
+        <location filename="../mainwindow.cpp" line="4144"/>
         <source>Testbench is not fully ready</source>
         <translation>Стенд готов не полностью</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3583"/>
+        <location filename="../mainwindow.cpp" line="4146"/>
         <source>These devices are not connected: %1</source>
         <translation>Не подключены устройства: %1</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3585"/>
+        <location filename="../mainwindow.cpp" line="4148"/>
         <source>Check physical connection or configure devices in Preferences dialog</source>
         <translation>Проверьте физическое подключение или настройте устройства в окне «Параметры»</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3659"/>
+        <location filename="../mainwindow.cpp" line="4227"/>
         <source>Connect to the actuator to run the test again.</source>
         <translation>Подключитесь к приводу, чтобы повторить проверку.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3669"/>
+        <location filename="../mainwindow.cpp" line="4237"/>
         <source>Viewing results of this test type is not available yet.</source>
         <translation>Просмотр результатов проверок этого типа пока недоступен.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3675"/>
+        <location filename="../mainwindow.cpp" line="4243"/>
         <source>Connect to the actuator to start a new test.</source>
         <translation>Подключитесь к приводу, чтобы начать новую проверку.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3706"/>
+        <location filename="../mainwindow.cpp" line="4275"/>
         <source>A Trajectory Response test is running. Stop it and close the program? The data collected so far will be discarded.</source>
         <translation>Идёт проверка «Отработка траектории». Остановить её и закрыть программу? Собранные данные не будут сохранены.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3715"/>
+        <location filename="../mainwindow.cpp" line="4284"/>
         <source>A Frequency Response test is running. Stop it and close the program? The data collected so far will be discarded.</source>
         <translation>Идёт проверка «Частотная характеристика». Остановить её и закрыть программу? Собранные данные не будут сохранены.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3726"/>
+        <location filename="../mainwindow.cpp" line="4293"/>
+        <source>A Bandwidth test is running. Stop it and close the program? The data collected so far will be discarded.</source>
+        <translation>Идёт проверка «Полоса пропускания». Остановить её и закрыть программу? Собранные данные не будут сохранены.</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="4305"/>
         <source>Stopping the test before closing...</source>
         <translation>Остановка проверки перед закрытием...</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3727"/>
+        <location filename="../mainwindow.cpp" line="4306"/>
         <source>Stopping Live Test before closing...</source>
         <translation>Остановка Live Test перед закрытием...</translation>
     </message>
@@ -2660,7 +2741,7 @@ Tests cannot be run on them until the fault is cleared.</source>
 <context>
     <name>ResultPlotController</name>
     <message>
-        <location filename="../ui/result_plot_controller.cpp" line="412"/>
+        <location filename="../ui/result_plot_controller.cpp" line="547"/>
         <source>The plot is not initialised.</source>
         <translation>График не инициализирован.</translation>
     </message>
@@ -2673,13 +2754,15 @@ Tests cannot be run on them until the fault is cleared.</source>
         <translation type="vanished">Не удалось записать %1.</translation>
     </message>
     <message>
-        <location filename="../ui/result_plot_controller.cpp" line="455"/>
+        <location filename="../ui/result_plot_controller.cpp" line="592"/>
         <source>There is nothing to save.</source>
         <translation>Сохранять нечего.</translation>
     </message>
     <message>
-        <location filename="../ui/result_plot_controller.cpp" line="462"/>
-        <location filename="../ui/result_plot_controller.cpp" line="527"/>
+        <location filename="../ui/result_plot_controller.cpp" line="599"/>
+        <location filename="../ui/result_plot_controller.cpp" line="664"/>
+        <location filename="../ui/result_plot_controller.cpp" line="961"/>
+        <location filename="../ui/result_plot_controller.cpp" line="977"/>
         <source>Could not write %1: %2</source>
         <translation>Не удалось записать %1: %2</translation>
     </message>
@@ -2786,27 +2869,27 @@ Tests cannot be run on them until the fault is cleared.</source>
         <translation>У этой проверки нет графиков.</translation>
     </message>
     <message>
-        <location filename="../ui/results_card_controller.cpp" line="282"/>
+        <location filename="../ui/results_card_controller.cpp" line="286"/>
         <source>This test has no %1 data.</source>
         <translation>В этой проверке нет данных: %1.</translation>
     </message>
     <message>
-        <location filename="../ui/results_card_controller.cpp" line="283"/>
+        <location filename="../ui/results_card_controller.cpp" line="287"/>
         <source>This test has no data for %1.</source>
         <translation>В этой проверке нет данных для графика %1.</translation>
     </message>
     <message>
-        <location filename="../ui/results_card_controller.cpp" line="382"/>
+        <location filename="../ui/results_card_controller.cpp" line="386"/>
         <source>The recording of this test is not loaded.</source>
         <translation>Запись этой проверки не загружена.</translation>
     </message>
     <message>
-        <location filename="../ui/results_card_controller.cpp" line="391"/>
+        <location filename="../ui/results_card_controller.cpp" line="395"/>
         <source>Could not create the folder %1.</source>
         <translation>Не удалось создать папку %1.</translation>
     </message>
     <message>
-        <location filename="../ui/results_card_controller.cpp" line="413"/>
+        <location filename="../ui/results_card_controller.cpp" line="417"/>
         <source>%1 could not be read: %2</source>
         <translation>Не удалось прочитать %1: %2</translation>
     </message>
@@ -3101,6 +3184,29 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
     </message>
 </context>
 <context>
+    <name>bandwidth_view</name>
+    <message>
+        <location filename="../ui/bandwidth_view.cpp" line="97"/>
+        <source>Bandwidth</source>
+        <translation>Полоса пропускания</translation>
+    </message>
+    <message>
+        <location filename="../ui/bandwidth_view.cpp" line="106"/>
+        <source>Bandwidth Map</source>
+        <translation>Карта полосы пропускания</translation>
+    </message>
+    <message>
+        <location filename="../ui/bandwidth_view.cpp" line="118"/>
+        <source>Bode Kp %1 Kd %2</source>
+        <translation>АФЧХ Kp %1 Kd %2</translation>
+    </message>
+    <message>
+        <location filename="../ui/bandwidth_view.cpp" line="148"/>
+        <source>Bandwidth, Hz</source>
+        <translation>Полоса пропускания, Гц</translation>
+    </message>
+</context>
+<context>
     <name>freq_resp_view</name>
     <message>
         <location filename="../ui/freq_resp_view.cpp" line="48"/>
@@ -3118,23 +3224,23 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <translation>Синус %1 Гц</translation>
     </message>
     <message>
-        <location filename="../ui/freq_resp_view.cpp" line="109"/>
+        <location filename="../ui/freq_resp_view.cpp" line="118"/>
         <source>f, Hz</source>
         <translation>f, Гц</translation>
     </message>
     <message>
-        <location filename="../ui/freq_resp_view.cpp" line="110"/>
-        <location filename="../ui/freq_resp_view.cpp" line="125"/>
+        <location filename="../ui/freq_resp_view.cpp" line="119"/>
+        <location filename="../ui/freq_resp_view.cpp" line="134"/>
         <source>Amplitude ratio</source>
         <translation>Отношение амплитуд</translation>
     </message>
     <message>
-        <location filename="../ui/freq_resp_view.cpp" line="111"/>
+        <location filename="../ui/freq_resp_view.cpp" line="120"/>
         <source>Phase, %1</source>
         <translation>Фаза, %1</translation>
     </message>
     <message>
-        <location filename="../ui/freq_resp_view.cpp" line="146"/>
+        <location filename="../ui/freq_resp_view.cpp" line="155"/>
         <source>Phase</source>
         <translation>Фаза</translation>
     </message>
@@ -3244,265 +3350,295 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="51"/>
-        <location filename="../ui/metric_names.cpp" line="52"/>
+        <location filename="../ui/metric_names.cpp" line="58"/>
         <source>Kd</source>
         <translation>Kd</translation>
     </message>
     <message>
+        <location filename="../ui/metric_names.cpp" line="52"/>
+        <source>First Kp</source>
+        <translation>Начальный Kp</translation>
+    </message>
+    <message>
         <location filename="../ui/metric_names.cpp" line="53"/>
+        <source>Last Kp</source>
+        <translation>Конечный Kp</translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="54"/>
+        <source>Kp step</source>
+        <translation>Шаг Kp</translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="55"/>
+        <source>First Kd</source>
+        <translation>Начальный Kd</translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="56"/>
+        <source>Last Kd</source>
+        <translation>Конечный Kd</translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="57"/>
+        <source>Kd step</source>
+        <translation>Шаг Kd</translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="59"/>
         <source>Current loop Kp</source>
         <translation>Kp контура тока</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="54"/>
+        <location filename="../ui/metric_names.cpp" line="60"/>
         <source>Current loop Kd</source>
         <translation>Kd контура тока</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="55"/>
+        <location filename="../ui/metric_names.cpp" line="61"/>
         <source>Current loop Ki</source>
         <translation>Ki контура тока</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="56"/>
+        <location filename="../ui/metric_names.cpp" line="62"/>
         <source>Torque constant</source>
         <translation>Моментная постоянная</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="57"/>
         <location filename="../ui/metric_names.cpp" line="63"/>
+        <location filename="../ui/metric_names.cpp" line="69"/>
         <source>Torque constant (CW)</source>
         <translation>Моментная постоянная (по часовой)</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="59"/>
         <location filename="../ui/metric_names.cpp" line="65"/>
+        <location filename="../ui/metric_names.cpp" line="71"/>
         <source>Torque constant (CCW)</source>
         <translation>Моментная постоянная (против часовой)</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="61"/>
         <location filename="../ui/metric_names.cpp" line="67"/>
+        <location filename="../ui/metric_names.cpp" line="73"/>
         <source>Torque constant (mean)</source>
         <translation>Моментная постоянная (среднее)</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="69"/>
+        <location filename="../ui/metric_names.cpp" line="75"/>
         <source>Bandwidth</source>
         <translation>Полоса пропускания</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="70"/>
+        <location filename="../ui/metric_names.cpp" line="76"/>
         <source>Resonant peak</source>
         <translation>Резонансный пик</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="71"/>
+        <location filename="../ui/metric_names.cpp" line="77"/>
         <source>Resonant frequency</source>
         <translation>Резонансная частота</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="73"/>
+        <location filename="../ui/metric_names.cpp" line="79"/>
         <source>Phase margin</source>
         <translation>Запас по фазе</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="74"/>
-        <location filename="../ui/metric_names.cpp" line="75"/>
+        <location filename="../ui/metric_names.cpp" line="80"/>
+        <location filename="../ui/metric_names.cpp" line="81"/>
         <source>Frequency at -90°</source>
         <translation>Частота при -90°</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="77"/>
+        <location filename="../ui/metric_names.cpp" line="83"/>
         <source>Best Kp</source>
         <translation>Лучший Kp</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="78"/>
+        <location filename="../ui/metric_names.cpp" line="84"/>
         <source>Best Kd</source>
         <translation>Лучший Kd</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="79"/>
+        <location filename="../ui/metric_names.cpp" line="85"/>
         <source>Best bandwidth</source>
         <translation>Наибольшая полоса пропускания</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="80"/>
+        <location filename="../ui/metric_names.cpp" line="86"/>
         <source>Overshoot</source>
         <translation>Перерегулирование</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="81"/>
+        <location filename="../ui/metric_names.cpp" line="87"/>
         <source>Rise time</source>
         <translation>Время нарастания</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="82"/>
+        <location filename="../ui/metric_names.cpp" line="88"/>
         <source>Settling time</source>
         <translation>Время регулирования</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="83"/>
+        <location filename="../ui/metric_names.cpp" line="89"/>
         <source>Steady-state value</source>
         <translation>Установившееся значение</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="85"/>
+        <location filename="../ui/metric_names.cpp" line="91"/>
         <source>Steady-state error</source>
         <translation>Установившаяся ошибка</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="87"/>
+        <location filename="../ui/metric_names.cpp" line="93"/>
         <source>Peak</source>
         <translation>Максимум</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="88"/>
+        <location filename="../ui/metric_names.cpp" line="94"/>
         <source>Peak time</source>
         <translation>Время достижения максимума</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="89"/>
+        <location filename="../ui/metric_names.cpp" line="95"/>
         <source>Amplitude ratio</source>
         <translation>Отношение амплитуд</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="90"/>
+        <location filename="../ui/metric_names.cpp" line="96"/>
         <source>Phase lag</source>
         <translation>Фазовый сдвиг</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="91"/>
+        <location filename="../ui/metric_names.cpp" line="97"/>
         <source>Time lag</source>
         <translation>Запаздывание</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="93"/>
+        <location filename="../ui/metric_names.cpp" line="99"/>
         <source>Velocity error</source>
         <translation>Ошибка по скорости</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="95"/>
-        <location filename="../ui/metric_names.cpp" line="97"/>
+        <location filename="../ui/metric_names.cpp" line="101"/>
+        <location filename="../ui/metric_names.cpp" line="103"/>
         <source>No-load speed</source>
         <translation>Скорость холостого хода</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="99"/>
+        <location filename="../ui/metric_names.cpp" line="105"/>
         <source>No-load current</source>
         <translation>Ток холостого хода</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="100"/>
+        <location filename="../ui/metric_names.cpp" line="106"/>
         <source>Rated speed</source>
         <translation>Номинальная скорость</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="101"/>
+        <location filename="../ui/metric_names.cpp" line="107"/>
         <source>Rated torque</source>
         <translation>Номинальный момент</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="102"/>
+        <location filename="../ui/metric_names.cpp" line="108"/>
         <source>Rated current</source>
         <translation>Номинальный ток</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="103"/>
+        <location filename="../ui/metric_names.cpp" line="109"/>
         <source>Rated power</source>
         <translation>Номинальная мощность</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="104"/>
+        <location filename="../ui/metric_names.cpp" line="110"/>
         <source>Max efficiency</source>
         <translation>Максимальный КПД</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="105"/>
-        <location filename="../ui/metric_names.cpp" line="107"/>
+        <location filename="../ui/metric_names.cpp" line="111"/>
+        <location filename="../ui/metric_names.cpp" line="113"/>
         <source>Max mechanical power</source>
         <translation>Максимальная механическая мощность</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="108"/>
+        <location filename="../ui/metric_names.cpp" line="114"/>
         <source>Stall torque</source>
         <translation>Момент стопорения</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="109"/>
+        <location filename="../ui/metric_names.cpp" line="115"/>
         <source>Stall current</source>
         <translation>Ток стопорения</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="110"/>
+        <location filename="../ui/metric_names.cpp" line="116"/>
         <source>Efficiency</source>
         <translation>КПД</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="111"/>
+        <location filename="../ui/metric_names.cpp" line="117"/>
         <source>Heat losses</source>
         <translation>Тепловые потери</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="112"/>
+        <location filename="../ui/metric_names.cpp" line="118"/>
         <source>Mechanical power</source>
         <translation>Механическая мощность</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="113"/>
+        <location filename="../ui/metric_names.cpp" line="119"/>
         <source>Electric power</source>
         <translation>Электрическая мощность</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="114"/>
-        <location filename="../ui/metric_names.cpp" line="275"/>
+        <location filename="../ui/metric_names.cpp" line="120"/>
+        <location filename="../ui/metric_names.cpp" line="281"/>
         <source>Torque</source>
         <translation>Момент</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="115"/>
-        <location filename="../ui/metric_names.cpp" line="273"/>
+        <location filename="../ui/metric_names.cpp" line="121"/>
+        <location filename="../ui/metric_names.cpp" line="279"/>
         <source>Velocity</source>
         <translation>Скорость</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="116"/>
+        <location filename="../ui/metric_names.cpp" line="122"/>
         <source>Current</source>
         <translation>Ток</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="117"/>
+        <location filename="../ui/metric_names.cpp" line="123"/>
         <source>Torque (DYN-200)</source>
         <translation>Момент (DYN-200)</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="118"/>
+        <location filename="../ui/metric_names.cpp" line="124"/>
         <source>Interrupted</source>
         <translation>Прервана</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="269"/>
+        <location filename="../ui/metric_names.cpp" line="275"/>
         <source>Position</source>
         <translation>Положение</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="271"/>
+        <location filename="../ui/metric_names.cpp" line="277"/>
         <source>Position + Velocity</source>
         <translation>Положение + скорость</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="293"/>
+        <location filename="../ui/metric_names.cpp" line="299"/>
         <source>Square</source>
         <translation>Меандр</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="295"/>
+        <location filename="../ui/metric_names.cpp" line="301"/>
         <source>Sine</source>
         <translation>Синус</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="297"/>
+        <location filename="../ui/metric_names.cpp" line="303"/>
         <source>Triangle</source>
         <translation>Треугольник</translation>
     </message>

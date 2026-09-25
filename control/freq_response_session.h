@@ -19,16 +19,16 @@ class DriveLink;
 class FreqRespWorker;
 class SafetyMonitor;
 
-/// Everything a finished - or interrupted - sweep hands over for analysis and saving.
+/// Everything a finished - or interrupted - plan hands over for analysis and saving.
 struct FreqRespRun
 {
-    FreqRespSpec spec;
-    /// The steps recorded, in the order they ran; a step cut short comes last and is
-    /// marked partial.
+    FreqRespPlan plan;
+    /// The steps recorded, in the order they ran, each with its sweep; a step cut
+    /// short comes last and is marked partial.
     std::vector<FreqRespStep> steps;
     quint8 nodeId = 0;
     QDateTime started;
-    /// Stopped before the last frequency was done, by the user or by a fault.
+    /// Stopped before the last step was done, by the user or by a fault.
     bool interrupted = false;
     /// Why the sweep was stopped when the user did not ask for it; empty otherwise.
     QString failure;
@@ -36,7 +36,8 @@ struct FreqRespRun
     QString disableError;
 };
 
-/// One Frequency Response sweep, from Run Test to the drive being switched off again.
+/// One run of a FreqRespPlan - the sweep of Frequency Response, or the sweeps of
+/// Bandwidth - from Run Test to the drive being switched off again.
 ///
 /// The order is the one TrajRespSession follows, without its register step: this test
 /// runs with the current-loop settings the drive has. Nothing moves before is_on = true
@@ -65,7 +66,7 @@ public:
 
     void setSafetyLimits(const SafetySettings &limits);
 
-    void start(quint8 nodeId, const FreqRespSpec &spec);
+    void start(quint8 nodeId, const FreqRespPlan &plan);
     /// The user's Stop Test.
     void stop();
     /// A stop the user did not ask for; `reason` ends up in FreqRespRun::failure.
@@ -79,10 +80,10 @@ signals:
     void stateChanged(FreqRespSession::State state);
     /// A line for the status label while the drive is being prepared or released.
     void statusText(const QString &text);
-    /// Step `index` (from 0) of `total` at `frequency` has begun.
-    void stepChanged(int index, int total, double frequency);
-    /// Step `index` has been measured.
-    void stepFinished(int index, const FreqRespPoint &point);
+    /// Step `index` (from 0) of the `total` of sweep `sweep` at `frequency` has begun.
+    void stepChanged(int sweep, int index, int total, double frequency);
+    /// Step `index` of sweep `sweep` has been measured.
+    void stepFinished(int sweep, int index, const FreqRespPoint &point);
     void setpointsProduced(const TrajectoryBatch &outputs);
     /// The sweep never got to move the drive; `reason` is empty when the user
     /// cancelled it.
@@ -97,7 +98,7 @@ private:
     void onWriteBatchFinished(quint8 nodeId, int batchId, bool ok, const QString &error);
 
     void startMotion();
-    /// Begins the finishing sequence. `completed` is true only when every frequency was
+    /// Begins the finishing sequence. `completed` is true only when every step was
     /// done; `failure` is empty for a normal end or the user's Stop.
     void finish(bool completed, const QString &failure);
     void releaseMotion();

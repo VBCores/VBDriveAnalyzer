@@ -6,6 +6,7 @@
 #include "ui/plot_export.h"
 #include "ui/plot_measurement.h"
 
+#include <QColor>
 #include <QObject>
 #include <QPointer>
 #include <QSet>
@@ -19,10 +20,14 @@ class QVBoxLayout;
 class QWidget;
 QT_END_NAMESPACE
 
+class QCPAbstractItem;
 class QCPAxisRect;
+class QCPColorMap;
+class QCPColorScale;
 class QCPGraph;
 class QCPItemText;
 class QCPMarginGroup;
+class QCPTextElement;
 class QCustomPlot;
 
 /// The chart on the results card and in compare mode.
@@ -33,6 +38,9 @@ class QCustomPlot;
 ///
 /// A plot type may stack panels over one another with a shared X axis, e.g. the
 /// amplitude and the phase of a Bode plot; setAxisLabels() says how many.
+///
+/// A value over a grid of two parameters, e.g. the bandwidth over the (Kp, Kd) pairs,
+/// is drawn as a colour map instead; see setMaps().
 ///
 /// The picture never moves, so it behaves like the Live Test plot on pause all the
 /// time: the wheel zooms, a rectangle drawn with the left button zooms into it,
@@ -74,6 +82,33 @@ public:
         bool guide = false;
     };
 
+    /// A value over a grid of two parameters, drawn as a colour map with the value
+    /// written in each cell.
+    struct GridMap
+    {
+        /// The test the map belongs to, written over it in compare mode; empty on
+        /// the results card.
+        QString name;
+        /// Translated axis labels: across, up and the colour scale.
+        QString xLabel;
+        QString yLabel;
+        QString valueLabel;
+        /// CSV column names; data, not interface text.
+        QString xColumn;
+        QString yColumn;
+        QString valueColumn;
+        /// The parameter values of the columns and rows, each ascending.
+        QVector<double> xs;
+        QVector<double> ys;
+        /// ys.size() rows of xs.size() cells, row by row; NaN where there is no value.
+        QVector<double> cells;
+        /// The cell outlined as the best one; -1 for none.
+        int bestX = -1;
+        int bestY = -1;
+        /// 0 for the test being viewed, 1 for the one it is compared against.
+        int dataset = 0;
+    };
+
     explicit ResultPlotController(QObject *parent = nullptr);
 
     /// Builds the chart inside the placeholder widget from mainwindow.ui.
@@ -81,6 +116,8 @@ public:
 
     void applySettings(const UiSettings &settings);
     void applyTheme(const QString &theme);
+    /// The colour of test `dataset` in a comparison, in the theme on screen.
+    QColor comparisonColor(int dataset) const;
     /// QCustomPlot elements are not widgets and never receive QEvent::LanguageChange,
     /// so the axis labels are re-applied from here after a language change.
     void retranslate();
@@ -101,6 +138,11 @@ public:
     void setComparison(bool comparison);
 
     void setSeries(const QVector<Series> &series);
+    /// Up to two maps side by side under one colour scale, so their colours compare.
+    /// Maps that are all a single row (or all a single column) have nothing to show
+    /// in colour; they are drawn as curves of the value over the parameter that
+    /// changes, which a comparison lays over one another.
+    void setMaps(const QVector<GridMap> &maps);
     void clear();
     /// A line of text over the middle of the plot, e.g. while the data are loading;
     /// empty hides it.
@@ -126,11 +168,18 @@ private slots:
 
 private:
     void applyPens(const QString &theme);
+    static QColor comparisonColor(int dataset, const QString &theme);
     void rescaleAxes();
     /// Removes the curves, and the lower panel unless `count` asks for it.
     void setPanelCount(int count);
     QCPAxisRect *panelRect(int panel) const;
     void removeGraphs();
+    /// Takes the colour maps down with everything drawn for them.
+    void clearMaps();
+    /// Fits the axes of each map to its cells.
+    void rescaleMaps();
+    void applyMapPens(const QString &theme);
+    bool saveMapsCsv(const QString &filePath, QString *error);
     /// What a curve is remembered by when hidden from the legend: its test and its
     /// role, which stay the same across the quantities of the data combo.
     static int hiddenKey(const Series &series);
@@ -146,6 +195,29 @@ private:
     QCPMarginGroup *m_marginGroup = nullptr;
     /// hiddenKey() of the curves the user hid by clicking the legend.
     QSet<int> m_hidden;
+
+    /// Colour map mode: the maps as given, and what was drawn for each.
+    struct DrawnMap
+    {
+        QPointer<QCPAxisRect> rect;
+        QCPColorMap *colorMap = nullptr;
+        /// Where the cells lie on the axes, edges included.
+        double xLower = 0.0;
+        double xUpper = 0.0;
+        double yLower = 0.0;
+        double yUpper = 0.0;
+        QVector<QCPItemText *> labels;
+        /// The colour of the cell under each label, for its contrast.
+        QVector<QColor> labelBackgrounds;
+        QCPAbstractItem *bestFrame = nullptr;
+        QPointer<QCPTextElement> title;
+    };
+    QVector<GridMap> m_maps;
+    QVector<DrawnMap> m_drawnMaps;
+    QPointer<QCPColorScale> m_colorScale;
+    /// The second map's panel, beside the first.
+    QPointer<QCPAxisRect> m_sideRect;
+    QCPMarginGroup *m_mapMarginGroup = nullptr;
 
     UiSettings m_settings;
     QString m_theme = QStringLiteral("dark");

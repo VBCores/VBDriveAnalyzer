@@ -23,7 +23,6 @@ enum class Quantity {
     Time,             ///< s
     Frequency,        ///< Hz
     Percent,
-    Degrees,          ///< stored in degrees whatever the angle unit, e.g. phase margin
     Temperature,      ///< °C
     /// Measured in whatever the reference drives: an angle, an angular velocity or a
     /// torque, depending on Reference Value.

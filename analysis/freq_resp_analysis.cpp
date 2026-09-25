@@ -14,12 +14,11 @@ constexpr double kPi = 3.14159265358979323846;
 constexpr double kDt = 0.001;
 
 /// The points that were measured, in frequency order.
-std::vector<FreqRespPoint> measuredPoints(const std::vector<FreqRespPoint> &points,
-                                          bool needPhase)
+std::vector<FreqRespPoint> measuredPoints(const std::vector<FreqRespPoint> &points)
 {
     std::vector<FreqRespPoint> out;
     for (const FreqRespPoint &p : points) {
-        if (p.amplitudeRatio && (!needPhase || p.phase))
+        if (p.amplitudeRatio)
             out.push_back(p);
     }
     std::stable_sort(out.begin(), out.end(), [](const FreqRespPoint &a, const FreqRespPoint &b) {
@@ -90,7 +89,7 @@ FreqRespPoint analyzeFreqRespStep(const FreqRespSpec &spec, double frequency,
 std::optional<double> bandwidthFrequency(const std::vector<FreqRespPoint> &points,
                                          BandwidthStatus *status)
 {
-    const std::vector<FreqRespPoint> p = measuredPoints(points, false);
+    const std::vector<FreqRespPoint> p = measuredPoints(points);
     const auto report = [status](BandwidthStatus value) {
         if (status)
             *status = value;
@@ -119,44 +118,12 @@ FreqRespResults analyzeFreqResp(const std::vector<FreqRespPoint> &points)
     FreqRespResults results;
     results.bandwidth = bandwidthFrequency(points, &results.bandwidthStatus);
 
-    const std::vector<FreqRespPoint> amp = measuredPoints(points, false);
+    const std::vector<FreqRespPoint> amp = measuredPoints(points);
     for (const FreqRespPoint &p : amp) {
         if (!results.resonantPeak || *p.amplitudeRatio > *results.resonantPeak) {
             results.resonantPeak = *p.amplitudeRatio;
             results.resonantFreq = p.frequency;
         }
-    }
-
-    const std::vector<FreqRespPoint> both = measuredPoints(points, true);
-    // Phase margin: 180 degrees plus the phase where the ratio first crosses 1.0 from
-    // above, the phase interpolated at that frequency.
-    for (size_t i = 1; i < both.size(); ++i) {
-        const double a0 = *both[i - 1].amplitudeRatio;
-        const double a1 = *both[i].amplitudeRatio;
-        if (a0 >= 1.0 && a1 < 1.0) {
-            const double f0 = both[i - 1].frequency;
-            const double f1 = both[i].frequency;
-            const double fc = crossing(f0, a0, f1, a1, 1.0);
-            const double w = f1 > f0 ? (fc - f0) / (f1 - f0) : 0.0;
-            const double phase = *both[i - 1].phase + (*both[i].phase - *both[i - 1].phase) * w;
-            results.phaseMargin = 180.0 + phase * 180.0 / kPi;
-            break;
-        }
-    }
-    // The first frequency at which the phase reaches -90 degrees.
-    constexpr double kMinus90 = -kPi / 2.0;
-    for (size_t i = 0; i < both.size(); ++i) {
-        const double ph = *both[i].phase;
-        if (ph > kMinus90)
-            continue;
-        if (i == 0) {
-            if (ph == kMinus90)
-                results.freq90 = both[i].frequency;
-            break;
-        }
-        results.freq90 = crossing(both[i - 1].frequency, *both[i - 1].phase, both[i].frequency,
-                                  ph, kMinus90);
-        break;
     }
     return results;
 }

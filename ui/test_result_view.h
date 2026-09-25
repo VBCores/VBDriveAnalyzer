@@ -39,6 +39,9 @@ struct PlotPicture
     QString xSuffix;
     /// Empty when the file has no data for the plot.
     QVector<ResultPlotController::Series> series;
+    /// A value over a grid of two parameters, drawn instead of `series`; empty for
+    /// every other plot.
+    QVector<ResultPlotController::GridMap> maps;
 };
 
 /// How a stored test of one type is shown on the results card and in compare mode:

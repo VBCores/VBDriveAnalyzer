@@ -12,6 +12,22 @@ double FreqRespSpec::duration() const
     return total;
 }
 
+double FreqRespPlan::duration() const
+{
+    double total = 0.0;
+    for (const FreqRespSpec &sweep : sweeps)
+        total += sweep.duration();
+    return total;
+}
+
+int FreqRespPlan::totalSteps() const
+{
+    size_t total = 0;
+    for (const FreqRespSpec &sweep : sweeps)
+        total += sweep.frequencies.size();
+    return static_cast<int>(total);
+}
+
 namespace freq_response {
 
 std::vector<double> frequencies(double first, double last, double step)

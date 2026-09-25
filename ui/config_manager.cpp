@@ -119,7 +119,8 @@ void sanitizeConditions(LastConditions &c, const LastConditions &d)
     // full precondition check happens when the user presses Run Test.
     clampToDefault(c.traj_resp.ref_value, 1, 4, d.traj_resp.ref_value);
     clampToDefault(c.freq_resp.ref_value, 1, 4, d.freq_resp.ref_value);
-    clampToDefault(c.bandwidth.ref_value, 1, 4, d.bandwidth.ref_value);
+    // Bandwidth has no torque reference: there are no gains to sweep in it.
+    clampToDefault(c.bandwidth.ref_value, 1, 3, d.bandwidth.ref_value);
     clampToDefault(c.traj_resp.traj_form, 1, 3, d.traj_resp.traj_form);
     clampToDefault(c.traj_resp.n_periods, 1, 100, d.traj_resp.n_periods);
     clampToDefault(c.live_test.traj_form, 0, 3, d.live_test.traj_form);

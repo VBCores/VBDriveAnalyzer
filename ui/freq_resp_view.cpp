@@ -48,6 +48,19 @@ public:
         return translated(QT_TRANSLATE_NOOP("freq_resp_view", "Frequency Response"));
     }
 
+    QVector<storage::ParamValue> shownNumResults(const storage::TestParams &params) const override
+    {
+        // Older tests still hold these in params.yaml; they are no longer computed.
+        const QStringList dropped = {QStringLiteral("phase_margin"), QStringLiteral("freq_90"),
+                                     QStringLiteral("freq_at_minus_90")};
+        QVector<storage::ParamValue> results;
+        for (const storage::ParamValue &value : params.numResults) {
+            if (!dropped.contains(value.path))
+                results << value;
+        }
+        return results;
+    }
+
     QVector<PlotKind> plotKinds(const storage::TestParams &params,
                                 const QString &folder) const override
     {
@@ -99,62 +112,7 @@ public:
             picture.series = plot.series;
             return picture;
         }
-        return bodePicture(table, unit);
-    }
-
-private:
-    static PlotPicture bodePicture(const storage::CsvTable &table, AngleUnit unit)
-    {
-        PlotPicture picture;
-        picture.xLabel = translated(QT_TRANSLATE_NOOP("freq_resp_view", "f, Hz"));
-        picture.yLabels = {translated(QT_TRANSLATE_NOOP("freq_resp_view", "Amplitude ratio")),
-                           translated(QT_TRANSLATE_NOOP("freq_resp_view", "Phase, %1"))
-                                   .arg(QString::fromLatin1(units::angleSuffix(unit)))};
-        picture.keyColumn = QStringLiteral("freq_hz");
-        picture.xSuffix = QStringLiteral(" Hz");
-
-        const QVector<double> frequency = table.column(QStringLiteral("freq"));
-        const QVector<double> amplitude = table.column(QStringLiteral("amp"));
-        QVector<double> phase = table.column(QStringLiteral("phase"));
-        double lowest = 0.0;
-        double highest = 0.0;
-        if (frequency.isEmpty() || !finiteRange(amplitude, &lowest, &highest))
-            return picture;
-
-        ResultPlotController::Series ratio;
-        ratio.name = translated(QT_TRANSLATE_NOOP("freq_resp_view", "Amplitude ratio"));
-        ratio.csvColumn = QStringLiteral("amp");
-        ratio.keys = frequency;
-        ratio.values = amplitude;
-        ratio.markers = true;
-        picture.series << ratio;
-
-        // The -3 dB level the bandwidth is read at (REQ-FR-06).
-        if (finiteRange(frequency, &lowest, &highest)) {
-            ResultPlotController::Series level;
-            level.name = QStringLiteral("0.7071");
-            level.keys = {lowest, highest};
-            level.values = {analysis::kBandwidthLevel, analysis::kBandwidthLevel};
-            level.guide = true;
-            picture.series << level;
-        }
-
-        if (finiteRange(phase, &lowest, &highest)) {
-            for (double &value : phase)
-                value = units::fromRadians(value, unit);
-            ResultPlotController::Series shift;
-            shift.name = translated(QT_TRANSLATE_NOOP("freq_resp_view", "Phase"));
-            shift.csvColumn = unit == AngleUnit::Degrees ? QStringLiteral("phase_deg")
-                                                         : QStringLiteral("phase_rad");
-            shift.keys = frequency;
-            shift.values = phase;
-            shift.markers = true;
-            shift.panel = 1;
-            // Shown and hidden with the amplitude of its test.
-            shift.inLegend = false;
-            picture.series << shift;
-        }
-        return picture;
+        return bodePicture(table, unit, QStringLiteral("amp"), QStringLiteral("phase"));
     }
 };
 
@@ -164,6 +122,61 @@ const TestResultView &resultView()
 {
     static const FreqRespResultView kView;
     return kView;
+}
+
+PlotPicture bodePicture(const storage::CsvTable &table, AngleUnit unit,
+                        const QString &amplitudeColumn, const QString &phaseColumn)
+{
+    PlotPicture picture;
+    picture.xLabel = translated(QT_TRANSLATE_NOOP("freq_resp_view", "f, Hz"));
+    picture.yLabels = {translated(QT_TRANSLATE_NOOP("freq_resp_view", "Amplitude ratio")),
+                       translated(QT_TRANSLATE_NOOP("freq_resp_view", "Phase, %1"))
+                               .arg(QString::fromLatin1(units::angleSuffix(unit)))};
+    picture.keyColumn = QStringLiteral("freq_hz");
+    picture.xSuffix = QStringLiteral(" Hz");
+
+    const QVector<double> frequency = table.column(QStringLiteral("freq"));
+    const QVector<double> amplitude = table.column(amplitudeColumn);
+    QVector<double> phase = table.column(phaseColumn);
+    double lowest = 0.0;
+    double highest = 0.0;
+    if (frequency.isEmpty() || !finiteRange(amplitude, &lowest, &highest))
+        return picture;
+
+    ResultPlotController::Series ratio;
+    ratio.name = translated(QT_TRANSLATE_NOOP("freq_resp_view", "Amplitude ratio"));
+    ratio.csvColumn = QStringLiteral("amp");
+    ratio.keys = frequency;
+    ratio.values = amplitude;
+    ratio.markers = true;
+    picture.series << ratio;
+
+    // The -3 dB level the bandwidth is read at (REQ-FR-06).
+    if (finiteRange(frequency, &lowest, &highest)) {
+        ResultPlotController::Series level;
+        level.name = QStringLiteral("0.7071");
+        level.keys = {lowest, highest};
+        level.values = {analysis::kBandwidthLevel, analysis::kBandwidthLevel};
+        level.guide = true;
+        picture.series << level;
+    }
+
+    if (finiteRange(phase, &lowest, &highest)) {
+        for (double &value : phase)
+            value = units::fromRadians(value, unit);
+        ResultPlotController::Series shift;
+        shift.name = translated(QT_TRANSLATE_NOOP("freq_resp_view", "Phase"));
+        shift.csvColumn = unit == AngleUnit::Degrees ? QStringLiteral("phase_deg")
+                                                     : QStringLiteral("phase_rad");
+        shift.keys = frequency;
+        shift.values = phase;
+        shift.markers = true;
+        shift.panel = 1;
+        // Shown and hidden with the amplitude of its test.
+        shift.inLegend = false;
+        picture.series << shift;
+    }
+    return picture;
 }
 
 } // namespace freq_resp_view

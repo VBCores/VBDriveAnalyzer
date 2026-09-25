@@ -288,6 +288,7 @@ MainWindow::MainWindow(TranslationController *translation, QWidget *parent)
     setupLiveTestUi();
     setupTrajRespUi();
     setupFreqRespUi();
+    setupBandwidthUi();
     setupSaveUi();
     setupRecentResultsUi();
     setupCompareUi();
@@ -383,7 +384,6 @@ void MainWindow::setupSpinBoxesUi()
         {ui->BwRefPositionRadioButton, &MainWindow::refreshBandwidthUnits},
         {ui->BwRefPositionVelocityRadioButton, &MainWindow::refreshBandwidthUnits},
         {ui->BwRefVelocityRadioButton, &MainWindow::refreshBandwidthUnits},
-        {ui->BwRefTorqueRadioButton, &MainWindow::refreshBandwidthUnits},
         {ui->TrajRespRefPositionRadioButton, &MainWindow::refreshTrajRespUnits},
         {ui->TrajRespRefPositionVelocityRadioButton, &MainWindow::refreshTrajRespUnits},
         {ui->TrajRespRefVelocityRadioButton, &MainWindow::refreshTrajRespUnits},
@@ -620,6 +620,7 @@ void MainWindow::applyUiSettings()
     m_resultsCard->setDecimals(m_config.ui.result_decimals);
     m_compare->setAngleUnit(unit);
     m_compare->setDecimals(m_config.ui.result_decimals);
+    m_compare->applyTheme();
 
     const QColor restoreNormal = ThemeManager::restoreIconColor(m_config.ui.theme);
     const QColor restoreHover = ThemeManager::restoreIconHoverColor(m_config.ui.theme);
@@ -656,19 +657,20 @@ void MainWindow::applyUiSettings()
     m_haveAppliedAngleUnit = true;
     updateTrajRespTexts();
     updateFreqRespTexts();
+    updateBandwidthTexts();
     lockConnectButtonWidth();
 }
 
 QVector<QDoubleSpinBox *> MainWindow::angularEditors() const
 {
+    // Bandwidth has no torque reference, so its amplitude is always an angle or an
+    // angular velocity.
     QVector<QDoubleSpinBox *> boxes = {ui->MitStepPosDoubleSpinBox, ui->MitStepVelDoubleSpinBox,
-                                       ui->PerfRefVelocitySpinBox};
+                                       ui->PerfRefVelocitySpinBox, ui->BwAmplitudeSpinBox};
     if (!ui->MitTrajTorqueRadioBtn->isChecked())
         boxes << ui->MitTrajAmpDoubleSpinBox;
     if (!ui->FreqRespRefTorqueRadioButton->isChecked())
         boxes << ui->FreqRespAmplitudeSpinBox;
-    if (!ui->BwRefTorqueRadioButton->isChecked())
-        boxes << ui->BwAmplitudeSpinBox;
     if (!ui->TrajRespRefTorqueRadioButton->isChecked())
         boxes << ui->TrajRespAmplitudeSpinBox;
     return boxes;
@@ -730,6 +732,7 @@ void MainWindow::retranslateDynamicTexts()
     onLiveSessionStateChanged();
     updateTrajRespTexts();
     updateFreqRespTexts();
+    updateBandwidthTexts();
     ui->verLbl->setText(QStringLiteral("v") + QStringLiteral(VBDRIVEANALYZER_VERSION));
     lockConnectButtonWidth();
     updateHeaderLabels();
@@ -790,6 +793,10 @@ void MainWindow::showPage(QWidget *page)
     if (page == ui->page7_newFreqResp && previous != page && !m_freqSession->isActive()
         && !m_freqSaveWatcher->isRunning()) {
         setLayoutWidgetsVisible(ui->FreqRespRunLayout, false);
+    }
+    if (page == ui->page6_newBandwidth && previous != page && !m_bwSession->isActive()
+        && !m_bwSaveWatcher->isRunning()) {
+        setLayoutWidgetsVisible(ui->BwRunLayout, false);
     }
 }
 
@@ -855,9 +862,10 @@ void MainWindow::restoreConditions()
     ui->PerfRefVelocitySpinBox->setValue(c.performance.ref_velocity);
     ui->PerfKdSpinBox->setValue(c.performance.kd);
 
+    // Bandwidth has no torque reference; the configuration never holds one.
     checkRefValueRadio(static_cast<RefValue>(c.bandwidth.ref_value), ui->BwRefPositionRadioButton,
                        ui->BwRefPositionVelocityRadioButton, ui->BwRefVelocityRadioButton,
-                       ui->BwRefTorqueRadioButton);
+                       nullptr);
     ui->BwAmplitudeSpinBox->setValue(c.bandwidth.amplitude);
     ui->BwFirstFreqSpinBox->setValue(c.bandwidth.first_freq);
     ui->BwLastFreqSpinBox->setValue(c.bandwidth.last_freq);
@@ -945,7 +953,7 @@ void MainWindow::storeConditions()
 
     c.bandwidth.ref_value = static_cast<int>(refValueFromRadios(
             ui->BwRefPositionRadioButton, ui->BwRefPositionVelocityRadioButton,
-            ui->BwRefVelocityRadioButton, ui->BwRefTorqueRadioButton));
+            ui->BwRefVelocityRadioButton, nullptr));
     c.bandwidth.amplitude = ui->BwAmplitudeSpinBox->value();
     c.bandwidth.first_freq = ui->BwFirstFreqSpinBox->value();
     c.bandwidth.last_freq = ui->BwLastFreqSpinBox->value();
@@ -1032,16 +1040,20 @@ void MainWindow::refreshFreqRespUnits()
 
 void MainWindow::refreshBandwidthUnits()
 {
-    const RefValue ref = refValueFromRadios(
-            ui->BwRefPositionRadioButton, ui->BwRefPositionVelocityRadioButton,
-            ui->BwRefVelocityRadioButton, ui->BwRefTorqueRadioButton);
+    const RefValue ref = refValueFromRadios(ui->BwRefPositionRadioButton,
+                                            ui->BwRefPositionVelocityRadioButton,
+                                            ui->BwRefVelocityRadioButton, nullptr);
     spinbox_setup::configureAmplitude(ui->BwAmplitudeSpinBox, ref, angleUnit(), m_driveLimits);
-    // Bandwidth sweeps the gains, so the whole sweep is what gets disabled.
-    const bool gainsActive = (ref != RefValue::Torque);
-    for (QDoubleSpinBox *box : {ui->BwFirstKpSpinBox, ui->BwLastKpSpinBox, ui->BwStepKpSpinBox,
-                                ui->BwFirstKdSpinBox, ui->BwLastKdSpinBox, ui->BwStepKdSpinBox}) {
-        box->setEnabled(gainsActive);
-    }
+    // Bandwidth sweeps the gains, so a whole range is what gets disabled. A velocity
+    // reference sends no position gain, and its grid is Kd alone. The typed ranges are
+    // kept, since they are saved between runs.
+    const bool running = m_bwSession && m_bwSession->isActive();
+    const bool kpActive = ref != RefValue::Velocity && !running;
+    for (QDoubleSpinBox *box : {ui->BwFirstKpSpinBox, ui->BwLastKpSpinBox, ui->BwStepKpSpinBox})
+        box->setEnabled(kpActive);
+    for (QDoubleSpinBox *box : {ui->BwFirstKdSpinBox, ui->BwLastKdSpinBox, ui->BwStepKdSpinBox})
+        box->setEnabled(!running);
+    updateBandwidthEstimate();
 }
 
 void MainWindow::refreshTrajRespUnits()
@@ -1207,7 +1219,7 @@ void MainWindow::onRunLiveTestClicked()
         return;
     }
     if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart
-        || m_trajSession->isActive() || m_freqSession->isActive()) {
+        || m_trajSession->isActive() || m_freqSession->isActive() || m_bwSession->isActive()) {
         return;
     }
 
@@ -1302,6 +1314,11 @@ void MainWindow::onTelemetry(quint8 nodeId, const TelemetryBatch &samples)
         m_freqLiveSample = samples.last();
         m_freqLiveDirty = true;
     }
+    if (m_bwSession->state() == FreqRespSession::State::Running) {
+        m_bwPlot->appendTelemetry(samples);
+        m_bwLiveSample = samples.last();
+        m_bwLiveDirty = true;
+    }
 }
 
 void MainWindow::feedLivePlotStatus(const QString &name, const RegisterValue &value)
@@ -1321,6 +1338,8 @@ void MainWindow::feedLivePlotStatus(const QString &name, const RegisterValue &va
         m_trajRespPlot->appendStatus(status);
     if (m_freqSession->state() == FreqRespSession::State::Running)
         m_freqRespPlot->appendStatus(status);
+    if (m_bwSession->state() == FreqRespSession::State::Running)
+        m_bwPlot->appendStatus(status);
 }
 
 void MainWindow::refreshLiveRegisters()
@@ -1542,8 +1561,8 @@ void MainWindow::onTrajRespRunClicked()
         return;
     }
     if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart
-        || m_liveSession->isActive() || m_freqSession->isActive() || testSaving()
-        || !validateTrajRespConditions()) {
+        || m_liveSession->isActive() || m_freqSession->isActive() || m_bwSession->isActive()
+        || testSaving() || !validateTrajRespConditions()) {
         return;
     }
     const auto nodeId = static_cast<quint8>(m_currentNode);
@@ -1638,7 +1657,19 @@ bool MainWindow::askSaveInterrupted(const QString &title, const QString &failure
 bool MainWindow::testSaving() const
 {
     return (m_trajSaveWatcher && m_trajSaveWatcher->isRunning())
-            || (m_freqSaveWatcher && m_freqSaveWatcher->isRunning());
+            || (m_freqSaveWatcher && m_freqSaveWatcher->isRunning())
+            || (m_bwSaveWatcher && m_bwSaveWatcher->isRunning());
+}
+
+QString MainWindow::durationText(double seconds)
+{
+    const qint64 total = static_cast<qint64>(std::ceil(seconds));
+    const qint64 hours = total / 3600;
+    const qint64 minutes = total % 3600 / 60;
+    const qint64 secs = total % 60;
+    return hours > 0     ? tr("%1 h %2 min").arg(hours).arg(minutes)
+            : minutes > 0 ? tr("%1 min %2 s").arg(minutes).arg(secs)
+                          : tr("%1 s").arg(secs);
 }
 
 bool MainWindow::confirmLongTest(const QString &title, double seconds)
@@ -1646,14 +1677,7 @@ bool MainWindow::confirmLongTest(const QString &title, double seconds)
     const int thresholdMinutes = m_config.safety.long_test_warning_minutes;
     if (!(seconds > thresholdMinutes * 60.0))
         return true;
-    const qint64 total = static_cast<qint64>(std::ceil(seconds));
-    const qint64 hours = total / 3600;
-    const qint64 minutes = total % 3600 / 60;
-    const qint64 secs = total % 60;
-    const QString duration = hours > 0
-            ? tr("%1 h %2 min").arg(hours).arg(minutes)
-            : minutes > 0 ? tr("%1 min %2 s").arg(minutes).arg(secs)
-                          : tr("%1 s").arg(secs);
+    const QString duration = durationText(seconds);
 
     QMessageBox box(this);
     box.setIcon(QMessageBox::Warning);
@@ -1900,7 +1924,8 @@ bool MainWindow::testActive() const
 {
     return (m_liveSession && m_liveSession->isActive())
             || (m_trajSession && m_trajSession->isActive())
-            || (m_freqSession && m_freqSession->isActive());
+            || (m_freqSession && m_freqSession->isActive())
+            || (m_bwSession && m_bwSession->isActive());
 }
 
 // --- frequency response ---------------------------------------------------------------
@@ -1927,9 +1952,13 @@ void MainWindow::setupFreqRespUi()
     connect(m_freqSession, &FreqRespSession::stateChanged, this,
             &MainWindow::onFreqRespStateChanged);
     connect(m_freqSession, &FreqRespSession::statusText, this, &MainWindow::setFreqRespStatus);
-    connect(m_freqSession, &FreqRespSession::stepChanged, this, &MainWindow::onFreqRespStep);
+    // Frequency Response runs a single sweep.
+    connect(m_freqSession, &FreqRespSession::stepChanged, this,
+            [this](int, int index, int total, double frequency) {
+                onFreqRespStep(index, total, frequency);
+            });
     connect(m_freqSession, &FreqRespSession::stepFinished, this,
-            [this](int index, const FreqRespPoint &) {
+            [this](int, int index, const FreqRespPoint &) {
                 // The bar counts the frequencies done; the status names the one running.
                 const auto steps = static_cast<int>(m_freqRecord.spec.frequencies.size());
                 if (steps > 0)
@@ -2012,8 +2041,8 @@ void MainWindow::onFreqRespRunClicked()
         return;
     }
     if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart
-        || m_liveSession->isActive() || m_trajSession->isActive() || testSaving()
-        || !validateFreqRespConditions()) {
+        || m_liveSession->isActive() || m_trajSession->isActive() || m_bwSession->isActive()
+        || testSaving() || !validateFreqRespConditions()) {
         return;
     }
     const auto nodeId = static_cast<quint8>(m_currentNode);
@@ -2048,7 +2077,7 @@ void MainWindow::onFreqRespRunClicked()
     updateFreqRespTexts();
 
     m_freqSession->setSafetyLimits(m_config.safety);
-    m_freqSession->start(nodeId, spec);
+    m_freqSession->start(nodeId, FreqRespPlan{{spec}});
 }
 
 void MainWindow::onFreqRespStateChanged()
@@ -2152,7 +2181,8 @@ void MainWindow::saveFreqRespRun(FreqRespRun run)
 {
     FreqRespRecord record = m_freqRecord;
     record.started = run.started;
-    record.spec = run.spec;
+    if (!run.plan.sweeps.empty())
+        record.spec = run.plan.sweeps.front();
     record.interrupted = run.interrupted;
 
     const QString root = ConfigManager::resolveRecentTestsPath(m_config.storage);
@@ -2275,6 +2305,478 @@ void MainWindow::updateFreqRespLiveValues()
     ui->FreqRespTorqueValueLabel->setText(number(m_freqLiveSample.torque));
 }
 
+// --- bandwidth ------------------------------------------------------------------------
+
+void MainWindow::setupBandwidthUi()
+{
+    // Characters a folder name cannot hold simply cannot be typed (REQ-FS-06).
+    ui->BwTestNameLineEdit->setValidator(storage::createTestNameValidator(this));
+    ui->BwTestNameLineEdit->setMaxLength(storage::kMaxTestNameLength);
+    ui->BwTestNameLineEdit->setPlaceholderText(storage::defaultTestName());
+    ui->BwProgressBar->setRange(0, 100);
+    ui->BwProgressBar->setValue(0);
+    ui->BwEstimateLabel->setProperty("role", "caption");
+
+    // Run Test and the estimate follow the conditions as they are typed.
+    for (QDoubleSpinBox *box :
+         {ui->BwAmplitudeSpinBox, ui->BwFirstFreqSpinBox, ui->BwLastFreqSpinBox,
+          ui->BwStepFreqSpinBox, ui->BwFirstKpSpinBox, ui->BwLastKpSpinBox, ui->BwStepKpSpinBox,
+          ui->BwFirstKdSpinBox, ui->BwLastKdSpinBox, ui->BwStepKdSpinBox}) {
+        connect(box, &QDoubleSpinBox::valueChanged, this, [this] {
+            if (m_updatingWidgets)
+                return;
+            updateBandwidthEstimate();
+            updateUiState();
+        });
+    }
+
+    // The pairs of the grid run as the sweeps of one Frequency Response session.
+    m_bwSession = new FreqRespSession(m_link, this);
+    connect(m_bwSession, &FreqRespSession::stateChanged, this,
+            &MainWindow::onBandwidthStateChanged);
+    connect(m_bwSession, &FreqRespSession::statusText, this, &MainWindow::setBandwidthStatus);
+    connect(m_bwSession, &FreqRespSession::stepChanged, this, &MainWindow::onBandwidthStep);
+    connect(m_bwSession, &FreqRespSession::stepFinished, this,
+            [this](int sweep, int index, const FreqRespPoint &) {
+                onBandwidthStepFinished(sweep, index);
+            });
+    connect(m_bwSession, &FreqRespSession::setpointsProduced, this,
+            [this](const TrajectoryBatch &outputs) {
+                if (m_bwSession->state() == FreqRespSession::State::Running)
+                    appendSetpoints(m_bwPlot, outputs);
+            });
+    connect(m_bwSession, &FreqRespSession::startFailed, this,
+            &MainWindow::onBandwidthStartFailed);
+    connect(m_bwSession, &FreqRespSession::finished, this, &MainWindow::onBandwidthFinished);
+    connect(ui->BwRunTestPushButton, &QPushButton::clicked, this,
+            &MainWindow::onBandwidthRunClicked);
+
+    m_bwSaveWatcher = new QFutureWatcher<BandwidthSaveResult>(this);
+    connect(m_bwSaveWatcher, &QFutureWatcher<BandwidthSaveResult>::finished, this,
+            &MainWindow::onBandwidthSaved);
+
+    // The live readings are redrawn with the header, at 30 Hz.
+    connect(m_headerTimer, &QTimer::timeout, this, &MainWindow::updateBandwidthLiveValues);
+
+    // Nothing has run yet: the progress side of the panel stays hidden until Run Test.
+    m_bwPlot->setLiveMode(false);
+    setLayoutWidgetsVisible(ui->BwRunLayout, false);
+    updateBandwidthTexts();
+    updateBandwidthEstimate();
+}
+
+bool MainWindow::validateBandwidthConditions()
+{
+    const auto check = [](QWidget *field, bool ok, const QString &problem) {
+        setStyleState(field, ok ? "" : "error");
+        field->setToolTip(ok ? QString() : problem);
+        return ok;
+    };
+    const bool amplitudeOk = check(ui->BwAmplitudeSpinBox, ui->BwAmplitudeSpinBox->value() > 0.0,
+                                   tr("The amplitude must be greater than zero."));
+    const bool firstOk = check(ui->BwFirstFreqSpinBox, ui->BwFirstFreqSpinBox->value() > 0.0,
+                               tr("The frequency must be greater than zero."));
+    const bool lastOk = check(ui->BwLastFreqSpinBox,
+                              ui->BwLastFreqSpinBox->value() >= ui->BwFirstFreqSpinBox->value(),
+                              tr("The last frequency must not be below the first one."));
+    const bool stepOk = check(ui->BwStepFreqSpinBox, ui->BwStepFreqSpinBox->value() > 0.0,
+                              tr("The step must be greater than zero."));
+    // A Kp range the reference does not use is not checked: it is not run.
+    const bool kpUsed = !ui->BwRefVelocityRadioButton->isChecked();
+    const bool lastKpOk = check(ui->BwLastKpSpinBox,
+                                !kpUsed
+                                        || ui->BwLastKpSpinBox->value()
+                                                >= ui->BwFirstKpSpinBox->value(),
+                                tr("The last Kp must not be below the first one."));
+    const bool stepKpOk = check(ui->BwStepKpSpinBox, !kpUsed || ui->BwStepKpSpinBox->value() > 0.0,
+                                tr("The step must be greater than zero."));
+    const bool lastKdOk = check(ui->BwLastKdSpinBox,
+                                ui->BwLastKdSpinBox->value() >= ui->BwFirstKdSpinBox->value(),
+                                tr("The last Kd must not be below the first one."));
+    const bool stepKdOk = check(ui->BwStepKdSpinBox, ui->BwStepKdSpinBox->value() > 0.0,
+                                tr("The step must be greater than zero."));
+    if (!(amplitudeOk && firstOk && lastOk && stepOk && lastKpOk && stepKpOk && lastKdOk
+          && stepKdOk)) {
+        return false;
+    }
+    // A fine step can make a grid far beyond anything that could be run.
+    const qint64 pairs = collectBandwidthSpec().pairCount();
+    const bool gridOk = pairs <= BandwidthSpec::kMaxPairs;
+    const QString problem = tr("The grid has %1 pairs of gains; at most %2 can be run. Make "
+                               "the Kp or Kd step larger.")
+                                    .arg(pairs)
+                                    .arg(BandwidthSpec::kMaxPairs);
+    if (kpUsed)
+        check(ui->BwStepKpSpinBox, gridOk, problem);
+    check(ui->BwStepKdSpinBox, gridOk, problem);
+    return gridOk;
+}
+
+BandwidthSpec MainWindow::collectBandwidthSpec() const
+{
+    BandwidthSpec spec;
+    spec.ref = refValueFromRadios(ui->BwRefPositionRadioButton,
+                                  ui->BwRefPositionVelocityRadioButton,
+                                  ui->BwRefVelocityRadioButton, nullptr);
+    // The angle unit is a display choice only; the drive and the files get radians.
+    spec.amplitude = units::toRadians(ui->BwAmplitudeSpinBox->value(), angleUnit());
+    spec.firstFreq = ui->BwFirstFreqSpinBox->value();
+    spec.lastFreq = ui->BwLastFreqSpinBox->value();
+    spec.stepFreq = ui->BwStepFreqSpinBox->value();
+    spec.frequencies = freq_response::frequencies(spec.firstFreq, spec.lastFreq, spec.stepFreq);
+    // A velocity reference sends no position gain: its grid is Kd alone, with Kp zero.
+    if (spec.ref != RefValue::Velocity) {
+        spec.firstKp = ui->BwFirstKpSpinBox->value();
+        spec.lastKp = ui->BwLastKpSpinBox->value();
+        spec.stepKp = ui->BwStepKpSpinBox->value();
+        spec.kps = bandwidth::gainValues(spec.firstKp, spec.lastKp, spec.stepKp);
+    } else {
+        spec.kps = {0.0};
+    }
+    spec.firstKd = ui->BwFirstKdSpinBox->value();
+    spec.lastKd = ui->BwLastKdSpinBox->value();
+    spec.stepKd = ui->BwStepKdSpinBox->value();
+    spec.kds = bandwidth::gainValues(spec.firstKd, spec.lastKd, spec.stepKd);
+    return spec;
+}
+
+void MainWindow::updateBandwidthEstimate()
+{
+    const BandwidthSpec spec = collectBandwidthSpec();
+    if (!validateBandwidthConditions()) {
+        // A grid that is too large is worth explaining where the estimate would be.
+        ui->BwEstimateLabel->setText(spec.pairCount() > BandwidthSpec::kMaxPairs
+                                             ? ui->BwStepKdSpinBox->toolTip()
+                                             : QString());
+        return;
+    }
+    if (spec.pairCount() == 0 || spec.frequencies.empty()) {
+        ui->BwEstimateLabel->clear();
+        return;
+    }
+    // Every pair is counted at full length; one that drops below -3 dB early is
+    // shorter, so this is an upper bound (REQ-BW-05).
+    ui->BwEstimateLabel->setText(tr("Runs: %1 (%2 Kp × %3 Kd)\nFrequencies per run: %4\n"
+                                    "Duration: up to %5")
+                                         .arg(spec.pairCount())
+                                         .arg(spec.kps.size())
+                                         .arg(spec.kds.size())
+                                         .arg(spec.frequencies.size())
+                                         .arg(durationText(spec.duration())));
+}
+
+void MainWindow::onBandwidthRunClicked()
+{
+    if (m_bwSession->isActive()) {
+        m_bwSession->stop();
+        return;
+    }
+    if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart
+        || m_liveSession->isActive() || m_trajSession->isActive() || m_freqSession->isActive()
+        || testSaving() || !validateBandwidthConditions()) {
+        return;
+    }
+    const auto nodeId = static_cast<quint8>(m_currentNode);
+    const BandwidthSpec spec = collectBandwidthSpec();
+    if (spec.pairCount() == 0 || spec.pairCount() > BandwidthSpec::kMaxPairs
+        || spec.frequencies.empty()) {
+        return;
+    }
+    const bool positionMode = spec.ref != RefValue::Velocity;
+    if (!checkReadyToStart(tr("Bandwidth"), nodeId, positionMode, spec.duration()))
+        return;
+
+    // What params.yaml says about the test is fixed now, not when it has finished.
+    m_bwRecord = BandwidthRecord{};
+    m_bwRecord.testName = ui->BwTestNameLineEdit->text();
+    m_bwRecord.comment = ui->BwCommentLineEdit->text();
+    m_bwRecord.deviceModel = m_drives.value(nodeId).model;
+    m_bwRecord.nodeId = nodeId;
+    if (const double gear = currentValue(registers::kGear).toDouble(); std::isfinite(gear))
+        m_bwRecord.gear = gear;
+    // This test leaves kt alone, so the value it ran with is the one read on connect.
+    if (const double kt = currentValue(registers::kTorqueConstant).toDouble(); std::isfinite(kt))
+        m_bwRecord.ktRegister = kt;
+    m_bwRecord.spec = spec;
+
+    m_bwCurrentFreq = std::numeric_limits<double>::quiet_NaN();
+    m_bwCurrentKp = std::numeric_limits<double>::quiet_NaN();
+    m_bwCurrentKd = std::numeric_limits<double>::quiet_NaN();
+    m_bwLiveSample = TelemetrySample{};
+    m_bwLiveDirty = true;
+    ui->BwProgressBar->setValue(0);
+    m_bwPlot->clear();
+    m_bwPlot->setLiveMode(true);
+    setLayoutWidgetsVisible(ui->BwRunLayout, true);
+    updateBandwidthTexts();
+
+    m_bwSession->setSafetyLimits(m_config.safety);
+    m_bwSession->start(nodeId, spec.plan());
+}
+
+void MainWindow::onBandwidthStateChanged()
+{
+    const bool active = m_bwSession->isActive();
+    switch (m_bwSession->state()) {
+    case FreqRespSession::State::Preparing:
+        setBandwidthStatus(tr("Preparing..."));
+        break;
+    case FreqRespSession::State::Finishing:
+        setBandwidthStatus(tr("Finishing..."));
+        break;
+    case FreqRespSession::State::Running:
+        // The time axis counts from the start of the test. The worker starts right
+        // after this.
+        m_bwPlot->restartClock();
+        break;
+    case FreqRespSession::State::Idle:
+        break;
+    }
+    // The conditions describe the test, so they are locked for as long as it lasts
+    // (REQ-UI-RUN-03).
+    if (active == ui->BwAmplitudeSpinBox->isEnabled())
+        setBandwidthConditionsEnabled(!active);
+    updateBandwidthTexts();
+    updateUiState();
+
+    if (active)
+        return;
+    if (m_closePending)
+        QTimer::singleShot(0, this, [this] { close(); });
+    // Queued ahead of the question about the data, which onBandwidthFinished() defers
+    // too: the link is closed first, then the user decides.
+    if (m_disconnectPending) {
+        QTimer::singleShot(0, this, [this] {
+            if (m_disconnectPending)
+                disconnectLink();
+        });
+    }
+}
+
+void MainWindow::onBandwidthStep(int sweep, int index, int total, double frequency)
+{
+    const BandwidthSpec &spec = m_bwRecord.spec;
+    const qint64 pairs = spec.pairCount();
+    const int kdCount = static_cast<int>(spec.kds.size());
+    if (total <= 0 || pairs <= 0 || kdCount <= 0 || sweep < 0 || sweep >= pairs)
+        return;
+    m_bwCurrentFreq = frequency;
+    m_bwCurrentKp = spec.kps[static_cast<size_t>(sweep / kdCount)];
+    m_bwCurrentKd = spec.kds[static_cast<size_t>(sweep % kdCount)];
+    // The bar counts every planned point; the frequencies a pair skipped after its
+    // bandwidth count as done once the next pair starts (REQ-BW-13).
+    ui->BwProgressBar->setValue(
+            static_cast<int>(100 * (qint64(sweep) * total + index) / (pairs * total)));
+    setBandwidthStatus(tr("Kp %1, Kd %2 — %3 Hz (pair %4/%5)")
+                               .arg(QString::number(m_bwCurrentKp, 'g', 6),
+                                    QString::number(m_bwCurrentKd, 'g', 6),
+                                    QString::number(frequency, 'f', 2))
+                               .arg(sweep + 1)
+                               .arg(pairs));
+    updateBandwidthTexts();
+}
+
+void MainWindow::onBandwidthStepFinished(int sweep, int index)
+{
+    const qint64 pairs = m_bwRecord.spec.pairCount();
+    const auto total = static_cast<qint64>(m_bwRecord.spec.frequencies.size());
+    if (pairs > 0 && total > 0) {
+        ui->BwProgressBar->setValue(
+                static_cast<int>(100 * (sweep * total + index + 1) / (pairs * total)));
+    }
+}
+
+void MainWindow::onBandwidthStartFailed(const QString &reason)
+{
+    m_bwPlot->setLiveMode(false);
+    if (reason.isEmpty()) {
+        setBandwidthStatus(tr("Cancelled."));
+        return;
+    }
+    setBandwidthStatus(tr("The test did not start."));
+    showStatusMessage(reason);
+    // Deferred: the failure may be reported from inside a register answer.
+    QTimer::singleShot(0, this, [this, reason] {
+        QMessageBox::critical(this, tr("Bandwidth"), tr("The test did not start: %1").arg(reason));
+    });
+}
+
+void MainWindow::onBandwidthFinished(const FreqRespRun &run)
+{
+    // Telemetry still waiting for its set-point is drawn, then the plot stops where
+    // the test ended so that it can be looked at.
+    m_bwPlot->clearSetpoints();
+    m_bwPlot->setLiveMode(false);
+    if (!run.interrupted)
+        ui->BwProgressBar->setValue(100);
+
+    // Deferred: the test may end inside the link closing, and the questions below are
+    // modal.
+    QTimer::singleShot(0, this, [this, run]() mutable {
+        if (!run.disableError.isEmpty())
+            QMessageBox::warning(this, tr("Bandwidth"), run.disableError);
+        // Closing the window discards the test; the user agreed to that.
+        if (m_closePending)
+            return;
+        const bool measured = std::any_of(run.steps.begin(), run.steps.end(),
+                                          [](const FreqRespStep &step) { return !step.partial; });
+        if (!measured) {
+            setBandwidthStatus(run.failure.isEmpty() ? tr("Stopped.")
+                                                     : tr("Stopped: %1").arg(run.failure));
+            return;
+        }
+        if (run.interrupted && !askSaveInterrupted(tr("Bandwidth stopped"), run.failure)) {
+            setBandwidthStatus(tr("Stopped; the data were discarded."));
+            return;
+        }
+        saveBandwidthRun(std::move(run));
+    });
+}
+
+void MainWindow::saveBandwidthRun(FreqRespRun run)
+{
+    BandwidthRecord record = m_bwRecord;
+    record.started = run.started;
+    record.interrupted = run.interrupted;
+
+    const QString root = ConfigManager::resolveRecentTestsPath(m_config.storage);
+    setBandwidthStatus(tr("Calculating..."));
+    m_bwSaveWatcher->setFuture(QtConcurrent::run([this, record, run = std::move(run), root] {
+        BandwidthRecord complete = record;
+        // The steps come in the order they ran, pair by pair. A pair whose bandwidth
+        // lies above the range only counts as such if it got to its last frequency.
+        std::vector<BandwidthPair> pairs;
+        const auto sweeps = static_cast<int>(run.plan.sweeps.size());
+        size_t i = 0;
+        while (i < run.steps.size()) {
+            const int s = run.steps[i].sweep;
+            std::vector<FreqRespPoint> points;
+            for (; i < run.steps.size() && run.steps[i].sweep == s; ++i) {
+                if (!run.steps[i].partial)
+                    points.push_back(run.steps[i].point);
+            }
+            if (s < 0 || s >= sweeps || points.empty())
+                continue;
+            const FreqRespSpec &sweep = run.plan.sweeps[static_cast<size_t>(s)];
+            const bool complete = points.size() == sweep.frequencies.size();
+            pairs.push_back(analysis::analyzeBandwidthPair(sweep.kp, sweep.kd, std::move(points),
+                                                           sweep.frequencies, complete));
+        }
+        complete.results = analysis::bestBandwidth(pairs);
+        QMetaObject::invokeMethod(
+                this, [this] { setBandwidthStatus(tr("Saving...")); }, Qt::QueuedConnection);
+        BandwidthSaveResult result;
+        result.results = complete.results;
+        result.outOfRangePairs = static_cast<int>(
+                std::count_if(pairs.begin(), pairs.end(), [](const BandwidthPair &pair) {
+                    return pair.bandwidth
+                            && (pair.status == BandwidthStatus::AboveRange
+                                || pair.status == BandwidthStatus::BelowRange);
+                }));
+        result.folder = storage::saveBandwidth(root, complete, pairs, &result.error);
+        return result;
+    }));
+    updateUiState();
+}
+
+void MainWindow::onBandwidthSaved()
+{
+    const BandwidthSaveResult result = m_bwSaveWatcher->result();
+    if (result.folder.isEmpty()) {
+        setBandwidthStatus(tr("The test could not be saved."));
+        QMessageBox::critical(this, tr("Bandwidth"),
+                              tr("The test could not be saved: %1").arg(result.error));
+        updateUiState();
+        return;
+    }
+
+    QString status = tr("Done: %1").arg(QFileInfo(result.folder).fileName());
+    const BandwidthResults &r = result.results;
+    if (r.bestBandwidth && r.bestKp && r.bestKd) {
+        status += QLatin1Char('\n')
+                + tr("Best: Kp %1, Kd %2 — %3 Hz")
+                          .arg(QString::number(*r.bestKp, 'g', 6),
+                               QString::number(*r.bestKd, 'g', 6),
+                               QString::number(*r.bestBandwidth, 'f', 2));
+    } else {
+        status += QLatin1Char('\n') + tr("No bandwidth could be determined.");
+    }
+    // REQ-BW-06: a bandwidth outside the range is recorded as the end of the range.
+    if (result.outOfRangePairs > 0) {
+        status += QLatin1Char('\n')
+                + tr("Pairs with the bandwidth outside the swept range: %1. The end of the "
+                     "range was recorded for them.")
+                          .arg(result.outOfRangePairs);
+    }
+    setBandwidthStatus(status);
+    showStatusMessage(tr("Test saved to %1.").arg(QDir::toNativeSeparators(result.folder)));
+    // The finished test joins the list and its card opens (REQ-TEST-10).
+    QString error;
+    if (const auto entry = storage::readTestEntry(result.folder, TestType::Bandwidth, &error)) {
+        addTestToList(*entry, true);
+    } else {
+        showStatusMessage(error);
+    }
+    updateUiState();
+}
+
+void MainWindow::setBandwidthConditionsEnabled(bool enabled)
+{
+    const QList<QWidget *> fields = {
+            ui->BwTestNameLineEdit, ui->BwCommentLineEdit,  ui->BwRefValueGroupBox,
+            ui->BwAmplitudeSpinBox, ui->BwFirstFreqSpinBox, ui->BwLastFreqSpinBox,
+            ui->BwStepFreqSpinBox,  ui->BwFirstKpSpinBox,   ui->BwLastKpSpinBox,
+            ui->BwStepKpSpinBox,    ui->BwFirstKdSpinBox,   ui->BwLastKdSpinBox,
+            ui->BwStepKdSpinBox};
+    for (QWidget *field : fields)
+        field->setEnabled(enabled);
+    // Which gains the Reference Value leaves usable is decided in one place.
+    if (enabled)
+        refreshBandwidthUnits();
+}
+
+void MainWindow::setBandwidthStatus(const QString &text)
+{
+    m_bwStatusText = text;
+    ui->BwStatusLabel->setText(text);
+}
+
+void MainWindow::updateBandwidthTexts()
+{
+    QString caption = tr("Run Test");
+    if (m_bwSession && m_bwSession->isActive()) {
+        caption = m_bwSession->state() == FreqRespSession::State::Finishing ? tr("Stopping...")
+                                                                            : tr("Stop Test");
+    }
+    ui->BwRunTestPushButton->setText(caption);
+    ui->BwStatusLabel->setText(m_bwStatusText.isEmpty() ? tr("Ready") : m_bwStatusText);
+    const auto value = [](double v, char format, int precision) {
+        return std::isfinite(v) ? QString::number(v, format, precision) : kNoValue;
+    };
+    ui->BwCurFreqValueLabel->setText(value(m_bwCurrentFreq, 'f', 2));
+    ui->BwCurKpValueLabel->setText(value(m_bwCurrentKp, 'g', 6));
+    ui->BwCurKdValueLabel->setText(value(m_bwCurrentKd, 'g', 6));
+
+    const AngleUnit unit = angleUnit();
+    ui->BwPositionUnitLabel->setText(QString::fromLatin1(units::angleSuffix(unit)));
+    ui->BwVelocityUnitLabel->setText(QString::fromLatin1(units::angularVelocitySuffix(unit)));
+    m_bwLiveDirty = true;
+    updateBandwidthLiveValues();
+    updateBandwidthEstimate();
+}
+
+void MainWindow::updateBandwidthLiveValues()
+{
+    if (!m_bwLiveDirty)
+        return;
+    m_bwLiveDirty = false;
+    const AngleUnit unit = angleUnit();
+    const auto number = [](double value) { return QString::number(value, 'f', 3); };
+    ui->BwPositionValueLabel->setText(number(units::fromRadians(m_bwLiveSample.position, unit)));
+    ui->BwVelocityValueLabel->setText(number(units::fromRadians(m_bwLiveSample.velocity, unit)));
+    ui->BwTorqueValueLabel->setText(number(m_bwLiveSample.torque));
+}
+
 // --- recent results --------------------------------------------------------------------
 
 void MainWindow::setupRecentResultsUi()
@@ -2306,8 +2808,8 @@ void MainWindow::setupRecentResultsUi()
     connect(ui->closePage2PushButton, &QPushButton::clicked, this, &MainWindow::showStartPage);
     connect(ui->RunAgainPushButton, &QPushButton::clicked, this, &MainWindow::onRunAgainClicked);
 
-    // The combo lists the types in TestType order; only Trajectory Response has
-    // results to show so far.
+    // The combo lists the types in TestType order; the types without a results view
+    // are disabled in updateUiState().
     ui->CTestTypeComboBox->setCurrentIndex(static_cast<int>(TestType::TrajResp));
     connect(ui->CTestTypeComboBox, &QComboBox::currentIndexChanged, this,
             [this] { populateTestList(); });
@@ -2636,9 +3138,11 @@ void MainWindow::onRunAgainClicked()
     case TestType::FreqResp:
         runAgainFreqResp(params, &adjusted);
         break;
+    case TestType::Bandwidth:
+        runAgainBandwidth(params, &adjusted);
+        break;
     case TestType::GetKt:
     case TestType::Performance:
-    case TestType::Bandwidth:
         return;
     }
 
@@ -2760,6 +3264,64 @@ void MainWindow::runAgainFreqResp(const storage::TestParams &params, QStringList
     ui->FreqRespTestNameLineEdit->setText(rerunName(params));
     ui->FreqRespCommentLineEdit->setText(params.comment);
     m_updatingWidgets = false;
+}
+
+void MainWindow::runAgainBandwidth(const storage::TestParams &params, QStringList *adjusted)
+{
+    {
+        const QSignalBlocker blocker(ui->NewTestComboBox);
+        ui->NewTestComboBox->setCurrentIndex(kNewTestBandwidth);
+    }
+    showPage(ui->page6_newBandwidth);
+
+    const auto number = [&params](const char *key) {
+        return params.conditionNumber(QString::fromLatin1(key));
+    };
+    const auto put = [adjusted](QDoubleSpinBox *box, std::optional<double> value,
+                                const char *key) {
+        putStoredValue(box, value, key, adjusted);
+    };
+
+    m_updatingWidgets = true;
+    // Bandwidth has no torque reference any more; such a test runs with position and
+    // velocity, and the user is told.
+    std::optional<RefValue> stored = storedRefValue(params);
+    if (stored == RefValue::Torque) {
+        stored = RefValue::PositionVelocity;
+        *adjusted << metric_names::displayName(QStringLiteral("ref_value"));
+    }
+    if (stored) {
+        checkRefValueRadio(*stored, ui->BwRefPositionRadioButton,
+                           ui->BwRefPositionVelocityRadioButton, ui->BwRefVelocityRadioButton,
+                           nullptr);
+    }
+    // Units, ranges and the gains in use follow the Reference Value just set.
+    refreshBandwidthUnits();
+
+    std::optional<double> amplitude = number("amplitude");
+    if (amplitude)
+        amplitude = units::fromRadians(*amplitude, angleUnit());
+    put(ui->BwAmplitudeSpinBox, amplitude, "amplitude");
+    put(ui->BwFirstFreqSpinBox, number("first_freq"), "first_freq");
+    put(ui->BwLastFreqSpinBox, number("last_freq"), "last_freq");
+    put(ui->BwStepFreqSpinBox, number("step_freq"), "step_freq");
+    // A velocity test ran no Kp range (its step is zero); the one typed on the panel
+    // stays.
+    if (ui->BwFirstKpSpinBox->isEnabled() && number("step_kp").value_or(0.0) > 0.0) {
+        put(ui->BwFirstKpSpinBox, number("first_kp"), "first_kp");
+        put(ui->BwLastKpSpinBox, number("last_kp"), "last_kp");
+        put(ui->BwStepKpSpinBox, number("step_kp"), "step_kp");
+    }
+    put(ui->BwFirstKdSpinBox, number("first_kd"), "first_kd");
+    put(ui->BwLastKdSpinBox, number("last_kd"), "last_kd");
+    put(ui->BwStepKdSpinBox, number("step_kd"), "step_kd");
+
+    // The comment is kept.
+    ui->BwTestNameLineEdit->setText(rerunName(params));
+    ui->BwCommentLineEdit->setText(params.comment);
+    m_updatingWidgets = false;
+    // The fields were filled quietly; the estimate and Run Test catch up now.
+    updateBandwidthEstimate();
 }
 
 bool MainWindow::confirmOverwrite(const QStringList &files)
@@ -2995,6 +3557,7 @@ void MainWindow::applyConfig(const AppConfig &config)
     m_liveSession->setSafetyLimits(m_config.safety);
     m_trajSession->setSafetyLimits(m_config.safety);
     m_freqSession->setSafetyLimits(m_config.safety);
+    m_bwSession->setSafetyLimits(m_config.safety);
     applyUiSettings();
     updateHeaderLabels();
     // Another recent_tests folder is another list; the tests are not moved over.
@@ -3100,9 +3663,9 @@ void MainWindow::requestDisconnect()
 {
     if (m_disconnectPending)
         return;
-    const bool trajActive = m_trajSession->isActive();
-    const bool freqActive = m_freqSession->isActive();
-    if (!m_liveSession->isActive() && !trajActive && !freqActive) {
+    const bool automatedActive =
+            m_trajSession->isActive() || m_freqSession->isActive() || m_bwSession->isActive();
+    if (!m_liveSession->isActive() && !automatedActive) {
         disconnectLink();
         return;
     }
@@ -3111,10 +3674,11 @@ void MainWindow::requestDisconnect()
     // onTrajRespStateChanged(), is what lets the link close. A Trajectory Response
     // run then asks whether to keep its data, as after any other stop.
     m_disconnectPending = true;
-    m_disconnectTimer->start(trajActive || freqActive ? kTrajCloseWaitMs : kCloseWaitMs);
-    if (trajActive || freqActive) {
+    m_disconnectTimer->start(automatedActive ? kTrajCloseWaitMs : kCloseWaitMs);
+    if (automatedActive) {
         m_trajSession->stop();
         m_freqSession->stop();
+        m_bwSession->stop();
         showStatusMessage(tr("Stopping the test before disconnecting..."));
     } else {
         m_liveSession->stop();
@@ -3596,7 +4160,8 @@ void MainWindow::updateUiState()
     const bool liveActive = m_liveSession && m_liveSession->isActive();
     const bool trajActive = m_trajSession && m_trajSession->isActive();
     const bool freqActive = m_freqSession && m_freqSession->isActive();
-    const bool automatedActive = trajActive || freqActive;
+    const bool bwActive = m_bwSession && m_bwSession->isActive();
+    const bool automatedActive = trajActive || freqActive || bwActive;
     // One test is written at a time, and none starts while one is being written.
     const bool saving = testSaving();
     const bool anyTest = liveActive || automatedActive;
@@ -3619,20 +4184,24 @@ void MainWindow::updateUiState()
     const bool testsAvailable = false;
     ui->GetKtRunTestPushButton->setEnabled(testsAvailable);
     ui->PerfRunTestPushButton->setEnabled(testsAvailable);
-    ui->BwRunTestPushButton->setEnabled(testsAvailable);
 
     // Run Test doubles as Stop Test; only the finishing sequence leaves nothing to
     // press. Invalid conditions keep it blocked (REQ-TEST-05).
     m_trajConditionsValid = validateTrajRespConditions();
     ui->TrajRespRunTestPushButton->setEnabled(
             trajActive ? m_trajSession->state() != TrajRespSession::State::Finishing
-                       : haveDrive && !driveBusy && !liveActive && !freqActive && !saving
-                               && m_trajConditionsValid);
+                       : haveDrive && !driveBusy && !liveActive && !freqActive && !bwActive
+                               && !saving && m_trajConditionsValid);
     m_freqConditionsValid = validateFreqRespConditions();
     ui->FreqRespRunTestPushButton->setEnabled(
             freqActive ? m_freqSession->state() != FreqRespSession::State::Finishing
-                       : haveDrive && !driveBusy && !liveActive && !trajActive && !saving
-                               && m_freqConditionsValid);
+                       : haveDrive && !driveBusy && !liveActive && !trajActive && !bwActive
+                               && !saving && m_freqConditionsValid);
+    m_bwConditionsValid = validateBandwidthConditions();
+    ui->BwRunTestPushButton->setEnabled(
+            bwActive ? m_bwSession->state() != FreqRespSession::State::Finishing
+                     : haveDrive && !driveBusy && !liveActive && !trajActive && !freqActive
+                               && !saving && m_bwConditionsValid);
 
     // Run doubles as Stop, so it stays usable while starting; only the moment the
     // drive is being switched off leaves nothing to press.
@@ -3698,7 +4267,8 @@ void MainWindow::closeEvent(QCloseEvent *event)
     // been answered, or when the wait runs out.
     const bool trajActive = m_trajSession->isActive();
     const bool freqActive = m_freqSession->isActive();
-    const bool automatedActive = trajActive || freqActive;
+    const bool bwActive = m_bwSession->isActive();
+    const bool automatedActive = trajActive || freqActive || bwActive;
     if ((m_liveSession->isActive() || automatedActive) && !m_closeWaitExpired) {
         if (!m_closePending) {
             if (trajActive
@@ -3719,10 +4289,20 @@ void MainWindow::closeEvent(QCloseEvent *event)
                 event->ignore();
                 return;
             }
+            if (bwActive
+                && QMessageBox::question(this, tr("Bandwidth"),
+                                         tr("A Bandwidth test is running. Stop it and close "
+                                            "the program? The data collected so far will be "
+                                            "discarded."))
+                        != QMessageBox::Yes) {
+                event->ignore();
+                return;
+            }
             m_closePending = true;
             m_liveSession->stop();
             m_trajSession->stop();
             m_freqSession->stop();
+            m_bwSession->stop();
             showStatusMessage(automatedActive ? tr("Stopping the test before closing...")
                                               : tr("Stopping Live Test before closing..."));
             QTimer::singleShot(automatedActive ? kTrajCloseWaitMs : kCloseWaitMs, this, [this] {
@@ -3738,12 +4318,14 @@ void MainWindow::closeEvent(QCloseEvent *event)
     // half written otherwise.
     m_trajSaveWatcher->waitForFinished();
     m_freqSaveWatcher->waitForFinished();
+    m_bwSaveWatcher->waitForFinished();
     saveSettings();
     // The link below closes with its signals blocked, so a session the wait above
     // gave up on is shut down here rather than through DriveLink::aboutToClose.
     m_liveSession->shutdown();
     m_trajSession->shutdown();
     m_freqSession->shutdown();
+    m_bwSession->shutdown();
     // Nothing is shown for a link closed on the way out.
     {
         const QSignalBlocker blocker(m_link);

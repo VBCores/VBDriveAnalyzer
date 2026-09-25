@@ -13,9 +13,10 @@
 
 class DriveLink;
 
-/// Runs a Frequency Response sweep on its own thread: for every frequency, half a
-/// second of zero set-point and twelve periods of the sine, one MIT command and one
-/// recorded row per millisecond, the way freq_response.py loops.
+/// Runs the sweeps of a FreqRespPlan on its own thread, one after another: for every
+/// frequency, half a second of zero set-point and twelve periods of the sine, one MIT
+/// command and one recorded row per millisecond, the way freq_response.py loops. Each
+/// sweep runs with its own gains, which take over at the pause of its first step.
 ///
 /// Timing follows TrajRespWorker: a steady-clock deadline, missed slots dropped rather
 /// than caught up, the reference taken at the measured instant. Each step records the
@@ -24,7 +25,11 @@ class DriveLink;
 /// takes a few milliseconds while the drive holds a zero reference with the gains of
 /// the test, and the next step starts from that zero.
 ///
-/// The sweep ends by itself after the last frequency and completed() is emitted; the
+/// A plan that stops below the bandwidth moves on to the next sweep as soon as a ratio
+/// drops below the -3 dB level, and one that does not keep samples drops the
+/// recording of a step once it has been analysed.
+///
+/// The plan ends by itself after its last step and completed() is emitted; the
 /// owner then calls stop() to join the thread and takeSteps() to collect the data. The
 /// owner must stop the worker before the link closes.
 class FreqRespWorker : public QObject
@@ -35,7 +40,7 @@ public:
     static constexpr int kRateHz = 1000;
 
     /// No parent: it moves itself to its thread.
-    FreqRespWorker(quint8 nodeId, DriveLink *link, const FreqRespSpec &spec);
+    FreqRespWorker(quint8 nodeId, DriveLink *link, const FreqRespPlan &plan);
     ~FreqRespWorker() override;
 
     void start();
@@ -46,31 +51,34 @@ public:
     /// arrive. Callable from any thread. NaN leaves a value unknown.
     void setStatus(double temperatureC, double busVoltage);
 
-    /// Every step recorded so far, a step cut short by stop() last and marked partial.
+    /// Every step recorded so far, in the order they ran, a step cut short by stop()
+    /// last and marked partial.
     /// Only valid once stop() has returned.
     std::vector<FreqRespStep> takeSteps();
 
 signals:
     /// Every command sent since the previous report, about 100 times a second.
     void setpointsProduced(const TrajectoryBatch &outputs);
-    /// Step `index` (from 0) at `frequency` has begun.
-    void stepStarted(int index, double frequency);
-    /// Step `index` has been recorded and analysed.
-    void stepFinished(int index, const FreqRespPoint &point);
-    /// The last step has finished.
+    /// Step `index` (from 0) of sweep `sweep` at `frequency` has begun.
+    void stepStarted(int sweep, int index, double frequency);
+    /// Step `index` of sweep `sweep` has been recorded and analysed.
+    void stepFinished(int sweep, int index, const FreqRespPoint &point);
+    /// The last step of the plan has finished.
     void completed();
 
 private slots:
     void run();
 
 private:
-    /// Records one step; false when stop() cut it short.
-    bool runStep(int index, double frequency);
-    void sendHold();
+    /// Records one step and returns its point; `finished` is false when stop() cut it
+    /// short.
+    FreqRespPoint runStep(const FreqRespSpec &spec, int sweep, int index, double frequency,
+                          bool *finished);
+    void sendHold(const FreqRespSpec &spec);
 
     quint8 m_nodeId;
     DriveLink *m_link;
-    FreqRespSpec m_spec;
+    FreqRespPlan m_plan;
 
     QThread m_thread;
     std::atomic_bool m_stopRequested{false};

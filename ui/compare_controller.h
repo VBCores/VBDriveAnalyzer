@@ -80,6 +80,8 @@ public:
 
     void setAngleUnit(AngleUnit unit);
     void setDecimals(int decimals);
+    /// Recolours the tests' names and columns after the plot took a new theme.
+    void applyTheme();
     /// Everything retranslateUi() resets or QEvent::LanguageChange does not reach.
     void retranslate();
 
@@ -131,6 +133,8 @@ private:
     void refreshAll();
     void showHeader();
     void showHeader(const HeaderWidgets &labels, const Test &test);
+    /// The name of test `index` in the colour of its curves and bold; plain for -1.
+    void colorName(QLabel *label, int index) const;
     void fillTables();
     void fillTable(QTableWidget *table, const QVector<storage::ParamValue> &first,
                    const QVector<storage::ParamValue> &second, const QStringList &skip);
@@ -141,6 +145,8 @@ private:
     /// Whether a row shows two different values and is set in bold.
     bool differs(const QString &path, const storage::ParamValue *first,
                  const storage::ParamValue *second) const;
+    /// The values of each test in the colour of its curves.
+    void colorColumns(QTableWidget *table) const;
     void fillCombos();
     /// The plots both tests have, in the main test's order, keeping the one picked.
     void fillPlotTypes();

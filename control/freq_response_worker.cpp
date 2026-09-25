@@ -15,10 +15,10 @@ namespace {
 constexpr int kSetpointReportHz = 100;
 } // namespace
 
-FreqRespWorker::FreqRespWorker(quint8 nodeId, DriveLink *link, const FreqRespSpec &spec)
+FreqRespWorker::FreqRespWorker(quint8 nodeId, DriveLink *link, const FreqRespPlan &plan)
     : m_nodeId(nodeId)
     , m_link(link)
-    , m_spec(spec)
+    , m_plan(plan)
 {
     moveToThread(&m_thread);
     connect(&m_thread, &QThread::started, this, &FreqRespWorker::run);
@@ -35,7 +35,7 @@ void FreqRespWorker::start()
         return;
     m_stopRequested.store(false);
     m_steps.clear();
-    m_steps.reserve(m_spec.frequencies.size());
+    m_steps.reserve(static_cast<size_t>(m_plan.totalSteps()));
     m_thread.start(QThread::TimeCriticalPriority);
 }
 
@@ -68,17 +68,31 @@ std::vector<FreqRespStep> FreqRespWorker::takeSteps()
 
 void FreqRespWorker::run()
 {
-    const int count = static_cast<int>(m_spec.frequencies.size());
-    for (int i = 0; i < count; ++i) {
-        if (m_stopRequested.load(std::memory_order_relaxed))
-            return;
-        if (!runStep(i, m_spec.frequencies[static_cast<size_t>(i)]))
-            return;
+    const int sweeps = static_cast<int>(m_plan.sweeps.size());
+    for (int s = 0; s < sweeps; ++s) {
+        const FreqRespSpec &spec = m_plan.sweeps[static_cast<size_t>(s)];
+        const int count = static_cast<int>(spec.frequencies.size());
+        for (int i = 0; i < count; ++i) {
+            if (m_stopRequested.load(std::memory_order_relaxed))
+                return;
+            bool finished = false;
+            const FreqRespPoint point =
+                    runStep(spec, s, i, spec.frequencies[static_cast<size_t>(i)], &finished);
+            if (!finished)
+                return;
+            // The early exit belongs to this sweep alone: the next one starts again from
+            // its first frequency (REQ-BW-04).
+            if (m_plan.stopBelowBandwidth && point.amplitudeRatio
+                && *point.amplitudeRatio < analysis::kBandwidthLevel) {
+                break;
+            }
+        }
     }
     emit completed();
 }
 
-bool FreqRespWorker::runStep(int index, double frequency)
+FreqRespPoint FreqRespWorker::runStep(const FreqRespSpec &spec, int sweep, int index,
+                                      double frequency, bool *finished)
 {
     using clock = std::chrono::steady_clock;
     const auto period = std::chrono::nanoseconds(1'000'000'000LL / kRateHz);
@@ -86,9 +100,10 @@ bool FreqRespWorker::runStep(int index, double frequency)
     const double duration = FreqRespSpec::stepDuration(frequency);
     const auto rows = static_cast<size_t>(std::ceil(duration * kRateHz)) + 16;
 
-    emit stepStarted(index, frequency);
+    emit stepStarted(sweep, index, frequency);
 
     FreqRespStep step;
+    step.sweep = sweep;
     step.index = index;
     step.frequency = frequency;
     step.samples.reserve(rows);
@@ -104,7 +119,7 @@ bool FreqRespWorker::runStep(int index, double frequency)
     auto nextDeadline = start;
     TrajectoryBatch batch;
     batch.reserve(reportEvery);
-    bool finished = false;
+    *finished = false;
 
     while (!m_stopRequested.load(std::memory_order_relaxed)) {
         nextDeadline += period;
@@ -112,14 +127,13 @@ bool FreqRespWorker::runStep(int index, double frequency)
         const auto stepTime = clock::now();
         const double t = std::chrono::duration<double>(stepTime - start).count();
         if (t > duration) {
-            finished = true;
+            *finished = true;
             break;
         }
 
         const test_recording::Reference reference =
-                freq_response::reference(m_spec.amplitude, frequency, t);
-        TrajectoryOutput output = test_recording::command(m_spec.ref, m_spec.kp, m_spec.kd,
-                                                          reference);
+                freq_response::reference(spec.amplitude, frequency, t);
+        TrajectoryOutput output = test_recording::command(spec.ref, spec.kp, spec.kd, reference);
         output.t_us =
                 std::chrono::duration_cast<std::chrono::microseconds>(stepTime.time_since_epoch())
                         .count();
@@ -167,30 +181,37 @@ bool FreqRespWorker::runStep(int index, double frequency)
 
     // The sine ends at zero but still moving; the drive is held at a zero reference
     // while the step is aligned and analysed, instead of on the last command.
-    if (finished)
-        sendHold();
+    if (*finished)
+        sendHold(spec);
     if (!batch.isEmpty())
         emit setpointsProduced(batch);
 
     test_recording::fillState(step.samples, seenUs, m_link->takeTelemetryRecording());
-    step.partial = !finished;
-    if (finished)
-        step.point = analysis::analyzeFreqRespStep(m_spec, frequency, step.samples);
+    step.partial = !*finished;
+    if (*finished)
+        step.point = analysis::analyzeFreqRespStep(spec, frequency, step.samples);
     else
         step.point.frequency = frequency;
     const FreqRespPoint point = step.point;
     // A step stopped before its sine began has nothing worth keeping.
-    if (!step.samples.empty() && (finished || step.samples.back().t > FreqRespSpec::kIdleS))
+    const bool worthKeeping = !step.samples.empty()
+            && (*finished || step.samples.back().t > FreqRespSpec::kIdleS);
+    if (!m_plan.keepSamples) {
+        // Hundreds of sweeps would not fit in memory with their recordings.
+        step.samples.clear();
+        step.samples.shrink_to_fit();
+    }
+    if (worthKeeping)
         m_steps.push_back(std::move(step));
-    if (finished)
-        emit stepFinished(index, point);
-    return finished;
+    if (*finished)
+        emit stepFinished(sweep, index, point);
+    return point;
 }
 
-void FreqRespWorker::sendHold()
+void FreqRespWorker::sendHold(const FreqRespSpec &spec)
 {
     const TrajectoryOutput hold =
-            test_recording::command(m_spec.ref, m_spec.kp, m_spec.kd, test_recording::Reference{});
+            test_recording::command(spec.ref, spec.kp, spec.kd, test_recording::Reference{});
     m_link->sendMitCommand(m_nodeId, static_cast<float>(hold.position),
                            static_cast<float>(hold.velocity), static_cast<float>(hold.torque),
                            static_cast<float>(hold.positionGain),

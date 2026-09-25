@@ -235,6 +235,8 @@ void CompareController::showHeader()
 {
     m_ui.title->setText(m_view ? tr("Compare · %1").arg(m_view->title()) : tr("Compare"));
     showHeader(m_ui.test1, m_tests[0]);
+    colorName(m_ui.test1.name, 0);
+    colorName(m_ui.test2.name, hasSecond() ? 1 : -1);
     if (hasSecond()) {
         showHeader(m_ui.test2, m_tests[1]);
     } else {
@@ -264,6 +266,14 @@ void CompareController::showHeader(const HeaderWidgets &labels, const Test &test
     labels.date->setText(orDash(test.params.date));
     labels.time->setText(orDash(test.params.time));
     labels.comment->setText(orDash(test.params.comment));
+}
+
+void CompareController::colorName(QLabel *label, int index) const
+{
+    // A stylesheet of its own, as the application's one sets the colour of labels.
+    label->setStyleSheet(index < 0 ? QString()
+                                   : QStringLiteral("QLabel { color: %1; font-weight: bold; }")
+                                             .arg(m_plot->comparisonColor(index).name()));
 }
 
 void CompareController::fillTables()
@@ -340,8 +350,19 @@ void CompareController::fillTable(QTableWidget *table, const QVector<storage::Pa
             table->setItem(row, column, items[column]);
         }
     }
+    colorColumns(table);
     view::fitTableWidth(table, kMaxTableWidth);
     (table == m_ui.conditions ? m_conditionsColumns : m_numResultsColumns)->fit();
+}
+
+void CompareController::colorColumns(QTableWidget *table) const
+{
+    for (int row = 0; row < table->rowCount(); ++row) {
+        for (int index = 0; index < 2; ++index) {
+            if (QTableWidgetItem *item = table->item(row, index + 1))
+                item->setForeground(m_plot->comparisonColor(index));
+        }
+    }
 }
 
 bool CompareController::differs(const QString &path, const storage::ParamValue *first,
@@ -500,6 +521,7 @@ void CompareController::showPicture(const PlotKind &kind, PlotSignal signal,
                                     const SideData sides[2])
 {
     QVector<ResultPlotController::Series> series;
+    QVector<ResultPlotController::GridMap> maps;
     QStringList problems;
     bool loading = false;
     bool haveLabels = false;
@@ -527,6 +549,12 @@ void CompareController::showPicture(const PlotKind &kind, PlotSignal signal,
             m_xSuffix = picture.xSuffix;
             haveLabels = true;
         }
+        // A map is drawn beside the other test's, titled with its test's name.
+        for (ResultPlotController::GridMap map : picture.maps) {
+            map.name = name;
+            map.dataset = index;
+            maps << map;
+        }
         const QString prefix = index == 0 ? QStringLiteral("test1_") : QStringLiteral("test2_");
         for (ResultPlotController::Series one : picture.series) {
             // A level to read against is the same for both; it is drawn once.
@@ -552,15 +580,18 @@ void CompareController::showPicture(const PlotKind &kind, PlotSignal signal,
             one.dataset = index;
             series << one;
         }
-        if (picture.series.isEmpty()) {
+        if (picture.series.isEmpty() && picture.maps.isEmpty()) {
             problems << (kind.trajectory
                                  ? tr("%1 has no %2 data.").arg(name, view::signalName(signal))
                                  : tr("%1 has no data for %2.").arg(name, kind.name));
         }
     }
 
-    m_plot->setSeries(series);
-    if (!series.isEmpty())
+    if (!maps.isEmpty())
+        m_plot->setMaps(maps);
+    else
+        m_plot->setSeries(series);
+    if (!series.isEmpty() || !maps.isEmpty())
         m_plot->setMessage(problems.join(QLatin1Char('\n')));
     else if (loading)
         m_plot->setMessage(tr("Loading..."));
@@ -595,6 +626,13 @@ void CompareController::setDecimals(int decimals)
     m_decimals = decimals;
     if (isOpen())
         fillTables();
+}
+
+void CompareController::applyTheme()
+{
+    showHeader();
+    colorColumns(m_ui.conditions);
+    colorColumns(m_ui.numResults);
 }
 
 void CompareController::retranslate()
