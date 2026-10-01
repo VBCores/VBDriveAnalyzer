@@ -179,6 +179,14 @@ void ConfigManager::sanitize(AppConfig *config)
         bench.torque_scale = defaults.bench.torque_scale;
     if (!std::isfinite(bench.velocity_scale) || bench.velocity_scale == 0.0)
         bench.velocity_scale = defaults.bench.velocity_scale;
+    if (!std::isfinite(bench.brake_offset))
+        bench.brake_offset = defaults.bench.brake_offset;
+    // Zero cannot be divided by, and a negative divisor would turn the current around.
+    if (!std::isfinite(bench.brake_divisor) || bench.brake_divisor <= 0.0)
+        bench.brake_divisor = defaults.bench.brake_divisor;
+    if (!std::isfinite(bench.max_brake_current))
+        bench.max_brake_current = defaults.bench.max_brake_current;
+    clampToDefault(bench.max_brake_current, 0.01, 10.0, defaults.bench.max_brake_current);
 
     SafetySettings &safety = config->safety;
     clampToDefault(safety.max_stator_temp_c, 0.0, 250.0, defaults.safety.max_stator_temp_c);
@@ -245,6 +253,11 @@ AppConfig ConfigManager::loadConfig(const QString &path, QString *message, LoadS
                 bench.torque_scale = readDouble(benchNode, "torque_scale", bench.torque_scale);
                 bench.velocity_scale =
                         readDouble(benchNode, "velocity_scale", bench.velocity_scale);
+                bench.brake_offset = readDouble(benchNode, "brake_offset", bench.brake_offset);
+                bench.brake_divisor =
+                        readDouble(benchNode, "brake_divisor", bench.brake_divisor);
+                bench.max_brake_current =
+                        readDouble(benchNode, "max_brake_current", bench.max_brake_current);
 
                 SafetySettings &safety = config.safety;
                 const YAML::Node safetyNode = root["safety"];
@@ -281,12 +294,12 @@ AppConfig ConfigManager::loadConfig(const QString &path, QString *message, LoadS
                 c.get_kt.step_current = readDouble(ktNode, "step_current", c.get_kt.step_current);
 
                 const YAML::Node perfNode = condNode ? condNode["performance"] : YAML::Node();
-                c.performance.first_brake_voltage = readDouble(
-                        perfNode, "first_brake_voltage", c.performance.first_brake_voltage);
-                c.performance.last_brake_voltage = readDouble(
-                        perfNode, "last_brake_voltage", c.performance.last_brake_voltage);
-                c.performance.step_brake_voltage = readDouble(
-                        perfNode, "step_brake_voltage", c.performance.step_brake_voltage);
+                c.performance.first_brake_current = readDouble(
+                        perfNode, "first_brake_current", c.performance.first_brake_current);
+                c.performance.last_brake_current = readDouble(
+                        perfNode, "last_brake_current", c.performance.last_brake_current);
+                c.performance.step_brake_current = readDouble(
+                        perfNode, "step_brake_current", c.performance.step_brake_current);
                 c.performance.ref_velocity =
                         readDouble(perfNode, "ref_velocity", c.performance.ref_velocity);
                 c.performance.kd = readDouble(perfNode, "kd", c.performance.kd);
@@ -404,10 +417,15 @@ bool ConfigManager::saveConfig(const QString &path, const AppConfig &config, QSt
         << "  last_node_id: " << can.last_node_id << '\n'
         << "  auto_connect: " << (can.auto_connect ? "true" : "false") << '\n';
 
-    out << "\n# Raw DYN-200 readings are multiplied by these to get SI units.\n"
+    out << "\n# Raw DYN-200 readings are multiplied by these to get SI units. The brake\n"
+        << "# regulator gets (current + brake_offset) / brake_divisor, with the current\n"
+        << "# entered no higher than max_brake_current.\n"
         << "bench:\n"
         << "  torque_scale: " << bench.torque_scale << '\n'
-        << "  velocity_scale: " << bench.velocity_scale << '\n';
+        << "  velocity_scale: " << bench.velocity_scale << '\n'
+        << "  brake_offset: " << bench.brake_offset << '\n'
+        << "  brake_divisor: " << bench.brake_divisor << '\n'
+        << "  max_brake_current: " << bench.max_brake_current << '\n';
 
     out << "\n# Only the temperature limits abort a running test.\n"
         << "safety:\n"
@@ -435,9 +453,9 @@ bool ConfigManager::saveConfig(const QString &path, const AppConfig &config, QSt
         << "    last_current: " << c.get_kt.last_current << '\n'
         << "    step_current: " << c.get_kt.step_current << '\n'
         << "  performance:\n"
-        << "    first_brake_voltage: " << c.performance.first_brake_voltage << '\n'
-        << "    last_brake_voltage: " << c.performance.last_brake_voltage << '\n'
-        << "    step_brake_voltage: " << c.performance.step_brake_voltage << '\n'
+        << "    first_brake_current: " << c.performance.first_brake_current << '\n'
+        << "    last_brake_current: " << c.performance.last_brake_current << '\n'
+        << "    step_brake_current: " << c.performance.step_brake_current << '\n'
         << "    ref_velocity: " << c.performance.ref_velocity << '\n'
         << "    kd: " << c.performance.kd << '\n'
         << "  bandwidth:\n"

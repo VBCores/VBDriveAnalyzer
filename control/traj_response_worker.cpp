@@ -1,6 +1,7 @@
 #include "control/traj_response_worker.h"
 
 #include "control/cycle_timing.h"
+#include "transport/bench_link.h"
 #include "transport/drive_link.h"
 
 #include <QMutexLocker>
@@ -14,9 +15,11 @@ namespace {
 constexpr int kSetpointReportHz = 100;
 } // namespace
 
-TrajRespWorker::TrajRespWorker(quint8 nodeId, DriveLink *link, const TrajRespSpec &spec)
+TrajRespWorker::TrajRespWorker(quint8 nodeId, DriveLink *link, BenchLink *bench,
+                               const TrajRespSpec &spec)
     : m_nodeId(nodeId)
     , m_link(link)
+    , m_bench(bench)
     , m_spec(spec)
 {
     moveToThread(&m_thread);
@@ -34,6 +37,7 @@ void TrajRespWorker::start()
         return;
     m_stopRequested.store(false);
     m_samples.clear();
+    m_benchComplete = false;
     // One row per millisecond, plus a margin for the cycle that ends the recording.
     m_samples.reserve(static_cast<size_t>(std::ceil(m_spec.duration() * kRateHz)) + 16);
     m_thread.start(); // run() raises its own priority
@@ -82,7 +86,13 @@ void TrajRespWorker::run()
     m_link->startTelemetryRecording(
             m_nodeId, static_cast<int>(std::ceil(duration * kRateHz * 1.01)) + 1000);
 
+    // The DYN-200 readings likewise, on the steady clock the rows are timed by.
+    m_bench->startRecording(static_cast<int>(std::ceil(duration * kRateHz * 1.01)) + 1000);
+
     const auto start = clock::now();
+    const qint64 startUs =
+            std::chrono::duration_cast<std::chrono::microseconds>(start.time_since_epoch())
+                    .count();
     auto nextDeadline = start;
     TrajectoryBatch batch;
     batch.reserve(reportEvery);
@@ -155,6 +165,7 @@ void TrajRespWorker::run()
     // Each row takes the drive state at its own instant rather than the newest
     // sample it happened to see.
     traj_response::fillState(m_samples, seenUs, m_link->takeTelemetryRecording());
+    m_benchComplete = test_recording::fillBench(m_samples, startUs, m_bench->takeRecording());
 
     if (finished)
         emit completed();

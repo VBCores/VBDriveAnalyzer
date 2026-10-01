@@ -7,6 +7,7 @@
 #include <QObject>
 #include <QString>
 
+class BenchLink;
 class DriveLink;
 
 /// Watches the 50 Hz status registers of the drive a test is moving and reports the
@@ -16,12 +17,17 @@ class DriveLink;
 /// of these for the duration of the run, so the limits from Preferences are applied
 /// the same way everywhere. The monitor only reports; stopping the drive is up to the
 /// session, which knows what has to be undone.
+///
+/// Given the testbench link, it also trips when the testbench board reports an error
+/// in its heartbeat.
 class SafetyMonitor : public QObject
 {
     Q_OBJECT
 
 public:
-    explicit SafetyMonitor(DriveLink *link, QObject *parent = nullptr);
+    /// `bench` may be null for a test that does not use the testbench.
+    explicit SafetyMonitor(DriveLink *link, BenchLink *bench = nullptr,
+                           QObject *parent = nullptr);
 
     void setLimits(const SafetySettings &limits) { m_limits = limits; }
     const SafetySettings &limits() const { return m_limits; }
@@ -46,6 +52,7 @@ private:
                         const QString &error);
     void trip(const QString &reason);
 
+    BenchLink *m_bench = nullptr;
     SafetySettings m_limits;
     quint8 m_nodeId = 0;
     bool m_armed = false;

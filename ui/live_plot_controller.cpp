@@ -358,6 +358,7 @@ void LivePlotController::clear()
     m_unpaired.clear();
     m_haveLastKey = false;
     m_haveTelemetryOffset = false;
+    m_haveBenchOffset = false;
     m_lastKey = 0.0;
     m_setpoints.clear();
     m_haveSetpointOffset = false;
@@ -544,8 +545,20 @@ void LivePlotController::appendBench(const BenchSample &sample)
     default:
         return;
     }
-    const double key = mapToPlotClock(sample.t_us, &m_telemetryOffset, &m_haveTelemetryOffset);
+    const double key = mapToPlotClock(sample.t_us, &m_benchOffset, &m_haveBenchOffset);
     push(key, value * displayScale(), false, 0.0);
+}
+
+void LivePlotController::appendBench(const BenchBatch &samples)
+{
+    if (samples.isEmpty()
+        || (m_signal != PlotSignal::ExtTorque && m_signal != PlotSignal::ExtVelocity)) {
+        return;
+    }
+    // As with telemetry, the newest sample has the smallest delay and sets the offset.
+    mapToPlotClock(samples.last().t_us, &m_benchOffset, &m_haveBenchOffset);
+    for (const BenchSample &sample : samples)
+        appendBench(sample);
 }
 
 void LivePlotController::appendSetpoint(PlotSignal signal, double value, qint64 t_us)

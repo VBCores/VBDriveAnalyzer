@@ -604,6 +604,96 @@
            </property>
           </widget>
          </item>
+         <item row="13" column="0">
+          <widget class="QLabel" name="BrakeOffsetCaption">
+           <property name="text">
+            <string>Brake current offset:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="13" column="1">
+          <widget class="QDoubleSpinBox" name="BrakeOffsetSpinBox">
+           <property name="suffix">
+            <string> A</string>
+           </property>
+           <property name="decimals">
+            <number>4</number>
+           </property>
+           <property name="minimum">
+            <double>-10</double>
+           </property>
+           <property name="maximum">
+            <double>10</double>
+           </property>
+           <property name="singleStep">
+            <double>0.01</double>
+           </property>
+           <property name="toolTip">
+            <string>The brake current is sent to the brake regulator as (current + offset) / divisor. Releasing the brake always sends 0.</string>
+           </property>
+          </widget>
+         </item>
+         <item row="14" column="0">
+          <widget class="QLabel" name="BrakeDivisorCaption">
+           <property name="text">
+            <string>Brake current divisor:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="14" column="1">
+          <widget class="QDoubleSpinBox" name="BrakeDivisorSpinBox">
+           <property name="decimals">
+            <number>4</number>
+           </property>
+           <property name="minimum">
+            <double>0.0001</double>
+           </property>
+           <property name="maximum">
+            <double>1000</double>
+           </property>
+           <property name="singleStep">
+            <double>0.1</double>
+           </property>
+           <property name="value">
+            <double>4</double>
+           </property>
+           <property name="toolTip">
+            <string>The brake current is sent to the brake regulator as (current + offset) / divisor. Releasing the brake always sends 0.</string>
+           </property>
+          </widget>
+         </item>
+         <item row="15" column="0">
+          <widget class="QLabel" name="MaxBrakeCurrentCaption">
+           <property name="text">
+            <string>Maximum brake current:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="15" column="1">
+          <widget class="QDoubleSpinBox" name="MaxBrakeCurrentSpinBox">
+           <property name="suffix">
+            <string> A</string>
+           </property>
+           <property name="decimals">
+            <number>2</number>
+           </property>
+           <property name="minimum">
+            <double>0.01</double>
+           </property>
+           <property name="maximum">
+            <double>10</double>
+           </property>
+           <property name="singleStep">
+            <double>0.1</double>
+           </property>
+           <property name="value">
+            <double>10</double>
+           </property>
+           <property name="toolTip">
+            <string>The highest brake current that can be entered on the Live Test panel.</string>
+           </property>
+          </widget>
+         </item>
         </layout>
        </item>
        <item>

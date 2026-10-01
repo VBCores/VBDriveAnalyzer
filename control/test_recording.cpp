@@ -198,4 +198,55 @@ bool fillState(TestSamples &samples, const std::vector<qint64> &seenUs,
     return true;
 }
 
+bool fillBench(TestSamples &samples, qint64 startUs, const BenchBatch &stream)
+{
+    // The board's rate is its own and arrival is bursty behind the gateway, so a gap
+    // is only called one when it is far longer than either.
+    constexpr double kMaxBenchGapS = 0.100;
+
+    bool complete = !samples.empty();
+    if (stream.isEmpty()) {
+        for (TestSample &row : samples)
+            row.torqueDyno = TestSample::kNaN;
+        return false;
+    }
+
+    std::vector<double> times;
+    times.reserve(static_cast<size_t>(stream.size()));
+    for (const BenchSample &sample : stream)
+        times.push_back(static_cast<double>(sample.t_us - startUs) * 1e-6);
+
+    for (TestSample &row : samples) {
+        const double q = row.t;
+        const auto after = std::lower_bound(times.cbegin(), times.cend(), q);
+        const auto j = static_cast<int>(after - times.cbegin());
+        double value = TestSample::kNaN;
+        // A reading at the very instant of the row is taken as it is, even next to a gap.
+        constexpr double kSameInstantS = 1e-9;
+        if (after != times.cend() && *after - q <= kSameInstantS) {
+            value = stream.at(j).torque;
+        } else if (j > 0 && q - times[static_cast<size_t>(j - 1)] <= kSameInstantS) {
+            value = stream.at(j - 1).torque;
+        } else if (j == 0) {
+            if (times.front() - q <= kMaxBenchGapS)
+                value = stream.first().torque;
+        } else if (j == static_cast<int>(times.size())) {
+            if (q - times.back() <= kMaxBenchGapS)
+                value = stream.last().torque;
+        } else {
+            const double lo = times[static_cast<size_t>(j - 1)];
+            const double hi = times[static_cast<size_t>(j)];
+            if (hi - lo <= kMaxBenchGapS) {
+                const double alpha = hi > lo ? (q - lo) / (hi - lo) : 0.0;
+                value = stream.at(j - 1).torque
+                        + (stream.at(j).torque - stream.at(j - 1).torque) * alpha;
+            }
+        }
+        row.torqueDyno = value;
+        if (std::isnan(value))
+            complete = false;
+    }
+    return complete;
+}
+
 } // namespace test_recording

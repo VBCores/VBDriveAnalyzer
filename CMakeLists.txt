@@ -105,6 +105,8 @@ set(PROJECT_SOURCES
     storage/traj_resp_files.cpp
     storage/traj_resp_files.h
 
+    transport/bench_link.cpp
+    transport/bench_link.h
     transport/can_interface_list.cpp
     transport/can_interface_list.h
     transport/cyphal_bridge.cpp

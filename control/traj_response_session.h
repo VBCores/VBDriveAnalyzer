@@ -18,6 +18,7 @@
 
 #include <memory>
 
+class BenchLink;
 class DriveLink;
 class SafetyMonitor;
 class TrajRespWorker;
@@ -41,6 +42,8 @@ struct TrajRespRun
     QString restoreError;
     /// Set when is_on = false was not confirmed.
     QString disableError;
+    /// Set when torque_dyno has gaps: the torque sensor stopped sending during the run.
+    QString benchWarning;
 };
 
 /// One Trajectory Response run, from Run Test to the drive being switched off again.
@@ -71,7 +74,7 @@ public:
     /// How long a drive that went quiet after the register write is waited for.
     static constexpr int kRestartWaitMs = 15000;
 
-    explicit TrajRespSession(DriveLink *link, QObject *parent = nullptr);
+    TrajRespSession(DriveLink *link, BenchLink *bench, QObject *parent = nullptr);
     ~TrajRespSession() override;
 
     State state() const { return m_state; }
@@ -137,6 +140,8 @@ private:
     /// reached its end; `failure` is empty for a normal end or the user's Stop.
     void finish(bool completed, const QString &failure);
     void releaseMotion();
+    /// Joins the command thread and takes its recording over into m_run.
+    void collectSamples();
     void restoreRegisters();
     void disable();
     /// After is_on = false: a restore the drive refused while enabled is tried once
@@ -145,12 +150,15 @@ private:
     /// `error`, followed by the values the changed registers had before the run.
     QString restoreFailure(const QString &error) const;
     void done();
-    /// Takes the voltage off the brake regulator.
+    /// Takes the current off the brake regulator.
     void releaseBrake();
 
     DriveLink *m_link;
+    BenchLink *m_bench;
     SafetyMonitor *m_safety;
     std::unique_ptr<TrajRespWorker> m_worker;
+    /// The torque sensor was sending when the recording started.
+    bool m_sensorAtStart = false;
     State m_state = State::Idle;
     Step m_step = Step::None;
 

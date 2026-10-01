@@ -4,6 +4,7 @@
 #include "control/traj_response_worker.h"
 #include "core/drive_registers.h"
 #include "core/units.h"
+#include "transport/bench_link.h"
 #include "transport/drive_link.h"
 
 #include <cmath>
@@ -37,10 +38,11 @@ bool sameValue(double a, double b)
 
 } // namespace
 
-TrajRespSession::TrajRespSession(DriveLink *link, QObject *parent)
+TrajRespSession::TrajRespSession(DriveLink *link, BenchLink *bench, QObject *parent)
     : QObject(parent)
     , m_link(link)
-    , m_safety(new SafetyMonitor(link, this))
+    , m_bench(bench)
+    , m_safety(new SafetyMonitor(link, bench, this))
 {
     connect(m_safety, &SafetyMonitor::tripped, this, &TrajRespSession::abort);
     connect(m_link, &DriveLink::registerRead, this, &TrajRespSession::onRegisterRead);
@@ -248,7 +250,8 @@ void TrajRespSession::enable()
 
 void TrajRespSession::startMotion()
 {
-    m_worker = std::make_unique<TrajRespWorker>(m_run.nodeId, m_link, m_run.spec);
+    m_worker = std::make_unique<TrajRespWorker>(m_run.nodeId, m_link, m_bench, m_run.spec);
+    m_sensorAtStart = m_bench->sensorAvailable();
     m_worker->setStatus(m_temperature, m_busVoltage);
     // Queued signals from a worker already stopped may still arrive; the state checks
     // below drop them.
@@ -379,14 +382,28 @@ void TrajRespSession::finish(bool completed, const QString &failure)
     releaseMotion();
 }
 
+void TrajRespSession::collectSamples()
+{
+    if (!m_worker)
+        return;
+    // Joins the thread, so no command can follow a zero one sent after this.
+    m_worker->stop();
+    m_run.samples = m_worker->takeSamples();
+    const bool benchComplete = m_worker->benchComplete();
+    m_worker.reset();
+
+    // The run goes on without the DYN-200: its torque is a reading beside the test,
+    // not something the test steers by. A sensor that was missing from the start was
+    // agreed to before Run Test, so only one lost on the way is reported.
+    if (!benchComplete && m_sensorAtStart && !m_run.samples.empty()) {
+        m_run.benchWarning = tr("The torque sensor stopped sending during the test, so "
+                                "torque_dyno has gaps.");
+    }
+}
+
 void TrajRespSession::releaseMotion()
 {
-    if (m_worker) {
-        // Joins the thread, so no command can follow the zero one below.
-        m_worker->stop();
-        m_run.samples = m_worker->takeSamples();
-        m_worker.reset();
-    }
+    collectSamples();
     if (m_motionStarted && m_link->isOpen()) {
         emit statusText(tr("Releasing the actuator..."));
         m_link->sendMitCommand(m_run.nodeId, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
@@ -456,9 +473,9 @@ void TrajRespSession::done()
 
 void TrajRespSession::releaseBrake()
 {
-    // The testbench board is not connected yet (stage 10), so no brake voltage is
-    // ever applied and there is nothing to take off. Every way out of a run passes
-    // through here, which is where zeroing the brake belongs.
+    // Trajectory Response never loads the brake, but every way out of a test zeroes
+    // it all the same (REQ-TEST-11), and every way out passes through here.
+    m_bench->releaseBrake();
 }
 
 void TrajRespSession::shutdown()
@@ -470,11 +487,7 @@ void TrajRespSession::shutdown()
     m_settleTimer.stop();
     m_waitingForRestart = false;
     m_safety->disarm();
-    if (m_worker) {
-        m_worker->stop();
-        m_run.samples = m_worker->takeSamples();
-        m_worker.reset();
-    }
+    collectSamples();
     if (m_link->isOpen()) {
         // Sent at once rather than queued: the queue is dropped when the link closes.
         // The bridge is open until after this signal, so the requests reach the bus;

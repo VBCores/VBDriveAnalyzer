@@ -28,6 +28,7 @@ int main(int argc, char *argv[])
     qRegisterMetaType<TelemetryBatch>("TelemetryBatch");
     qRegisterMetaType<DeviceStatus>("DeviceStatus");
     qRegisterMetaType<BenchSample>("BenchSample");
+    qRegisterMetaType<BenchBatch>("BenchBatch");
     qRegisterMetaType<RegisterValue>("RegisterValue");
     qRegisterMetaType<DriveProbe>("DriveProbe");
     qRegisterMetaType<TrajectoryOutput>("TrajectoryOutput");

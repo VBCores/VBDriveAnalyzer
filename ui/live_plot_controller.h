@@ -66,6 +66,7 @@ public:
     void appendStatus(const DeviceStatus &status);
     /// DYN-200 readings, which arrive at their own rate rather than at 1 kHz.
     void appendBench(const BenchSample &sample);
+    void appendBench(const BenchBatch &samples);
     /// `signal` says which quantity this set-point belongs to; it is kept only when
     /// that is the quantity on screen. `value` is in drive-native units, like the
     /// telemetry samples, and `t_us` is its production time on the host clock.
@@ -166,6 +167,10 @@ private:
     /// Plot-clock seconds minus sample-clock seconds; see appendTelemetry().
     double m_telemetryOffset = 0.0;
     bool m_haveTelemetryOffset = false;
+    /// DYN-200 readings are stamped on the host's steady clock, not the drive's, so
+    /// they are mapped with an offset of their own.
+    double m_benchOffset = 0.0;
+    bool m_haveBenchOffset = false;
 
     /// Recent set-point reports, keyed on the plot clock. The set-point trace is
     /// drawn at the telemetry keys, so each measurement is paired with the set-point

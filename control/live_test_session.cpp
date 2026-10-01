@@ -3,13 +3,17 @@
 #include "control/safety_monitor.h"
 #include "control/trajectory_worker.h"
 #include "core/drive_registers.h"
+#include "transport/bench_link.h"
 #include "transport/drive_link.h"
 
-LiveTestSession::LiveTestSession(DriveLink *link, QObject *parent)
+LiveTestSession::LiveTestSession(DriveLink *link, BenchLink *bench, QObject *parent)
     : QObject(parent)
     , m_link(link)
-    , m_safety(new SafetyMonitor(link, this))
+    , m_bench(bench)
+    , m_safety(new SafetyMonitor(link, bench, this))
 {
+    connect(m_bench, &BenchLink::availabilityChanged, this,
+            [this](bool brake, bool) { onBenchAvailabilityChanged(brake); });
     connect(m_safety, &SafetyMonitor::tripped, this, &LiveTestSession::abort);
     connect(m_link, &DriveLink::writeBatchFinished, this,
             &LiveTestSession::onWriteBatchFinished);
@@ -69,6 +73,8 @@ void LiveTestSession::startMotion()
             &LiveTestSession::setpointsProduced, Qt::QueuedConnection);
     m_worker->start(m_params);
     setState(State::Running);
+    if (m_brakeCurrent > 0.0)
+        m_bench->setBrakeCurrent(m_brakeCurrent);
 }
 
 void LiveTestSession::updateParams(const TrajectoryParams &params)
@@ -76,6 +82,21 @@ void LiveTestSession::updateParams(const TrajectoryParams &params)
     m_params = params;
     if (m_worker)
         m_worker->updateParams(params);
+}
+
+void LiveTestSession::setBrakeCurrent(double amps)
+{
+    m_brakeCurrent = qBound(0.0, amps, BenchLink::kMaxBrakeCurrent);
+    if (m_state == State::Running)
+        m_bench->setBrakeCurrent(m_brakeCurrent);
+}
+
+void LiveTestSession::onBenchAvailabilityChanged(bool brake)
+{
+    if (brake || m_state != State::Running || m_bench->brakeCurrent() <= 0.0)
+        return;
+    abort(tr("The connection to the testbench board was lost while current was applied to "
+             "the brake, so the brake state is unknown."));
 }
 
 // --- stop ---------------------------------------------------------------------------
@@ -128,9 +149,9 @@ void LiveTestSession::stopMotion()
 
 void LiveTestSession::releaseBrake()
 {
-    // The testbench board is not connected yet (stage 10), so no brake voltage is
-    // ever applied and there is nothing to take off. Every way out of a run already
-    // passes through here, which is where zeroing the brake belongs.
+    // Every way out of a run passes through here. 0 V is sent even when nothing was
+    // applied: it costs a frame and leaves no doubt.
+    m_bench->releaseBrake();
 }
 
 void LiveTestSession::writeIsOn(bool on)

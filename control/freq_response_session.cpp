@@ -15,7 +15,7 @@ constexpr int kSettleMs = 500;
 FreqRespSession::FreqRespSession(DriveLink *link, QObject *parent)
     : QObject(parent)
     , m_link(link)
-    , m_safety(new SafetyMonitor(link, this))
+    , m_safety(new SafetyMonitor(link, nullptr, this))
 {
     connect(m_safety, &SafetyMonitor::tripped, this, &FreqRespSession::abort);
     connect(m_link, &DriveLink::registerRead, this, &FreqRespSession::onRegisterRead);
@@ -213,7 +213,7 @@ void FreqRespSession::done()
 
 void FreqRespSession::releaseBrake()
 {
-    // The testbench board is not connected yet, so no brake voltage is ever applied
+    // The testbench board is not connected yet, so no brake current is ever applied
     // and there is nothing to take off. Every way out of a run passes through here,
     // which is where zeroing the brake belongs.
 }

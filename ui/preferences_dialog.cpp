@@ -120,6 +120,9 @@ void PreferencesDialog::setConfig(const AppConfig &config)
     ui->BrakeSubjectSpinBox->setValue(can.brake_command_subject_id);
     ui->TorqueScaleSpinBox->setValue(config.bench.torque_scale);
     ui->VelocityScaleSpinBox->setValue(config.bench.velocity_scale);
+    ui->BrakeOffsetSpinBox->setValue(config.bench.brake_offset);
+    ui->BrakeDivisorSpinBox->setValue(config.bench.brake_divisor);
+    ui->MaxBrakeCurrentSpinBox->setValue(config.bench.max_brake_current);
 
     ui->RecentTestsPathLineEdit->setText(QDir::toNativeSeparators(config.storage.recent_tests_path));
     ui->ConfirmDeleteCheckBox->setChecked(config.storage.confirm_delete);
@@ -135,10 +138,16 @@ void PreferencesDialog::setConfig(const AppConfig &config)
 void PreferencesDialog::setConnectionLocked(bool locked)
 {
     m_connectionLocked = locked;
+    // The testbench ports are subscribed when the link opens, so they too wait for
+    // the next connection; the scale factors apply at once.
     for (QWidget *widget : {static_cast<QWidget *>(ui->DriveInterfaceComboBox),
                             static_cast<QWidget *>(ui->BenchInterfaceComboBox),
                             static_cast<QWidget *>(ui->RefreshInterfacesPushButton),
-                            static_cast<QWidget *>(ui->LocalNodeIdSpinBox)}) {
+                            static_cast<QWidget *>(ui->LocalNodeIdSpinBox),
+                            static_cast<QWidget *>(ui->BenchNodeIdSpinBox),
+                            static_cast<QWidget *>(ui->ExtTorqueSubjectSpinBox),
+                            static_cast<QWidget *>(ui->ExtVelocitySubjectSpinBox),
+                            static_cast<QWidget *>(ui->BrakeSubjectSpinBox)}) {
         widget->setEnabled(!locked);
     }
     retranslateDynamicTexts();
@@ -170,12 +179,17 @@ void PreferencesDialog::applyChanges()
         can.local_node_id = ui->LocalNodeIdSpinBox->value();
     }
     can.auto_connect = ui->AutoConnectCheckBox->isChecked();
-    can.bench_node_id = ui->BenchNodeIdSpinBox->value();
-    can.ext_torque_subject_id = ui->ExtTorqueSubjectSpinBox->value();
-    can.ext_velocity_subject_id = ui->ExtVelocitySubjectSpinBox->value();
-    can.brake_command_subject_id = ui->BrakeSubjectSpinBox->value();
+    if (!m_connectionLocked) {
+        can.bench_node_id = ui->BenchNodeIdSpinBox->value();
+        can.ext_torque_subject_id = ui->ExtTorqueSubjectSpinBox->value();
+        can.ext_velocity_subject_id = ui->ExtVelocitySubjectSpinBox->value();
+        can.brake_command_subject_id = ui->BrakeSubjectSpinBox->value();
+    }
     m_config.bench.torque_scale = ui->TorqueScaleSpinBox->value();
     m_config.bench.velocity_scale = ui->VelocityScaleSpinBox->value();
+    m_config.bench.brake_offset = ui->BrakeOffsetSpinBox->value();
+    m_config.bench.brake_divisor = ui->BrakeDivisorSpinBox->value();
+    m_config.bench.max_brake_current = ui->MaxBrakeCurrentSpinBox->value();
 
     m_config.storage.recent_tests_path =
             QDir::fromNativeSeparators(ui->RecentTestsPathLineEdit->text().trimmed());
@@ -249,6 +263,12 @@ void PreferencesDialog::retranslateDynamicTexts()
     const QString lockTip = m_connectionLocked ? tr("Disconnect to change.") : QString();
     ui->DriveInterfaceComboBox->setToolTip(lockTip);
     ui->BenchInterfaceComboBox->setToolTip(lockTip);
+    for (QWidget *widget : {static_cast<QWidget *>(ui->BenchNodeIdSpinBox),
+                            static_cast<QWidget *>(ui->ExtTorqueSubjectSpinBox),
+                            static_cast<QWidget *>(ui->ExtVelocitySubjectSpinBox),
+                            static_cast<QWidget *>(ui->BrakeSubjectSpinBox)}) {
+        widget->setToolTip(lockTip);
+    }
     ui->LocalNodeIdSpinBox->setToolTip(
             m_connectionLocked
                     ? lockTip

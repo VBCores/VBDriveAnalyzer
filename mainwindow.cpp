@@ -9,6 +9,7 @@
 #include "core/units.h"
 #include "savefiledialog.h"
 #include "storage/test_storage.h"
+#include "transport/bench_link.h"
 #include "transport/can_interface_list.h"
 #include "transport/drive_link.h"
 #include "ui/compare_controller.h"
@@ -395,6 +396,10 @@ void MainWindow::setupPlotUi()
     fillLiveSignalCombo(ui->DataTypeLiveSignalComboBox, liveTestSignals());
     connect(ui->DataTypeLiveSignalComboBox, &QComboBox::currentIndexChanged, this,
             [this] { onLiveSignalChanged(ui->DataTypeLiveSignalComboBox, m_liveTestPlot); });
+    // Only a pick from the popup is the user's choice; a fallback to Torque is not.
+    connect(ui->DataTypeLiveSignalComboBox, &QComboBox::activated, this, [this] {
+        m_liveSignalPreferred = ui->DataTypeLiveSignalComboBox->currentData().toInt();
+    });
 
     // Measuring by clicking the plot is only allowed while it is paused, so pause is
     // wired here and the measurement itself arrives with the Live Test panel.
@@ -517,8 +522,8 @@ void MainWindow::setupLiveTestUi()
         {ui->MitTrajFreqSlider, ui->MitTrajFreqDoubleSpinBox},
         {ui->MitTrajKpSlider, ui->MitTrajKpDoubleSpinBox},
         {ui->MitTrajKdSlider, ui->MitTrajKdDoubleSpinBox},
-        // Despite its name this is the brake voltage spin box, not a group box.
-        {ui->brakeVoltageSlider, ui->brakeVoltageGroupBox},
+        // Despite its name this is the brake current spin box, not a group box.
+        {ui->brakeCurrentSlider, ui->brakeCurrentGroupBox},
     };
     for (const auto &[slider, box] : pairs)
         spinbox_setup::pairWithSlider(slider, box);
@@ -552,6 +557,12 @@ void MainWindow::setupLiveTestUi()
     }
     connect(ui->MitDerivativeCheckBox, &QCheckBox::toggled, this,
             &MainWindow::onLiveParamsEdited);
+    // The brake follows the box on the fly as well, but only reaches the brake between
+    // Run and Stop.
+    connect(ui->brakeCurrentGroupBox, &QDoubleSpinBox::valueChanged, this, [this](double amps) {
+        if (m_liveSession)
+            m_liveSession->setBrakeCurrent(m_benchBrakeConnected ? amps : 0.0);
+    });
 
     // The stack is synchronised at start-up too, not only on a later toggle, so the
     // panel opens showing the page its radio button already selects.
@@ -578,7 +589,7 @@ void MainWindow::setupLiveTestUi()
     m_disconnectTimer->setInterval(kCloseWaitMs);
     connect(m_disconnectTimer, &QTimer::timeout, this, &MainWindow::disconnectLink);
 
-    m_liveSession = new LiveTestSession(m_link, this);
+    m_liveSession = new LiveTestSession(m_link, m_benchLink, this);
     connect(m_liveSession, &LiveTestSession::stateChanged, this,
             &MainWindow::onLiveSessionStateChanged);
     connect(m_liveSession, &LiveTestSession::setpointsProduced, this,
@@ -751,6 +762,10 @@ void MainWindow::applyUiSettings()
         for (QDoubleSpinBox *box : angularEditors())
             angular.append({box, box->value()});
     }
+
+    // A lower limit clamps a current already typed in, and through it the brake of a
+    // Live Test that is running. The slider follows in refreshDriveDependentRanges().
+    ui->brakeCurrentGroupBox->setMaximum(m_config.bench.max_brake_current);
 
     // The angle unit reaches the spin boxes through the same path a Reference Value
     // change does.
@@ -973,9 +988,9 @@ void MainWindow::restoreConditions()
     ui->GetKtLastTorqueSpinBox->setValue(c.get_kt.last_current);
     ui->GetKtStepSpinBox->setValue(c.get_kt.step_current);
 
-    ui->PerfFirstExtCurrentSpinBox->setValue(c.performance.first_brake_voltage);
-    ui->PerfLastExtCurrentSpinBox->setValue(c.performance.last_brake_voltage);
-    ui->PerfStepSpinBox->setValue(c.performance.step_brake_voltage);
+    ui->PerfFirstExtCurrentSpinBox->setValue(c.performance.first_brake_current);
+    ui->PerfLastExtCurrentSpinBox->setValue(c.performance.last_brake_current);
+    ui->PerfStepSpinBox->setValue(c.performance.step_brake_current);
     ui->PerfRefVelocitySpinBox->setValue(c.performance.ref_velocity);
     ui->PerfKdSpinBox->setValue(c.performance.kd);
 
@@ -1044,8 +1059,10 @@ void MainWindow::restoreConditions()
 
     const int signalIndex =
             ui->DataTypeLiveSignalComboBox->findData(c.live_test.plot_signal);
-    if (signalIndex >= 0)
+    if (signalIndex >= 0) {
         ui->DataTypeLiveSignalComboBox->setCurrentIndex(signalIndex);
+        m_liveSignalPreferred = c.live_test.plot_signal;
+    }
 
     m_updatingWidgets = false;
 
@@ -1062,9 +1079,9 @@ void MainWindow::storeConditions()
     c.get_kt.last_current = ui->GetKtLastTorqueSpinBox->value();
     c.get_kt.step_current = ui->GetKtStepSpinBox->value();
 
-    c.performance.first_brake_voltage = ui->PerfFirstExtCurrentSpinBox->value();
-    c.performance.last_brake_voltage = ui->PerfLastExtCurrentSpinBox->value();
-    c.performance.step_brake_voltage = ui->PerfStepSpinBox->value();
+    c.performance.first_brake_current = ui->PerfFirstExtCurrentSpinBox->value();
+    c.performance.last_brake_current = ui->PerfLastExtCurrentSpinBox->value();
+    c.performance.step_brake_current = ui->PerfStepSpinBox->value();
     c.performance.ref_velocity = ui->PerfRefVelocitySpinBox->value();
     c.performance.kd = ui->PerfKdSpinBox->value();
 
@@ -1126,7 +1143,10 @@ void MainWindow::storeConditions()
     c.live_test.kd = stepPage ? ui->MitStepKdDoubleSpinBox->value()
                               : ui->MitTrajKdDoubleSpinBox->value();
     c.live_test.frequency = ui->MitTrajFreqDoubleSpinBox->value();
-    c.live_test.plot_signal = ui->DataTypeLiveSignalComboBox->currentData().toInt();
+    // What the user chose, not the Torque the combo fell back to without the DYN-200.
+    c.live_test.plot_signal = m_liveSignalPreferred >= 0
+            ? m_liveSignalPreferred
+            : ui->DataTypeLiveSignalComboBox->currentData().toInt();
 }
 
 // --- reference value --------------------------------------------------------------------
@@ -1244,7 +1264,7 @@ void MainWindow::syncLiveSliders()
     };
     for (const Span &span : spans)
         spinbox_setup::setSliderSpan(span.slider, span.box, span.minimum, span.maximum);
-    spinbox_setup::syncSliderRange(ui->brakeVoltageSlider, ui->brakeVoltageGroupBox);
+    spinbox_setup::syncSliderRange(ui->brakeCurrentSlider, ui->brakeCurrentGroupBox);
 }
 
 // --- live test ---------------------------------------------------------------------------
@@ -1355,6 +1375,8 @@ void MainWindow::onRunLiveTestClicked()
     ui->PausePltBtn->setChecked(false);
 
     m_liveSession->setSafetyLimits(m_config.safety);
+    m_liveSession->setBrakeCurrent(m_benchBrakeConnected ? ui->brakeCurrentGroupBox->value()
+                                                         : 0.0);
     m_liveSession->start(static_cast<quint8>(m_currentNode), collectLiveParams());
 }
 
@@ -1528,7 +1550,7 @@ void MainWindow::onMeasurementChanged(const PlotMeasurement &measurement)
 void MainWindow::updateBenchAvailability()
 {
     // The brake is driven through the testbench board; without it there is no
-    // voltage to set.
+    // current to set.
     ui->brakeGroupBox->setEnabled(m_benchBrakeConnected);
     const QString brakeReason = m_benchBrakeConnected
             ? QString()
@@ -1577,7 +1599,7 @@ void MainWindow::setupTrajRespUi()
         });
     }
 
-    m_trajSession = new TrajRespSession(m_link, this);
+    m_trajSession = new TrajRespSession(m_link, m_benchLink, this);
     connect(m_trajSession, &TrajRespSession::stateChanged, this,
             &MainWindow::onTrajRespStateChanged);
     connect(m_trajSession, &TrajRespSession::statusText, this, &MainWindow::setTrajRespStatus);
@@ -1693,6 +1715,15 @@ void MainWindow::onTrajRespRunClicked()
             spec.ref == RefValue::Position || spec.ref == RefValue::PositionVelocity;
     if (!checkReadyToStart(tr("Trajectory Response"), nodeId, positionMode, spec.duration()))
         return;
+    // The DYN-200 torque is recorded beside the run, not needed for it.
+    if (!m_benchTorqueSensorConnected
+        && QMessageBox::question(this, tr("Trajectory Response"),
+                                 tr("The torque sensor is not connected, so the torque_dyno "
+                                    "column will be empty.\n\n%1\n\nStart the test anyway?")
+                                         .arg(m_benchLink->missingReason()))
+                != QMessageBox::Yes) {
+        return;
+    }
 
     // What params.yaml says about the run is fixed now, not when it has finished.
     m_trajRecord = TrajRespRecord{};
@@ -1915,6 +1946,10 @@ void MainWindow::onTrajRespFinished(const TrajRespRun &run)
         // Closing the window discards the run; the user agreed to that.
         if (m_closePending)
             return;
+        if (!run.benchWarning.isEmpty() && !run.samples.empty()) {
+            showStatusMessage(run.benchWarning);
+            QMessageBox::warning(this, tr("Trajectory Response"), run.benchWarning);
+        }
         if (run.samples.empty()) {
             setTrajRespStatus(run.failure.isEmpty()
                                       ? tr("Stopped.")
@@ -3704,6 +3739,10 @@ void MainWindow::applyConfig(const AppConfig &config)
     m_trajSession->setSafetyLimits(m_config.safety);
     m_freqSession->setSafetyLimits(m_config.safety);
     m_bwSession->setSafetyLimits(m_config.safety);
+    // The DYN-200 factors and the brake conversion apply at once; the ports wait for the
+    // next connection, which the dialog enforces by locking them.
+    m_benchLink->setScales(m_config.bench.torque_scale, m_config.bench.velocity_scale);
+    m_benchLink->setBrakeConversion(m_config.bench.brake_offset, m_config.bench.brake_divisor);
     applyUiSettings();
     updateHeaderLabels();
     // Another recent_tests folder is another list; the tests are not moved over.
@@ -3732,6 +3771,12 @@ void MainWindow::setupHeaderUi()
     connect(m_link, &DriveLink::linkError, this, &MainWindow::showStatusMessage);
     connect(m_link, &DriveLink::telemetryReceived, this, &MainWindow::onTelemetry);
     connect(m_link, &DriveLink::writeBatchFinished, this, &MainWindow::onWriteBatchFinished);
+
+    m_benchLink = new BenchLink(this);
+    connect(m_benchLink, &BenchLink::availabilityChanged, this,
+            &MainWindow::onBenchAvailabilityChanged);
+    connect(m_benchLink, &BenchLink::samplesReceived, this, &MainWindow::onBenchSamples);
+    connect(m_benchLink, &BenchLink::linkError, this, &MainWindow::showStatusMessage);
 
     m_pollTimer = new QTimer(this);
     m_pollTimer->setInterval(1000 / kRegisterPollHz);
@@ -3823,6 +3868,9 @@ void MainWindow::startConnection(bool silent)
     m_connecting = true;
     updateUiState();
     showStatusMessage(tr("Listening for actuators on %1...").arg(interfaceName));
+    // The board is listened for over the same discovery window. Opened first, so that
+    // a drive interface failing at once finds it there to close.
+    openBenchLink();
     // Answered by onConnectionFailed() or, after the discovery window, by
     // onDiscoveryFinished(). Neither blocks the GUI: the bus is served by
     // libcxxcanard's own threads.
@@ -3876,8 +3924,116 @@ void MainWindow::reportConnectionProblem(const QString &title, const QString &me
     QMessageBox::critical(this, title, message);
 }
 
+void MainWindow::openBenchLink()
+{
+    const CanSettings &can = m_config.can;
+    m_benchLink->setScales(m_config.bench.torque_scale, m_config.bench.velocity_scale);
+    m_benchLink->setBrakeConversion(m_config.bench.brake_offset, m_config.bench.brake_divisor);
+    BenchPorts ports;
+    ports.nodeId = static_cast<quint8>(can.bench_node_id);
+    ports.torqueSubject = static_cast<quint16>(can.ext_torque_subject_id);
+    ports.velocitySubject = static_cast<quint16>(can.ext_velocity_subject_id);
+    ports.brakeSubject = static_cast<quint16>(can.brake_command_subject_id);
+    // On a bus of its own the board gets our heartbeat from this link; on the
+    // actuator's bus DriveLink already sends it under the same node id.
+    m_benchLink->open(can.bench_interface, static_cast<quint8>(can.local_node_id), ports,
+                      can.bench_interface != can.drive_interface);
+}
+
+void MainWindow::onBenchAvailabilityChanged(bool brake, bool sensor)
+{
+    const bool sensorLost = m_benchTorqueSensorConnected && !sensor;
+    const bool brakeLost = m_benchBrakeConnected && !brake;
+    const bool sensorBack = !m_benchTorqueSensorConnected && sensor;
+    m_benchBrakeConnected = brake;
+    m_benchTorqueSensorConnected = sensor;
+
+    // Only a loss while connected is news; closing the link takes the devices too.
+    if (m_connected && (sensorLost || brakeLost)) {
+        const auto showsExt = [](const QComboBox *combo) {
+            const auto signal = static_cast<PlotSignal>(combo->currentData().toInt());
+            return signal == PlotSignal::ExtTorque || signal == PlotSignal::ExtVelocity;
+        };
+        const bool extShown = sensorLost
+                && ((ui->MainStackedWidget->currentWidget() == ui->page9_newLiveTest
+                     && showsExt(ui->DataTypeLiveSignalComboBox))
+                    || (ui->MainStackedWidget->currentWidget() == ui->page8_newTrajResp
+                        && showsExt(ui->TrajRespLiveSignalComboBox)));
+        const QString text = brakeLost
+                ? tr("The connection to the testbench board was lost: %1")
+                          .arg(m_benchLink->missingReason())
+                : tr("The torque sensor stopped sending readings: %1")
+                          .arg(m_benchLink->missingReason());
+        showStatusMessage(text);
+        if (extShown) {
+            // Deferred: this comes from the link's timer, and the dialog is modal.
+            QTimer::singleShot(0, this, [this, text] {
+                QMessageBox::warning(this, tr("Torque sensor lost"),
+                                     tr("%1\n\nThe plot has been switched to Torque.").arg(text));
+            });
+        }
+    }
+
+    updateStartPage();
+    updateUiState();  // greys out the brake and the DYN-200 signals, or enables them
+
+    // A DYN-200 signal the combo had to give up comes back with the sensor.
+    if (sensorBack && m_liveSignalPreferred >= 0) {
+        const int row = ui->DataTypeLiveSignalComboBox->findData(m_liveSignalPreferred);
+        if (row >= 0 && row != ui->DataTypeLiveSignalComboBox->currentIndex())
+            ui->DataTypeLiveSignalComboBox->setCurrentIndex(row);
+    }
+}
+
+void MainWindow::onBenchSamples(const BenchBatch &samples)
+{
+    if (!m_connected)
+        return;
+    // Like the drive telemetry, the Live Test plot follows the board whether or not a
+    // test runs; a test page shows its run only.
+    m_liveTestPlot->appendBench(samples);
+    if (m_trajSession->state() == TrajRespSession::State::Running)
+        m_trajRespPlot->appendBench(samples);
+}
+
+void MainWindow::reportMissingDevices(bool noActuator)
+{
+    QStringList missing;
+    if (noActuator)
+        missing << tr("actuator");
+    if (!m_benchTorqueSensorConnected)
+        missing << tr("torque sensor");
+    if (!m_benchBrakeConnected)
+        missing << tr("brake");
+    if (missing.isEmpty())
+        return;
+
+    QStringList reasons;
+    if (noActuator) {
+        reasons << tr("No VBDrive actuator answered on %1 within %2 seconds.")
+                           .arg(m_link->interfaceName())
+                           .arg(DriveLink::kDiscoveryWindowMs / 1000);
+    }
+    if (!m_benchTorqueSensorConnected || !m_benchBrakeConnected)
+        reasons << m_benchLink->missingReason();
+
+    const QString text = tr("These devices are not connected: %1.")
+                                 .arg(missing.join(QStringLiteral(", ")))
+            + QStringLiteral("\n\n") + reasons.join(QLatin1Char('\n'));
+    if (m_silentConnect) {
+        showStatusMessage(tr("These devices are not connected: %1.")
+                                  .arg(missing.join(QStringLiteral(", "))));
+        return;
+    }
+    QMessageBox::warning(this, tr("Testbench is not fully ready"),
+                         text + QStringLiteral("\n\n")
+                                 + tr("Check physical connection or configure devices in "
+                                      "Preferences dialog"));
+}
+
 void MainWindow::onConnectionFailed(const QString &message)
 {
+    m_benchLink->close();
     m_connecting = false;
     updateUiState();
     reportConnectionProblem(tr("Connection failed"), message);
@@ -3888,7 +4044,9 @@ void MainWindow::onDiscoveryFinished(const QVector<DriveProbe> &drives,
 {
     m_connecting = false;
 
-    if (drives.isEmpty()) {
+    // With no actuator but the testbench board up, the program connects to what is
+    // there: an actuator powered later is picked up as it appears.
+    if (drives.isEmpty() && !m_benchBrakeConnected) {
         QString message = tr("No VBDrive actuator answered on %1 within %2 seconds.")
                                   .arg(m_link->interfaceName())
                                   .arg(DriveLink::kDiscoveryWindowMs / 1000);
@@ -3899,34 +4057,45 @@ void MainWindow::onDiscoveryFinished(const QVector<DriveProbe> &drives,
             message += QLatin1Char('\n')
                     + tr("Other Cyphal nodes on the bus: %1.").arg(ids.join(QStringLiteral(", ")));
         }
+        const QString benchReason = m_benchLink->missingReason();
+        if (!benchReason.isEmpty())
+            message += QStringLiteral("\n\n") + benchReason;
         {
             // A connection that never came up is not a disconnect worth announcing.
             const QSignalBlocker blocker(m_link);
             m_link->closeLink();
         }
+        m_benchLink->close();
         updateUiState();
         reportConnectionProblem(tr("Connection failed"), message);
         return;
     }
 
     m_connected = true;
-    {
-        const QSignalBlocker blocker(ui->NodeIdComboBox);
-        for (const DriveProbe &drive : drives)
-            addDrive(drive.nodeId, drive.model);
-        // After connecting a node id is always selected: the one used last time if it
-        // is still there, otherwise the lowest.
-        const int last = ui->NodeIdComboBox->findData(m_config.can.last_node_id);
-        ui->NodeIdComboBox->setCurrentIndex(last >= 0 ? last : 0);
+    if (!drives.isEmpty()) {
+        {
+            const QSignalBlocker blocker(ui->NodeIdComboBox);
+            for (const DriveProbe &drive : drives)
+                addDrive(drive.nodeId, drive.model);
+            // After connecting a node id is always selected: the one used last time if
+            // it is still there, otherwise the lowest.
+            const int last = ui->NodeIdComboBox->findData(m_config.can.last_node_id);
+            ui->NodeIdComboBox->setCurrentIndex(last >= 0 ? last : 0);
+        }
+        onNodeIdSelected(ui->NodeIdComboBox->currentIndex());
     }
-    onNodeIdSelected(ui->NodeIdComboBox->currentIndex());
 
     m_pollTimer->start();
     m_headerTimer->start();
     updateStartPage();
     updateUiState();
-    showStatusMessage(tr("Connected to %1: %n actuator(s) found.", nullptr, drives.size())
-                              .arg(m_link->interfaceName()));
+    showStatusMessage(drives.isEmpty()
+                              ? tr("Connected to the testbench board; no actuator found on %1.")
+                                        .arg(m_link->interfaceName())
+                              : tr("Connected to %1: %n actuator(s) found.", nullptr,
+                                   drives.size())
+                                        .arg(m_link->interfaceName()));
+    reportMissingDevices(drives.isEmpty());
 
     // A drive in fault is reported now rather than when a test refuses to start. The
     // link stays up, so its temperatures and voltage can still be looked at.
@@ -3947,7 +4116,11 @@ void MainWindow::onDriveDiscovered(const DriveProbe &drive)
 {
     if (!m_connected || m_drives.contains(drive.nodeId))
         return;
+    // Into an empty list, the first actuator becomes the current one through the
+    // combo's own index change.
     addDrive(drive.nodeId, drive.model);
+    updateStartPage();
+    updateUiState();
     showStatusMessage(drive.fault
                               ? tr("Actuator %1 (node %2) appeared on the bus and reports a fault.")
                                         .arg(drive.model)
@@ -4071,7 +4244,7 @@ void MainWindow::onRegisterRead(quint8 nodeId, const QString &name, const Regist
 void MainWindow::onDeviceLost(quint8 nodeId)
 {
     if (!m_drives.contains(nodeId))
-        return;  // not an actuator; the testbench board is handled in a later stage
+        return;  // not an actuator; the testbench board is watched by BenchLink
 
     if (nodeId != m_currentNode) {
         // A drive nobody is working with disappears without a dialog.
@@ -4152,6 +4325,9 @@ void MainWindow::onLinkClosed()
 {
     m_connected = false;
     m_connecting = false;
+    // After the drive link: a session shut down by its closing has released the brake
+    // over the board link first.
+    m_benchLink->close();
     m_disconnectPending = false;
     m_disconnectTimer->stop();
     m_pollTimer->stop();
@@ -4546,6 +4722,10 @@ void MainWindow::closeEvent(QCloseEvent *event)
     {
         const QSignalBlocker blocker(m_link);
         m_link->closeLink();
+    }
+    {
+        const QSignalBlocker blocker(m_benchLink);
+        m_benchLink->close();
     }
     QMainWindow::closeEvent(event);
 }

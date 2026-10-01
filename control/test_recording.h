@@ -23,7 +23,7 @@ struct TestSample
     double position = kNaN;
     double velocity = kNaN;
     double torque = kNaN;
-    double torqueDyno = kNaN;  ///< DYN-200; the testbench board arrives in a later stage
+    double torqueDyno = kNaN;  ///< DYN-200, through the testbench board
     double temperature = kNaN; ///< temp_stator, degrees Celsius, held between polls
     double busVoltage = kNaN;  ///< held between polls
 };
@@ -68,6 +68,15 @@ inline constexpr qint64 kNoStateTime = std::numeric_limits<qint64>::min();
 /// Returns false and leaves the rows as they are when there is nothing to align.
 bool fillState(TestSamples &samples, const std::vector<qint64> &seenUs,
                const TelemetryBatch &stream);
+
+/// Fills torqueDyno of every row from `stream`, the DYN-200 readings that arrived
+/// during the recording. Both are on the host's steady clock: row i was recorded
+/// `samples[i].t` seconds after `startUs`, and each reading is stamped at arrival.
+/// Readings are interpolated; a row further than about a tenth of a second from any
+/// reading - the board stopped sending - is left NaN.
+///
+/// Returns true when every row got a value.
+bool fillBench(TestSamples &samples, qint64 startUs, const BenchBatch &stream);
 
 } // namespace test_recording
 

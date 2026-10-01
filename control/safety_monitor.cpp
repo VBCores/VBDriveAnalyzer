@@ -2,7 +2,10 @@
 
 #include "core/drive_registers.h"
 #include "core/units.h"
+#include "transport/bench_link.h"
 #include "transport/drive_link.h"
+
+#include <QTimer>
 
 #include <cmath>
 
@@ -26,16 +29,31 @@ QString overTemperature(const QString &what, double celsius, double limitC)
 
 } // namespace
 
-SafetyMonitor::SafetyMonitor(DriveLink *link, QObject *parent)
+SafetyMonitor::SafetyMonitor(DriveLink *link, BenchLink *bench, QObject *parent)
     : QObject(parent)
+    , m_bench(bench)
 {
     connect(link, &DriveLink::registerRead, this, &SafetyMonitor::onRegisterRead);
+    if (m_bench) {
+        connect(m_bench, &BenchLink::boardFault, this, [this](const QString &reason) {
+            if (m_armed)
+                trip(reason);
+        });
+    }
 }
 
 void SafetyMonitor::arm(quint8 nodeId)
 {
     m_nodeId = nodeId;
     m_armed = true;
+    // A board already in error reported it before the monitor was listening. Deferred,
+    // so the session is not stopped from inside its own start.
+    if (m_bench && !m_bench->currentFault().isEmpty()) {
+        QTimer::singleShot(0, this, [this] {
+            if (m_armed && m_bench && !m_bench->currentFault().isEmpty())
+                trip(m_bench->currentFault());
+        });
+    }
 }
 
 void SafetyMonitor::disarm()

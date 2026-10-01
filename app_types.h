@@ -87,10 +87,16 @@ struct DeviceStatus
 /// One sample of the testbench devices.
 struct BenchSample
 {
+    /// Microseconds of std::chrono::steady_clock at arrival: Real32 carries no
+    /// timestamp, and the steady clock is the one the 1 kHz test loops run on, so a
+    /// recording can be aligned to their rows.
     qint64 t_us = 0;
     double torque = 0.0;   ///< N*m, from the DYN-200
     double velocity = 0.0; ///< rad/s, from the DYN-200
 };
+
+/// DYN-200 readings handed to the GUI in batches, like the drive telemetry.
+using BenchBatch = QVector<BenchSample>;
 
 // --- settings -----------------------------------------------------------------
 
@@ -124,9 +130,9 @@ struct CanSettings
     /// regulator) sits on. The ethernet-can bridge exposes each bus separately.
     QString bench_interface;
     int local_node_id = 101; ///< 100 is commonly taken by Yakut, so it is not the default
-    int bench_node_id = 12;  ///< the board relaying the torque sensor and the brake
-    int ext_torque_subject_id = 5100;
-    int ext_velocity_subject_id = 5101;
+    int bench_node_id = 79;  ///< the board relaying the torque sensor and the brake
+    int ext_torque_subject_id = 5101;
+    int ext_velocity_subject_id = 5100;
     int brake_command_subject_id = 5103;
     int last_node_id = 0; ///< actuator selected last time, re-selected on connect
     bool auto_connect = false;
@@ -135,8 +141,16 @@ struct CanSettings
 /// Raw DYN-200 readings are converted to SI with these factors.
 struct BenchSettings
 {
-    double torque_scale = 1.0;   ///< raw DYN-200 reading to N*m
-    double velocity_scale = 1.0; ///< raw DYN-200 reading to rad/s
+    double torque_scale = 1.0; ///< raw DYN-200 reading (N*m) to N*m
+    /// Raw DYN-200 reading to rad/s; the board reports rpm, hence 2*pi/60.
+    double velocity_scale = 0.10471975511965977;
+    /// The brake current typed in is sent to the regulator as
+    /// (current + brake_offset) / brake_divisor. 0 A, which releases the brake, is
+    /// always sent as 0.
+    double brake_offset = 0.01; ///< A
+    double brake_divisor = 4.0;
+    /// The highest brake current brakeCurrentGroupBox accepts, A; at most 10.
+    double max_brake_current = 10.0;
 };
 
 struct SafetySettings
@@ -179,9 +193,9 @@ struct GetKtConditions
 
 struct PerformanceConditions
 {
-    double first_brake_voltage = 0.0;
-    double last_brake_voltage = 5.0;
-    double step_brake_voltage = 0.5;
+    double first_brake_current = 0.0;
+    double last_brake_current = 5.0;
+    double step_brake_current = 0.5;
     double ref_velocity = 30.0;
     double kd = 2.0;
 };
@@ -228,7 +242,7 @@ struct TrajRespConditions
 };
 
 /// Live Test restores only the shape of the session, never a set-point: targets and
-/// brake voltage always come back as zero so that opening the panel can never drive
+/// brake current always come back as zero so that opening the panel can never drive
 /// the actuator on values the user has forgotten about.
 struct LiveTestConditions
 {
@@ -264,5 +278,6 @@ Q_DECLARE_METATYPE(TelemetrySample)
 Q_DECLARE_METATYPE(TelemetryBatch)
 Q_DECLARE_METATYPE(DeviceStatus)
 Q_DECLARE_METATYPE(BenchSample)
+Q_DECLARE_METATYPE(BenchBatch)
 
 #endif // APP_TYPES_H

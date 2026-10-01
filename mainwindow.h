@@ -45,6 +45,7 @@ class QTimer;
 class QTreeWidgetItem;
 QT_END_NAMESPACE
 
+class BenchLink;
 class CompareController;
 class DriveLink;
 class FreqRespSession;
@@ -121,6 +122,13 @@ private:
     void requestDisconnect();
     void disconnectLink();
     void onConnectionFailed(const QString &message);
+    /// Opens the testbench board's interface from Preferences. A failure is kept in
+    /// the link and reported with the result of discovery.
+    void openBenchLink();
+    void onBenchAvailabilityChanged(bool brake, bool sensor);
+    void onBenchSamples(const BenchBatch &samples);
+    /// After discovery: what of the testbench and the actuator is missing, and why.
+    void reportMissingDevices(bool noActuator);
     void onDiscoveryFinished(const QVector<DriveProbe> &drives, const QList<quint8> &otherNodes);
     void onDriveDiscovered(const DriveProbe &drive);
     void onLinkClosed();
@@ -393,10 +401,15 @@ private:
     /// Between Connect and the end of discovery.
     bool m_connecting = false;
     bool m_silentConnect = false;
-    /// State of the testbench board devices. Nothing talks to the board yet, so both
-    /// stay false and page1_start lists them as not connected.
+    /// The testbench board: the DYN-200 torque sensor and the brake regulator.
+    BenchLink *m_benchLink = nullptr;
+    /// State of the testbench board devices, as BenchLink last reported it.
     bool m_benchTorqueSensorConnected = false;
     bool m_benchBrakeConnected = false;
+    /// The Live Test plot signal the user picked, or that was restored. The combo
+    /// falls back to Torque while the DYN-200 is missing and returns to this one when
+    /// it is back; it is also what is saved.
+    int m_liveSignalPreferred = -1;
 
     QTimer *m_pollTimer = nullptr;   ///< 50 Hz register poll
     QTimer *m_headerTimer = nullptr; ///< 30 Hz header refresh

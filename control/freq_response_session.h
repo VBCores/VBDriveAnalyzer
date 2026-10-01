@@ -105,7 +105,7 @@ private:
     /// After the settling pause: the brake, then is_on = false.
     void disable();
     void done();
-    /// Takes the voltage off the brake regulator.
+    /// Takes the current off the brake regulator.
     void releaseBrake();
 
     DriveLink *m_link;

@@ -9,6 +9,7 @@
 
 #include <memory>
 
+class BenchLink;
 class DriveLink;
 class SafetyMonitor;
 class TrajectoryWorker;
@@ -22,8 +23,13 @@ class TrajectoryWorker;
 /// thread is stopped, a command with zero torque and zero gains is sent, the brake is
 /// released and is_on = false is written.
 ///
+/// The brake current of the panel is applied only while the drive is Running and is
+/// taken off on every way out. Losing the testbench board while the brake holds a
+/// current aborts the run: the brake can then be neither changed nor released.
+///
 /// A SafetyMonitor watches the 50 Hz status registers while the drive may be moving
-/// and aborts the run on an over-temperature or a drive fault. No watchdog on the
+/// and aborts the run on an over-temperature, a drive fault or a testbench board that
+/// reports an error. No watchdog on the
 /// set-point is kept: Live Test is a service mode and the specification asks for none.
 class LiveTestSession : public QObject
 {
@@ -37,7 +43,7 @@ public:
         Stopping, ///< motion stopped, waiting for is_on = false to be accepted
     };
 
-    explicit LiveTestSession(DriveLink *link, QObject *parent = nullptr);
+    LiveTestSession(DriveLink *link, BenchLink *bench, QObject *parent = nullptr);
     ~LiveTestSession() override;
 
     State state() const { return m_state; }
@@ -52,6 +58,9 @@ public:
     void start(quint8 nodeId, const TrajectoryParams &params);
     /// Applies new targets, shape or gains to the running drive at once.
     void updateParams(const TrajectoryParams &params);
+    /// The brake regulator current, 0...10 A. Reaches the brake at once while Running,
+    /// otherwise as soon as the drive is.
+    void setBrakeCurrent(double amps);
     /// The user's Stop.
     void stop();
     /// A stop the user did not ask for; `reason` is reported through aborted().
@@ -80,13 +89,16 @@ private:
     /// is_on = false is left to the caller, because it is asynchronous.
     void stopMotion();
     void writeIsOn(bool on);
-    /// Takes the voltage off the brake regulator.
+    /// Takes the current off the brake regulator.
     void releaseBrake();
+    void onBenchAvailabilityChanged(bool brake);
 
     DriveLink *m_link;
+    BenchLink *m_bench;
     SafetyMonitor *m_safety;
     std::unique_ptr<TrajectoryWorker> m_worker;
     TrajectoryParams m_params;
+    double m_brakeCurrent = 0.0;
     State m_state = State::Idle;
     quint8 m_nodeId = 0;
 

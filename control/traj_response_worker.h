@@ -10,13 +10,15 @@
 
 #include <atomic>
 
+class BenchLink;
 class DriveLink;
 
 /// Runs one Trajectory Response recording on its own thread: every millisecond it
 /// sends the MIT command for that instant and records it together with the drive
 /// state, the way step_response.py pairs each command with the state it reads back.
 /// The state of each row is filled in at the end from every State sample the drive
-/// sent, aligned to the row's instant (traj_response::fillState()).
+/// sent, aligned to the row's instant (traj_response::fillState()), and its
+/// torque_dyno the same way from every DYN-200 reading (test_recording::fillBench()).
 ///
 /// Timing follows TrajectoryWorker: a steady-clock deadline, missed slots dropped
 /// rather than caught up. The recording ends by itself once the pause after the signal
@@ -32,7 +34,7 @@ public:
 
     /// No parent, for the same reason as TrajectoryWorker: it moves itself to its
     /// thread.
-    TrajRespWorker(quint8 nodeId, DriveLink *link, const TrajRespSpec &spec);
+    TrajRespWorker(quint8 nodeId, DriveLink *link, BenchLink *bench, const TrajRespSpec &spec);
     ~TrajRespWorker() override;
 
     void start();
@@ -45,6 +47,8 @@ public:
 
     /// Everything recorded so far. Only valid once stop() has returned.
     TrajRespSamples takeSamples();
+    /// Every row got a torque_dyno value. Only valid once stop() has returned.
+    bool benchComplete() const { return m_benchComplete; }
 
 signals:
     /// Every command sent since the previous report, about 100 times a second.
@@ -60,6 +64,7 @@ private slots:
 private:
     quint8 m_nodeId;
     DriveLink *m_link;
+    BenchLink *m_bench;
     TrajRespSpec m_spec;
 
     QThread m_thread;
@@ -71,6 +76,7 @@ private:
 
     /// Written by the worker thread only; read once it has been joined.
     TrajRespSamples m_samples;
+    bool m_benchComplete = false;
 };
 
 #endif // CONTROL_TRAJ_RESPONSE_WORKER_H
