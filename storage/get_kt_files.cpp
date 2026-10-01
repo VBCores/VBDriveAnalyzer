@@ -46,7 +46,8 @@ bool writeSummary(const QString &path, const GetKtAnalysis &analysis, QString *e
     CsvWriter csv(path);
     if (!csv.open({QStringLiteral("current"), QStringLiteral("torque_dyno"),
                    QStringLiteral("kt_plus"), QStringLiteral("kt_minus"),
-                   QStringLiteral("torque_approx")},
+                   QStringLiteral("torque_approx"), QStringLiteral("current_minus"),
+                   QStringLiteral("torque_minus")},
                   error)) {
         return false;
     }
@@ -57,6 +58,10 @@ bool writeSummary(const QString &path, const GetKtAnalysis &analysis, QString *e
         csv.addValue(valueOrNaN(step.ktPlus));
         csv.addValue(valueOrNaN(step.ktMinus));
         csv.addValue(kt && step.iPlus ? *kt * *step.iPlus : TestSample::kNaN);
+        // The backward half-wave as it was measured, signs and all, for the results
+        // card to plot both directions.
+        csv.addValue(valueOrNaN(step.iMinus));
+        csv.addValue(valueOrNaN(step.tauMinus));
         csv.endRow();
     }
     return csv.commit(error);

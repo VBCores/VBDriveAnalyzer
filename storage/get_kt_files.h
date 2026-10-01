@@ -17,7 +17,8 @@ struct GetKtRecord : storage::TestRecordHeader
 
 namespace storage {
 
-/// One row per step: the forward direction and the kt of both (REQ-KT-10).
+/// One row per step: the forward direction and the kt of both (REQ-KT-10), then the
+/// backward direction's current_minus and torque_minus.
 inline constexpr char kGetKtSummaryFile[] = "get_kt.csv";
 /// One row per step: the torque in each direction (REQ-KT-11).
 inline constexpr char kGetKtDeviationFile[] = "deviation.csv";

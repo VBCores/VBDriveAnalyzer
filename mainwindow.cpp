@@ -3290,10 +3290,10 @@ void MainWindow::onGetKtSaved()
     }
     setGetKtStatus(status);
     showStatusMessage(tr("Test saved to %1.").arg(QDir::toNativeSeparators(result.folder)));
-    // Get k_t has no results card yet, so the test only joins the stored ones.
+    // The finished test joins the list and its card opens (REQ-TEST-10).
     QString error;
     if (const auto entry = storage::readTestEntry(result.folder, TestType::GetKt, &error))
-        m_tests.push_back(*entry);
+        addTestToList(*entry, true);
     else
         showStatusMessage(error);
     updateUiState();
@@ -3913,10 +3913,10 @@ void MainWindow::onPerfSaved()
     }
     setPerfStatus(status);
     showStatusMessage(tr("Test saved to %1.").arg(QDir::toNativeSeparators(result.folder)));
-    // Performance has no results card yet, so the test only joins the stored ones.
+    // The finished test joins the list and its card opens (REQ-TEST-10).
     QString error;
     if (const auto entry = storage::readTestEntry(result.folder, TestType::Performance, &error))
-        m_tests.push_back(*entry);
+        addTestToList(*entry, true);
     else
         showStatusMessage(error);
     updateUiState();
@@ -4028,6 +4028,7 @@ void MainWindow::setupRecentResultsUi()
 
     connect(ui->closePage2PushButton, &QPushButton::clicked, this, &MainWindow::showStartPage);
     connect(ui->RunAgainPushButton, &QPushButton::clicked, this, &MainWindow::onRunAgainClicked);
+    connect(ui->WriteKtPushButton, &QPushButton::clicked, this, &MainWindow::onWriteKtClicked);
 
     // The combo lists the types in TestType order; the types without a results view
     // are disabled in updateUiState().
@@ -4343,6 +4344,16 @@ void putStoredValue(QDoubleSpinBox *box, std::optional<double> value, const char
         *adjusted << metric_names::displayName(QString::fromLatin1(key));
 }
 
+/// k_t.mean of a stored Get k_t test, the value WriteKtPushButton writes.
+std::optional<double> storedKtMean(const storage::TestParams &params)
+{
+    for (const storage::ParamValue &value : params.numResults) {
+        if (value.path == QLatin1String("k_t.mean"))
+            return value.number;
+    }
+    return std::nullopt;
+}
+
 /// REQ-UI-RESULTS-13: the name says it is a repeat.
 QString rerunName(const storage::TestParams &params)
 {
@@ -4374,8 +4385,11 @@ void MainWindow::onRunAgainClicked()
         runAgainBandwidth(params, &adjusted);
         break;
     case TestType::GetKt:
+        runAgainGetKt(params, &adjusted);
+        break;
     case TestType::Performance:
-        return;
+        runAgainPerformance(params, &adjusted);
+        break;
     }
 
     updateUiState();
@@ -4554,6 +4568,103 @@ void MainWindow::runAgainBandwidth(const storage::TestParams &params, QStringLis
     m_updatingWidgets = false;
     // The fields were filled quietly; the estimate and Run Test catch up now.
     updateBandwidthEstimate();
+}
+
+void MainWindow::runAgainGetKt(const storage::TestParams &params, QStringList *adjusted)
+{
+    {
+        const QSignalBlocker blocker(ui->NewTestComboBox);
+        ui->NewTestComboBox->setCurrentIndex(kNewTestGetKt);
+    }
+    showPage(ui->page4_newGetKt);
+
+    const auto number = [&params](const char *key) {
+        return params.conditionNumber(QString::fromLatin1(key));
+    };
+    m_updatingWidgets = true;
+    putStoredValue(ui->GetKtFirstTorqueSpinBox, number("first_current"), "first_current",
+                   adjusted);
+    putStoredValue(ui->GetKtLastTorqueSpinBox, number("last_current"), "last_current", adjusted);
+    putStoredValue(ui->GetKtStepSpinBox, number("step_current"), "step_current", adjusted);
+
+    // The comment is kept.
+    ui->GetKtTestNameLineEdit->setText(rerunName(params));
+    ui->GetKtCommentLineEdit->setText(params.comment);
+    m_updatingWidgets = false;
+}
+
+void MainWindow::runAgainPerformance(const storage::TestParams &params, QStringList *adjusted)
+{
+    {
+        const QSignalBlocker blocker(ui->NewTestComboBox);
+        ui->NewTestComboBox->setCurrentIndex(kNewTestPerformance);
+    }
+    showPage(ui->page5_newPerformance);
+
+    const auto number = [&params](const char *key) {
+        return params.conditionNumber(QString::fromLatin1(key));
+    };
+    const auto put = [adjusted](QDoubleSpinBox *box, std::optional<double> value,
+                                const char *key) {
+        putStoredValue(box, value, key, adjusted);
+    };
+
+    m_updatingWidgets = true;
+    put(ui->PerfFirstExtCurrentSpinBox, number("first_brake_current"), "first_brake_current");
+    put(ui->PerfLastExtCurrentSpinBox, number("last_brake_current"), "last_brake_current");
+    put(ui->PerfStepSpinBox, number("step_brake_current"), "step_brake_current");
+    std::optional<double> velocity = number("ref_velocity");
+    if (velocity)
+        velocity = units::fromRadians(*velocity, angleUnit());
+    put(ui->PerfRefVelocitySpinBox, velocity, "ref_velocity");
+    put(ui->PerfKdSpinBox, number("Kd"), "Kd");
+    const std::pair<QCheckBox *, const char *> stages[] = {
+            {ui->PerfStageNoLoadCheckBox, "stage_no_load"},
+            {ui->PerfStageLoadedCheckBox, "stage_loaded"},
+            {ui->PerfStageStallCheckBox, "stage_stall"}};
+    for (const auto &[box, key] : stages) {
+        if (const storage::ParamValue *stage = params.condition(QString::fromLatin1(key)))
+            box->setChecked(stage->text == QLatin1String("true"));
+    }
+    // The Stall limits are Preferences, not conditions of the panel; they stay as set.
+
+    // The comment is kept.
+    ui->PerfTestNameLineEdit->setText(rerunName(params));
+    ui->PerfCommentLineEdit->setText(params.comment);
+    m_updatingWidgets = false;
+}
+
+void MainWindow::onWriteKtClicked()
+{
+    if (!m_connected || m_currentNode < 0 || testActive() || m_registerWriteBatch >= 0
+        || !m_resultsCard->hasTest() || m_resultsCard->entry().type != TestType::GetKt) {
+        return;
+    }
+    const std::optional<double> mean = storedKtMean(m_resultsCard->params());
+    if (!mean || !std::isfinite(*mean) || *mean <= 0.0)
+        return;
+
+    // REQ-UI-RESULTS-12: the value in the drive and the one about to replace it.
+    const double current = currentValue(registers::kTorqueConstant).toDouble();
+    const QString unit = QStringLiteral(" N·m/A");
+    const auto answer = QMessageBox::question(
+            this, tr("Write k_t"),
+            tr("Write the mean torque constant of this test into the kt register of the "
+               "actuator?\n\nCurrent value: %1\nNew value: %2")
+                    .arg(std::isfinite(current) ? QString::number(current, 'g', 6) + unit
+                                                : kNoValue,
+                         QString::number(*mean, 'g', 6) + unit));
+    if (answer != QMessageBox::Yes)
+        return;
+
+    // Finished in onWriteBatchFinished(), like the writes of the Live Test panel: the
+    // header and the panel take the new value, and a failure is reported there.
+    const RegisterWrites writes = {
+            {QString::fromLatin1(registers::kTorqueConstant), RegisterValue::fromReal32(*mean)}};
+    m_registerWritesInFlight = writes;
+    m_registerWriteBatch = m_link->writeRegisters(static_cast<quint8>(m_currentNode), writes);
+    showStatusMessage(tr("Writing k_t = %1 into the actuator.").arg(QString::number(*mean, 'g', 6)));
+    updateUiState();
 }
 
 bool MainWindow::confirmOverwrite(const QStringList &files)
@@ -5701,9 +5812,25 @@ void MainWindow::updateUiState()
     ui->ComparePushButton->setEnabled(haveCard && !anyTest);
     ui->CompareSaveAsPushButton->setEnabled(comparing && m_compare->isLoaded());
     ui->SaveAsPushButton->setEnabled(haveCard && m_resultsCard->isLoaded());
-    // Only Get k_t offers this, and only from its own card.
-    ui->WriteKtPushButton->setVisible(false);
-    // Only the types with a results view have cards so far.
+    // Only Get k_t offers this, and only from its own card (REQ-UI-RESULTS-12).
+    const bool ktCard = haveCard && m_resultsCard->entry().type == TestType::GetKt;
+    ui->WriteKtPushButton->setVisible(ktCard);
+    if (ktCard) {
+        const std::optional<double> mean = storedKtMean(m_resultsCard->params());
+        QString reason;
+        if (!haveDrive)
+            reason = tr("Connect an actuator to write k_t into it.");
+        else if (!mean || !std::isfinite(*mean))
+            reason = tr("This test has no mean torque constant.");
+        else if (*mean <= 0.0)
+            reason = tr("The mean torque constant of this test is not positive: check the "
+                        "sign of the torque scale in Preferences.");
+        else if (anyTest || driveBusy)
+            reason = tr("The actuator is busy.");
+        ui->WriteKtPushButton->setEnabled(reason.isEmpty());
+        ui->WriteKtPushButton->setToolTip(reason);
+    }
+    // Only the types with a results view have cards.
     for (int i = 0; i < kTestTypeCount; ++i) {
         setComboItemEnabled(ui->CTestTypeComboBox, i,
                             resultViewFor(static_cast<TestType>(i)) != nullptr,

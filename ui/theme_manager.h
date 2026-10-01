@@ -42,6 +42,9 @@ public:
     static QColor measuredColor(const QString &theme);
     static QColor setpointColor(const QString &theme);
     static QColor secondaryColor(const QString &theme);
+    /// The colour of quantity `index` (0...3) on a plot of several Y axes, each
+    /// axis in the colour of its curves; distinct hues in either theme.
+    static QColor seriesColor(const QString &theme, int index);
 
     /// Captions and the second column of the recent-results list.
     static QColor secondaryTextColor(const QString &theme);

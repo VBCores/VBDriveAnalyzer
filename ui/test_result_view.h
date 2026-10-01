@@ -34,6 +34,9 @@ struct PlotPicture
     QString xLabel;
     /// One per panel, from the top.
     QStringList yLabels;
+    /// The Y axes of the upper panel when it has several, from the first on the
+    /// left (ResultPlotController::setValueAxes()); empty for one.
+    QStringList axisLabels;
     QString keyColumn;
     /// Follows the X numbers of the measurement read-out, e.g. " s".
     QString xSuffix;
@@ -56,6 +59,9 @@ public:
     virtual QString title() const = 0;
     /// The numerical results worth showing; all of them unless the type says so.
     virtual QVector<storage::ParamValue> shownNumResults(const storage::TestParams &params) const;
+    /// The quantities the plot data combo offers for the recordings of the type
+    /// (REQ-UI-RESULTS-08).
+    virtual QVector<PlotSignal> plotSignals() const;
     /// The plots of the test in `folder`, in the order the combo lists them.
     virtual QVector<PlotKind> plotKinds(const storage::TestParams &params,
                                         const QString &folder) const = 0;

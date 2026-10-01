@@ -62,67 +62,72 @@ VBDrive uses Cyphal over CAN FD, so an FD-capable adapter is required.</source>
 <context>
     <name>CompareController</name>
     <message>
-        <location filename="../ui/compare_controller.cpp" line="245"/>
+        <location filename="../ui/compare_controller.cpp" line="246"/>
         <source>Select a test in the list to compare</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/compare_controller.cpp" line="265"/>
+        <location filename="../ui/compare_controller.cpp" line="266"/>
         <source>(interrupted)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/compare_controller.cpp" line="306"/>
+        <location filename="../ui/compare_controller.cpp" line="307"/>
         <source>Metric</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/compare_controller.cpp" line="308"/>
+        <location filename="../ui/compare_controller.cpp" line="309"/>
         <source>Difference</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/compare_controller.cpp" line="507"/>
+        <location filename="../ui/compare_controller.cpp" line="513"/>
         <source>These tests have no plot in common.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/compare_controller.cpp" line="573"/>
+        <location filename="../ui/compare_controller.cpp" line="576"/>
+        <source>%1 — %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/compare_controller.cpp" line="583"/>
         <source>%1 — reference</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/compare_controller.cpp" line="576"/>
+        <location filename="../ui/compare_controller.cpp" line="586"/>
         <source>%1 — DYN-200</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/compare_controller.cpp" line="586"/>
+        <location filename="../ui/compare_controller.cpp" line="597"/>
         <source>%1 has no %2 data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/compare_controller.cpp" line="587"/>
+        <location filename="../ui/compare_controller.cpp" line="598"/>
         <source>%1 has no data for %2.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/compare_controller.cpp" line="598"/>
+        <location filename="../ui/compare_controller.cpp" line="609"/>
         <source>Loading...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/compare_controller.cpp" line="713"/>
+        <location filename="../ui/compare_controller.cpp" line="724"/>
         <source>The recordings of these tests are not loaded.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/compare_controller.cpp" line="722"/>
+        <location filename="../ui/compare_controller.cpp" line="733"/>
         <source>Could not create the folder %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/compare_controller.cpp" line="753"/>
+        <location filename="../ui/compare_controller.cpp" line="764"/>
         <source>%1 could not be read.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -394,8 +399,8 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="72"/>
-        <location filename="../mainwindow.cpp" line="4890"/>
-        <location filename="../mainwindow.cpp" line="5614"/>
+        <location filename="../mainwindow.cpp" line="5001"/>
+        <location filename="../mainwindow.cpp" line="5725"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4609"/>
         <source>Connect</source>
         <translation type="unfinished"></translation>
@@ -429,7 +434,7 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.cpp" line="3215"/>
         <location filename="../mainwindow.cpp" line="3221"/>
         <location filename="../mainwindow.cpp" line="3269"/>
-        <location filename="../mainwindow.cpp" line="5794"/>
+        <location filename="../mainwindow.cpp" line="5921"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4622"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4631"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4859"/>
@@ -446,7 +451,7 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.cpp" line="3772"/>
         <location filename="../mainwindow.cpp" line="3778"/>
         <location filename="../mainwindow.cpp" line="3875"/>
-        <location filename="../mainwindow.cpp" line="5803"/>
+        <location filename="../mainwindow.cpp" line="5930"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4623"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4632"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4894"/>
@@ -461,7 +466,7 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.cpp" line="2794"/>
         <location filename="../mainwindow.cpp" line="2811"/>
         <location filename="../mainwindow.cpp" line="2881"/>
-        <location filename="../mainwindow.cpp" line="5785"/>
+        <location filename="../mainwindow.cpp" line="5912"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4624"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4633"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4935"/>
@@ -477,7 +482,7 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.cpp" line="2338"/>
         <location filename="../mainwindow.cpp" line="2354"/>
         <location filename="../mainwindow.cpp" line="2410"/>
-        <location filename="../mainwindow.cpp" line="5776"/>
+        <location filename="../mainwindow.cpp" line="5903"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4625"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4634"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4672"/>
@@ -496,7 +501,7 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.cpp" line="1976"/>
         <location filename="../mainwindow.cpp" line="1982"/>
         <location filename="../mainwindow.cpp" line="2033"/>
-        <location filename="../mainwindow.cpp" line="5767"/>
+        <location filename="../mainwindow.cpp" line="5894"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4626"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4635"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4747"/>
@@ -743,14 +748,14 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="867"/>
-        <location filename="../mainwindow.cpp" line="4383"/>
+        <location filename="../mainwindow.cpp" line="4397"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4666"/>
         <source>Run Again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="874"/>
-        <location filename="../mainwindow.cpp" line="4636"/>
+        <location filename="../mainwindow.cpp" line="4747"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4667"/>
         <source>Compare</source>
         <translation type="unfinished"></translation>
@@ -765,6 +770,7 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="901"/>
+        <location filename="../mainwindow.cpp" line="4651"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="4669"/>
         <source>Write k_t</source>
         <translation type="unfinished"></translation>
@@ -1653,17 +1659,17 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5557"/>
+        <location filename="../mainwindow.cpp" line="5668"/>
         <source>No actuator connected</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5559"/>
+        <location filename="../mainwindow.cpp" line="5670"/>
         <source>Press the Connect button in the top-left corner to start a new test</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5560"/>
+        <location filename="../mainwindow.cpp" line="5671"/>
         <source>You can still view previous results</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1696,26 +1702,26 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="638"/>
-        <location filename="../mainwindow.cpp" line="4587"/>
+        <location filename="../mainwindow.cpp" line="4698"/>
         <source>No file was selected.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="662"/>
-        <location filename="../mainwindow.cpp" line="4594"/>
+        <location filename="../mainwindow.cpp" line="4705"/>
         <source>Saved to %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="664"/>
-        <location filename="../mainwindow.cpp" line="4572"/>
-        <location filename="../mainwindow.cpp" line="4596"/>
+        <location filename="../mainwindow.cpp" line="4683"/>
+        <location filename="../mainwindow.cpp" line="4707"/>
         <source>Save plot</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="959"/>
-        <location filename="../mainwindow.cpp" line="5691"/>
+        <location filename="../mainwindow.cpp" line="5802"/>
         <source>Connect an actuator to open Live Test.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2114,56 +2120,56 @@ Duration: up to %5</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4128"/>
+        <location filename="../mainwindow.cpp" line="4129"/>
         <source>The test being compared</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4226"/>
+        <location filename="../mainwindow.cpp" line="4227"/>
         <source>Rename</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4227"/>
+        <location filename="../mainwindow.cpp" line="4228"/>
         <source>Delete</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4244"/>
-        <location filename="../mainwindow.cpp" line="4262"/>
+        <location filename="../mainwindow.cpp" line="4245"/>
+        <location filename="../mainwindow.cpp" line="4263"/>
         <source>Rename test</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4245"/>
+        <location filename="../mainwindow.cpp" line="4246"/>
         <source>New name:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4276"/>
+        <location filename="../mainwindow.cpp" line="4277"/>
         <source>Renamed to %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4288"/>
-        <location filename="../mainwindow.cpp" line="4318"/>
+        <location filename="../mainwindow.cpp" line="4289"/>
+        <location filename="../mainwindow.cpp" line="4319"/>
         <source>Delete test</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4289"/>
+        <location filename="../mainwindow.cpp" line="4290"/>
         <source>Delete the test &quot;%1&quot; (%2 %3) with all its files?
 
 The folder is deleted for good, not moved to the trash.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4316"/>
+        <location filename="../mainwindow.cpp" line="4317"/>
         <source>Deleted %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4384"/>
+        <location filename="../mainwindow.cpp" line="4398"/>
         <source>These values of the original test are outside what the fields allow now and were adjusted:
 %1
 
@@ -2171,12 +2177,12 @@ Check them before running the test.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4569"/>
+        <location filename="../mainwindow.cpp" line="4680"/>
         <source>%1 already exists. Overwrite it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4570"/>
+        <location filename="../mainwindow.cpp" line="4681"/>
         <source>These files already exist:
 %1
 
@@ -2184,26 +2190,26 @@ Overwrite them?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4670"/>
+        <location filename="../mainwindow.cpp" line="4781"/>
         <source>This is the test being compared. Select another test.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4674"/>
-        <location filename="../mainwindow.cpp" line="5720"/>
+        <location filename="../mainwindow.cpp" line="4785"/>
+        <location filename="../mainwindow.cpp" line="5847"/>
         <source>Only tests of the same type can be compared.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4890"/>
-        <location filename="../mainwindow.cpp" line="5612"/>
+        <location filename="../mainwindow.cpp" line="5001"/>
+        <location filename="../mainwindow.cpp" line="5723"/>
         <source>Disconnect</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4864"/>
-        <location filename="../mainwindow.cpp" line="4890"/>
-        <location filename="../mainwindow.cpp" line="5613"/>
+        <location filename="../mainwindow.cpp" line="4975"/>
+        <location filename="../mainwindow.cpp" line="5001"/>
+        <location filename="../mainwindow.cpp" line="5724"/>
         <source>Connecting...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2419,128 +2425,141 @@ Check it in the Live Test panel.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4747"/>
+        <location filename="../mainwindow.cpp" line="4652"/>
+        <source>Write the mean torque constant of this test into the kt register of the actuator?
+
+Current value: %1
+New value: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="4666"/>
+        <source>Writing k_t = %1 into the actuator.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="4858"/>
         <source>Resume</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4747"/>
+        <location filename="../mainwindow.cpp" line="4858"/>
         <source>Pause</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4861"/>
-        <location filename="../mainwindow.cpp" line="4890"/>
-        <location filename="../mainwindow.cpp" line="5611"/>
+        <location filename="../mainwindow.cpp" line="4972"/>
+        <location filename="../mainwindow.cpp" line="5001"/>
+        <location filename="../mainwindow.cpp" line="5722"/>
         <source>Disconnecting...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4867"/>
+        <location filename="../mainwindow.cpp" line="4978"/>
         <source>Connected to actuator node %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4872"/>
+        <location filename="../mainwindow.cpp" line="4983"/>
         <source>The actuator is restarting</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4873"/>
+        <location filename="../mainwindow.cpp" line="4984"/>
         <source>Connected, no actuator found</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4876"/>
+        <location filename="../mainwindow.cpp" line="4987"/>
         <source>Not connected</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4915"/>
-        <location filename="../mainwindow.cpp" line="4923"/>
-        <location filename="../mainwindow.cpp" line="5107"/>
-        <location filename="../mainwindow.cpp" line="5138"/>
+        <location filename="../mainwindow.cpp" line="5026"/>
+        <location filename="../mainwindow.cpp" line="5034"/>
+        <location filename="../mainwindow.cpp" line="5218"/>
+        <location filename="../mainwindow.cpp" line="5249"/>
         <source>Connection failed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4916"/>
+        <location filename="../mainwindow.cpp" line="5027"/>
         <source>No CAN interface is selected for the actuator. Choose one in the Preferences window.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4924"/>
+        <location filename="../mainwindow.cpp" line="5035"/>
         <source>%1
 
 Check the interface or choose another one in the Preferences window.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4931"/>
+        <location filename="../mainwindow.cpp" line="5042"/>
         <source>Listening for actuators on %1...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4964"/>
+        <location filename="../mainwindow.cpp" line="5075"/>
         <source>Stopping the test before disconnecting...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4967"/>
+        <location filename="../mainwindow.cpp" line="5078"/>
         <source>Stopping Live Test before disconnecting...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4979"/>
+        <location filename="../mainwindow.cpp" line="5090"/>
         <source>Disconnected.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5027"/>
+        <location filename="../mainwindow.cpp" line="5138"/>
         <source>The connection to the testbench board was lost: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5029"/>
+        <location filename="../mainwindow.cpp" line="5140"/>
         <source>The torque sensor stopped sending readings: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5035"/>
+        <location filename="../mainwindow.cpp" line="5146"/>
         <source>Torque sensor lost</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5036"/>
+        <location filename="../mainwindow.cpp" line="5147"/>
         <source>%1
 
 The plot has been switched to Torque.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5081"/>
-        <location filename="../mainwindow.cpp" line="5118"/>
+        <location filename="../mainwindow.cpp" line="5192"/>
+        <location filename="../mainwindow.cpp" line="5229"/>
         <source>No VBDrive actuator answered on %1 within %2 seconds.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5088"/>
-        <location filename="../mainwindow.cpp" line="5092"/>
+        <location filename="../mainwindow.cpp" line="5199"/>
+        <location filename="../mainwindow.cpp" line="5203"/>
         <source>These devices are not connected: %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5126"/>
+        <location filename="../mainwindow.cpp" line="5237"/>
         <source>Other Cyphal nodes on the bus: %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5161"/>
+        <location filename="../mainwindow.cpp" line="5272"/>
         <source>Connected to the testbench board; no actuator found on %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../mainwindow.cpp" line="5163"/>
+        <location filename="../mainwindow.cpp" line="5274"/>
         <source>Connected to %1: %n actuator(s) found.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -2548,70 +2567,70 @@ The plot has been switched to Torque.</source>
         </translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5173"/>
+        <location filename="../mainwindow.cpp" line="5284"/>
         <source>node %1 (%2)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5176"/>
+        <location filename="../mainwindow.cpp" line="5287"/>
         <source>Actuator fault</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5177"/>
+        <location filename="../mainwindow.cpp" line="5288"/>
         <source>These actuators report a fault (is_fault = 1): %1.
 
 Tests cannot be run on them until the fault is cleared.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5193"/>
+        <location filename="../mainwindow.cpp" line="5304"/>
         <source>Actuator %1 (node %2) appeared on the bus and reports a fault.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5196"/>
+        <location filename="../mainwindow.cpp" line="5307"/>
         <source>Actuator %1 (node %2) appeared on the bus.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5271"/>
+        <location filename="../mainwindow.cpp" line="5382"/>
         <source>Could not read &apos;%1&apos;: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5322"/>
+        <location filename="../mainwindow.cpp" line="5433"/>
         <source>Actuator node %1 stopped sending heartbeats.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5346"/>
+        <location filename="../mainwindow.cpp" line="5457"/>
         <source>Actuator %1 (node %2) went quiet after the register write; waiting for it to restart...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5367"/>
+        <location filename="../mainwindow.cpp" line="5478"/>
         <source>Actuator %1 (node %2) stopped sending heartbeats. The connection has been closed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5376"/>
+        <location filename="../mainwindow.cpp" line="5487"/>
         <source>Connection lost</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5394"/>
+        <location filename="../mainwindow.cpp" line="5505"/>
         <source>Actuator node %1 is back.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5524"/>
+        <location filename="../mainwindow.cpp" line="5635"/>
         <source>V</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5071"/>
-        <location filename="../mainwindow.cpp" line="5566"/>
+        <location filename="../mainwindow.cpp" line="5182"/>
+        <location filename="../mainwindow.cpp" line="5677"/>
         <source>actuator</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2619,8 +2638,8 @@ Tests cannot be run on them until the fault is cleared.</source>
         <location filename="../mainwindow.cpp" line="3480"/>
         <location filename="../mainwindow.cpp" line="3535"/>
         <location filename="../mainwindow.cpp" line="3536"/>
-        <location filename="../mainwindow.cpp" line="5073"/>
-        <location filename="../mainwindow.cpp" line="5568"/>
+        <location filename="../mainwindow.cpp" line="5184"/>
+        <location filename="../mainwindow.cpp" line="5679"/>
         <source>torque sensor</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2628,120 +2647,136 @@ Tests cannot be run on them until the fault is cleared.</source>
         <location filename="../mainwindow.cpp" line="3478"/>
         <location filename="../mainwindow.cpp" line="3532"/>
         <location filename="../mainwindow.cpp" line="3533"/>
-        <location filename="../mainwindow.cpp" line="5075"/>
-        <location filename="../mainwindow.cpp" line="5570"/>
+        <location filename="../mainwindow.cpp" line="5186"/>
+        <location filename="../mainwindow.cpp" line="5681"/>
         <source>brake</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5574"/>
+        <location filename="../mainwindow.cpp" line="5685"/>
         <source>Actuator and all the testbench devices are connected</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5575"/>
+        <location filename="../mainwindow.cpp" line="5686"/>
         <source>You can start any test you want</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5576"/>
+        <location filename="../mainwindow.cpp" line="5687"/>
         <source>You also can view previous results</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5096"/>
-        <location filename="../mainwindow.cpp" line="5579"/>
+        <location filename="../mainwindow.cpp" line="5207"/>
+        <location filename="../mainwindow.cpp" line="5690"/>
         <source>Testbench is not fully ready</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5581"/>
+        <location filename="../mainwindow.cpp" line="5692"/>
         <source>These devices are not connected: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5098"/>
-        <location filename="../mainwindow.cpp" line="5583"/>
+        <location filename="../mainwindow.cpp" line="5209"/>
+        <location filename="../mainwindow.cpp" line="5694"/>
         <source>Check physical connection or configure devices in Preferences dialog</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5700"/>
+        <location filename="../mainwindow.cpp" line="5811"/>
         <source>Connect to the actuator to run the test again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5710"/>
+        <location filename="../mainwindow.cpp" line="5837"/>
         <source>Viewing results of this test type is not available yet.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5716"/>
+        <location filename="../mainwindow.cpp" line="5843"/>
         <source>Connect to the actuator to start a new test.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5732"/>
+        <location filename="../mainwindow.cpp" line="5859"/>
         <source>Connect to the actuator to run the test.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5734"/>
+        <location filename="../mainwindow.cpp" line="5861"/>
         <source>No actuator found.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5736"/>
+        <location filename="../mainwindow.cpp" line="5829"/>
+        <location filename="../mainwindow.cpp" line="5863"/>
         <source>The actuator is busy.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5738"/>
+        <location filename="../mainwindow.cpp" line="5822"/>
+        <source>Connect an actuator to write k_t into it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="5824"/>
+        <source>This test has no mean torque constant.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="5826"/>
+        <source>The mean torque constant of this test is not positive: check the sign of the torque scale in Preferences.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="5865"/>
         <source>Another test is running.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5740"/>
+        <location filename="../mainwindow.cpp" line="5867"/>
         <source>The previous test is still being saved.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5742"/>
+        <location filename="../mainwindow.cpp" line="5869"/>
         <source>Correct the conditions marked in red.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5768"/>
+        <location filename="../mainwindow.cpp" line="5895"/>
         <source>A Trajectory Response test is running. Stop it and close the program? The data collected so far will be discarded.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5777"/>
+        <location filename="../mainwindow.cpp" line="5904"/>
         <source>A Frequency Response test is running. Stop it and close the program? The data collected so far will be discarded.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5786"/>
+        <location filename="../mainwindow.cpp" line="5913"/>
         <source>A Bandwidth test is running. Stop it and close the program? The data collected so far will be discarded.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5795"/>
+        <location filename="../mainwindow.cpp" line="5922"/>
         <source>A Get k_t test is running. Stop it and close the program? The data collected so far will be discarded.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5804"/>
+        <location filename="../mainwindow.cpp" line="5931"/>
         <source>A Performance test is running. Stop it and close the program? The data collected so far will be discarded.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5818"/>
+        <location filename="../mainwindow.cpp" line="5945"/>
         <source>Stopping the test before closing...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5819"/>
+        <location filename="../mainwindow.cpp" line="5946"/>
         <source>Stopping Live Test before closing...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3300,20 +3335,20 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
 <context>
     <name>ResultPlotController</name>
     <message>
-        <location filename="../ui/result_plot_controller.cpp" line="556"/>
+        <location filename="../ui/result_plot_controller.cpp" line="674"/>
         <source>The plot is not initialised.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/result_plot_controller.cpp" line="601"/>
+        <location filename="../ui/result_plot_controller.cpp" line="717"/>
         <source>There is nothing to save.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/result_plot_controller.cpp" line="608"/>
-        <location filename="../ui/result_plot_controller.cpp" line="673"/>
-        <location filename="../ui/result_plot_controller.cpp" line="970"/>
-        <location filename="../ui/result_plot_controller.cpp" line="986"/>
+        <location filename="../ui/result_plot_controller.cpp" line="724"/>
+        <location filename="../ui/result_plot_controller.cpp" line="789"/>
+        <location filename="../ui/result_plot_controller.cpp" line="1088"/>
+        <location filename="../ui/result_plot_controller.cpp" line="1104"/>
         <source>Could not write %1: %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3321,42 +3356,42 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
 <context>
     <name>ResultsCardController</name>
     <message>
-        <location filename="../ui/results_card_controller.cpp" line="136"/>
+        <location filename="../ui/results_card_controller.cpp" line="137"/>
         <source>(interrupted)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/results_card_controller.cpp" line="257"/>
+        <location filename="../ui/results_card_controller.cpp" line="263"/>
         <source>This test has nothing to plot.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/results_card_controller.cpp" line="266"/>
+        <location filename="../ui/results_card_controller.cpp" line="272"/>
         <source>Loading...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/results_card_controller.cpp" line="286"/>
+        <location filename="../ui/results_card_controller.cpp" line="293"/>
         <source>This test has no %1 data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/results_card_controller.cpp" line="287"/>
+        <location filename="../ui/results_card_controller.cpp" line="294"/>
         <source>This test has no data for %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/results_card_controller.cpp" line="386"/>
+        <location filename="../ui/results_card_controller.cpp" line="393"/>
         <source>The recording of this test is not loaded.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/results_card_controller.cpp" line="395"/>
+        <location filename="../ui/results_card_controller.cpp" line="402"/>
         <source>Could not create the folder %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/results_card_controller.cpp" line="417"/>
+        <location filename="../ui/results_card_controller.cpp" line="424"/>
         <source>%1 could not be read: %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3649,6 +3684,69 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
     </message>
 </context>
 <context>
+    <name>get_kt_view</name>
+    <message>
+        <location filename="../ui/get_kt_view.cpp" line="34"/>
+        <source>CW</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/get_kt_view.cpp" line="39"/>
+        <source>CCW</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/get_kt_view.cpp" line="44"/>
+        <source>Torque, N%1m</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/get_kt_view.cpp" line="94"/>
+        <source>Get k_t</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/get_kt_view.cpp" line="119"/>
+        <source>Torque vs Current</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/get_kt_view.cpp" line="121"/>
+        <source>k_t vs Current</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/get_kt_view.cpp" line="123"/>
+        <source>Torque Deviation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/get_kt_view.cpp" line="142"/>
+        <source>Step %1 (%2 A)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/get_kt_view.cpp" line="177"/>
+        <source>Current, A</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/get_kt_view.cpp" line="191"/>
+        <source>k_t %1 I</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/get_kt_view.cpp" line="249"/>
+        <source>k_t, N%1m/A</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/get_kt_view.cpp" line="274"/>
+        <source>Current set-point, A</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>metric_names</name>
     <message>
         <location filename="../ui/metric_names.cpp" line="24"/>
@@ -3732,306 +3830,449 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="46"/>
-        <source>Periods</source>
+        <source>No-load stage</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="47"/>
-        <source>Reference value</source>
+        <source>Loaded stage</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="48"/>
-        <source>Trajectory form</source>
+        <source>Stall stage</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="49"/>
-        <location filename="../ui/metric_names.cpp" line="50"/>
-        <source>Kp</source>
+        <source>Brake current offset</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="51"/>
-        <location filename="../ui/metric_names.cpp" line="58"/>
-        <source>Kd</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ui/metric_names.cpp" line="52"/>
-        <source>First Kp</source>
+        <source>Brake current divisor</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="53"/>
-        <source>Last Kp</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ui/metric_names.cpp" line="54"/>
-        <source>Kp step</source>
+        <source>Stall max current</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="55"/>
-        <source>First Kd</source>
+        <source>Stall steps</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="56"/>
-        <source>Last Kd</source>
+        <source>Stall hold time</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="57"/>
-        <source>Kd step</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ui/metric_names.cpp" line="59"/>
-        <source>Current loop Kp</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ui/metric_names.cpp" line="60"/>
-        <source>Current loop Kd</source>
+        <location filename="../ui/metric_names.cpp" line="58"/>
+        <source>Stall position tolerance</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="61"/>
-        <source>Current loop Ki</source>
+        <source>Stall velocity tolerance</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="62"/>
-        <source>Torque constant</source>
+        <source>Periods</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="63"/>
-        <location filename="../ui/metric_names.cpp" line="69"/>
-        <source>Torque constant (CW)</source>
+        <source>Reference value</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="64"/>
+        <source>Trajectory form</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="65"/>
-        <location filename="../ui/metric_names.cpp" line="71"/>
-        <source>Torque constant (CCW)</source>
+        <location filename="../ui/metric_names.cpp" line="66"/>
+        <source>Kp</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="67"/>
+        <location filename="../ui/metric_names.cpp" line="74"/>
+        <source>Kd</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="68"/>
+        <source>First Kp</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="69"/>
+        <source>Last Kp</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="70"/>
+        <source>Kp step</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="71"/>
+        <source>First Kd</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="72"/>
+        <source>Last Kd</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../ui/metric_names.cpp" line="73"/>
-        <source>Torque constant (mean)</source>
+        <source>Kd step</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="75"/>
-        <source>Bandwidth</source>
+        <source>Current loop Kp</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="76"/>
-        <source>Resonant peak</source>
+        <source>Current loop Kd</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="77"/>
-        <source>Resonant frequency</source>
+        <source>Current loop Ki</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="78"/>
+        <source>Torque constant</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="79"/>
-        <source>Best Kp</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ui/metric_names.cpp" line="80"/>
-        <source>Best Kd</source>
+        <location filename="../ui/metric_names.cpp" line="85"/>
+        <source>Torque constant (CW)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="81"/>
-        <source>Best bandwidth</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ui/metric_names.cpp" line="82"/>
-        <source>Overshoot</source>
+        <location filename="../ui/metric_names.cpp" line="87"/>
+        <source>Torque constant (CCW)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="83"/>
-        <source>Rise time</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ui/metric_names.cpp" line="84"/>
-        <source>Settling time</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ui/metric_names.cpp" line="85"/>
-        <source>Steady-state value</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ui/metric_names.cpp" line="87"/>
-        <source>Steady-state error</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../ui/metric_names.cpp" line="89"/>
-        <source>Peak</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ui/metric_names.cpp" line="90"/>
-        <source>Peak time</source>
+        <source>Torque constant (mean)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="91"/>
-        <source>Amplitude ratio</source>
+        <source>Bandwidth</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="92"/>
-        <source>Phase lag</source>
+        <source>Resonant peak</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="93"/>
-        <source>Time lag</source>
+        <source>Resonant frequency</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="95"/>
-        <source>Velocity error</source>
+        <source>Best Kp</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="96"/>
+        <source>Best Kd</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="97"/>
+        <source>Best bandwidth</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="98"/>
+        <source>Overshoot</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../ui/metric_names.cpp" line="99"/>
-        <source>No-load speed</source>
+        <source>Rise time</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="100"/>
+        <source>Settling time</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="101"/>
-        <source>No-load current</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ui/metric_names.cpp" line="102"/>
-        <source>Rated speed</source>
+        <source>Steady-state value</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="103"/>
-        <source>Rated torque</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ui/metric_names.cpp" line="104"/>
-        <source>Rated current</source>
+        <source>Steady-state error</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="105"/>
-        <source>Rated power</source>
+        <source>Peak</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="106"/>
-        <source>Max efficiency</source>
+        <source>Peak time</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="107"/>
-        <location filename="../ui/metric_names.cpp" line="109"/>
-        <source>Max mechanical power</source>
+        <source>Amplitude ratio</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="110"/>
-        <source>Stall torque</source>
+        <location filename="../ui/metric_names.cpp" line="108"/>
+        <source>Phase lag</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="109"/>
+        <source>Time lag</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="111"/>
-        <source>Stall current</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ui/metric_names.cpp" line="112"/>
-        <source>Efficiency</source>
+        <source>Velocity error</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="113"/>
-        <source>Heat losses</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ui/metric_names.cpp" line="114"/>
-        <source>Mechanical power</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../ui/metric_names.cpp" line="115"/>
-        <source>Electric power</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ui/metric_names.cpp" line="116"/>
-        <location filename="../ui/metric_names.cpp" line="275"/>
-        <source>Torque</source>
+        <source>No-load speed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="117"/>
-        <location filename="../ui/metric_names.cpp" line="273"/>
-        <source>Velocity</source>
+        <source>No-load current</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="118"/>
-        <source>Current</source>
+        <source>Rated speed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="119"/>
-        <source>Torque (DYN-200)</source>
+        <source>Rated torque</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="120"/>
+        <source>Rated current</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="121"/>
+        <source>Rated power</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="122"/>
+        <source>Max efficiency</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="123"/>
+        <source>Torque at max efficiency</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="125"/>
+        <source>Torque at max power</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="127"/>
+        <source>Max tested torque</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="129"/>
+        <source>Max tested current</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="131"/>
+        <location filename="../ui/metric_names.cpp" line="133"/>
+        <source>Max mechanical power</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="134"/>
+        <source>Stall torque</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="135"/>
+        <source>Stall current</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="136"/>
+        <source>Efficiency</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="137"/>
+        <source>Heat losses</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="138"/>
+        <source>Mechanical power</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="139"/>
+        <source>Electric power</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="140"/>
+        <location filename="../ui/metric_names.cpp" line="307"/>
+        <source>Torque</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="141"/>
+        <location filename="../ui/metric_names.cpp" line="305"/>
+        <source>Velocity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="142"/>
+        <source>Current</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="143"/>
+        <source>Torque (DYN-200)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="144"/>
         <source>Interrupted</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="269"/>
+        <location filename="../ui/metric_names.cpp" line="301"/>
         <source>Position</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="271"/>
+        <location filename="../ui/metric_names.cpp" line="303"/>
         <source>Position + Velocity</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="293"/>
+        <location filename="../ui/metric_names.cpp" line="325"/>
         <source>Square</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="295"/>
+        <location filename="../ui/metric_names.cpp" line="327"/>
         <source>Sine</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="297"/>
+        <location filename="../ui/metric_names.cpp" line="329"/>
         <source>Triangle</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>performance_view</name>
+    <message>
+        <location filename="../ui/performance_view.cpp" line="64"/>
+        <source>Performance</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/performance_view.cpp" line="91"/>
+        <source>Performance Curves</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/performance_view.cpp" line="112"/>
+        <source>No-load</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/performance_view.cpp" line="119"/>
+        <source>Brake %1 A</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/performance_view.cpp" line="126"/>
+        <source>Stall</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/performance_view.cpp" line="155"/>
+        <source>Torque, N%1m</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/performance_view.cpp" line="170"/>
+        <source>Velocity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/performance_view.cpp" line="171"/>
+        <source>Velocity, %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/performance_view.cpp" line="176"/>
+        <source>Current</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/performance_view.cpp" line="177"/>
+        <source>Current, A</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/performance_view.cpp" line="180"/>
+        <source>Mechanical power</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/performance_view.cpp" line="181"/>
+        <source>Mechanical power, W</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/performance_view.cpp" line="184"/>
+        <source>Efficiency</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/performance_view.cpp" line="185"/>
+        <source>Efficiency, %</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -4048,7 +4289,7 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/plot_export.cpp" line="94"/>
+        <location filename="../ui/plot_export.cpp" line="98"/>
         <source>Could not write %1.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4112,105 +4353,126 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
 <context>
     <name>traj_resp_view</name>
     <message>
-        <location filename="../ui/traj_resp_view.cpp" line="60"/>
-        <location filename="../ui/traj_resp_view.cpp" line="295"/>
+        <location filename="../ui/traj_resp_view.cpp" line="61"/>
+        <location filename="../ui/traj_resp_view.cpp" line="327"/>
         <source>Position</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/traj_resp_view.cpp" line="62"/>
-        <location filename="../ui/traj_resp_view.cpp" line="305"/>
+        <location filename="../ui/traj_resp_view.cpp" line="63"/>
+        <location filename="../ui/traj_resp_view.cpp" line="337"/>
         <source>Velocity</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/traj_resp_view.cpp" line="64"/>
-        <location filename="../ui/traj_resp_view.cpp" line="315"/>
+        <location filename="../ui/traj_resp_view.cpp" line="65"/>
+        <location filename="../ui/traj_resp_view.cpp" line="347"/>
         <source>Torque</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/traj_resp_view.cpp" line="66"/>
+        <location filename="../ui/traj_resp_view.cpp" line="67"/>
+        <location filename="../ui/traj_resp_view.cpp" line="356"/>
+        <source>Current</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/traj_resp_view.cpp" line="69"/>
         <source>Temperature</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/traj_resp_view.cpp" line="68"/>
+        <location filename="../ui/traj_resp_view.cpp" line="71"/>
         <source>Bus Voltage</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/traj_resp_view.cpp" line="96"/>
+        <location filename="../ui/traj_resp_view.cpp" line="101"/>
         <source>Transient Response</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/traj_resp_view.cpp" line="148"/>
+        <location filename="../ui/traj_resp_view.cpp" line="153"/>
         <source>%1 was written in a format this version of the program does not know (schema_version %2, expected %3). The values that could be read are shown; some may be missing.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/traj_resp_view.cpp" line="156"/>
+        <location filename="../ui/traj_resp_view.cpp" line="161"/>
         <source>missing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/traj_resp_view.cpp" line="279"/>
+        <location filename="../ui/traj_resp_view.cpp" line="258"/>
+        <source>Yes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/traj_resp_view.cpp" line="260"/>
+        <source>No</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/traj_resp_view.cpp" line="311"/>
         <source>t, s</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/traj_resp_view.cpp" line="297"/>
+        <location filename="../ui/traj_resp_view.cpp" line="329"/>
         <source>Position, %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/traj_resp_view.cpp" line="307"/>
+        <location filename="../ui/traj_resp_view.cpp" line="339"/>
         <source>Velocity, %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/traj_resp_view.cpp" line="317"/>
+        <location filename="../ui/traj_resp_view.cpp" line="349"/>
         <source>Torque, N%1m</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/traj_resp_view.cpp" line="321"/>
+        <location filename="../ui/traj_resp_view.cpp" line="358"/>
+        <source>Current, A</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/traj_resp_view.cpp" line="362"/>
         <source>Motor temperature</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/traj_resp_view.cpp" line="323"/>
+        <location filename="../ui/traj_resp_view.cpp" line="364"/>
         <source>Temperature, %1C</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/traj_resp_view.cpp" line="328"/>
+        <location filename="../ui/traj_resp_view.cpp" line="369"/>
         <source>Bus voltage</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/traj_resp_view.cpp" line="330"/>
+        <location filename="../ui/traj_resp_view.cpp" line="371"/>
         <source>Bus voltage, V</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/traj_resp_view.cpp" line="359"/>
+        <location filename="../ui/traj_resp_view.cpp" line="400"/>
         <source>Reference</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/traj_resp_view.cpp" line="370"/>
+        <location filename="../ui/traj_resp_view.cpp" line="411"/>
         <source>Torque (DYN-200)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/traj_resp_view.cpp" line="388"/>
+        <location filename="../ui/traj_resp_view.cpp" line="429"/>
         <source>Trajectory Response</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/traj_resp_view.cpp" line="425"/>
+        <location filename="../ui/traj_resp_view.cpp" line="466"/>
         <source>Only tests with the same waveform (%1) can be compared.</source>
         <translation type="unfinished"></translation>
     </message>

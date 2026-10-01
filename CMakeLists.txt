@@ -174,6 +174,10 @@ set(PROJECT_SOURCES
     ui/bandwidth_view.h
     ui/freq_resp_view.cpp
     ui/freq_resp_view.h
+    ui/get_kt_view.cpp
+    ui/get_kt_view.h
+    ui/performance_view.cpp
+    ui/performance_view.h
     ui/traj_resp_view.cpp
     ui/traj_resp_view.h
     ui/transient_loader.cpp

@@ -114,6 +114,18 @@ QColor labelColor(const QColor &background)
     return luminance > 0.55 ? QColor(Qt::black) : QColor(Qt::white);
 }
 
+/// The line of `graph` in `pen`; its marks, if any, in the same colour but always
+/// solid, so a dashed or dotted curve keeps whole marks.
+void setGraphPen(QCPGraph *graph, const QPen &pen)
+{
+    graph->setPen(pen);
+    QCPScatterStyle marks = graph->scatterStyle();
+    if (marks.isNone())
+        return;
+    marks.setPen(QPen(pen.color(), pen.widthF()));
+    graph->setScatterStyle(marks);
+}
+
 void styleAxis(QCPAxis *axis, const QString &theme, int fontSize)
 {
     const QColor line = ThemeManager::axisColor(theme);
@@ -241,7 +253,12 @@ void ResultPlotController::retranslate()
     }
     // Stacked panels share the X axis, which is named once, under the lowest.
     m_plot->xAxis->setLabel(m_lowerRect ? QString() : m_xLabel);
-    m_plot->yAxis->setLabel(m_yLabels.value(0));
+    if (m_valueAxes.isEmpty()) {
+        m_plot->yAxis->setLabel(m_yLabels.value(0));
+    } else {
+        for (int i = 0; i < m_valueAxes.size(); ++i)
+            valueAxis(i)->setLabel(m_valueAxes.at(i));
+    }
     if (m_lowerRect) {
         m_lowerRect->axis(QCPAxis::atBottom)->setLabel(m_xLabel);
         m_lowerRect->axis(QCPAxis::atLeft)->setLabel(m_yLabels.value(1));
@@ -261,6 +278,67 @@ void ResultPlotController::setAxisLabels(const QString &xLabel, const QStringLis
     m_xLabel = xLabel;
     m_yLabels = yLabels;
     m_keyColumn = keyColumn;
+    m_valueAxes.clear();
+    retranslate();
+}
+
+void ResultPlotController::setValueAxes(const QStringList &labels)
+{
+    m_valueAxes = labels.size() > 1 ? labels.mid(0, 4) : QStringList();
+    retranslate();
+}
+
+QCPAxis *ResultPlotController::valueAxis(int index) const
+{
+    QCPAxisRect *rect = m_plot->axisRect();
+    const QCPAxis::AxisType side = index >= 2 ? QCPAxis::atRight : QCPAxis::atLeft;
+    // The outer axis of a side, while it is there.
+    const int at = index % 2 == 1 && rect->axisCount(side) > 1 ? 1 : 0;
+    return rect->axis(side, at);
+}
+
+QCPAxis *ResultPlotController::seriesAxis(const Series &series) const
+{
+    if (series.panel == 0 && !m_valueAxes.isEmpty())
+        return valueAxis(qBound(0, series.axis, static_cast<int>(m_valueAxes.size()) - 1));
+    return panelRect(series.panel)->axis(QCPAxis::atLeft);
+}
+
+void ResultPlotController::updateValueAxes()
+{
+    // Inner left, outer left, inner right, outer right. The inner right axis is the
+    // plot's own yAxis2, hidden while it is not needed.
+    const int count = static_cast<int>(m_valueAxes.size());
+    const int left = count > 1 ? 2 : 1;
+    const int right = count > 3 ? 2 : 1;
+    QCPAxisRect *rect = m_plot->axisRect();
+    const int before = rect->axisCount(QCPAxis::atLeft) + rect->axisCount(QCPAxis::atRight)
+            + (rect->axis(QCPAxis::atRight)->visible() ? 1 : 0);
+    const auto fit = [rect](QCPAxis::AxisType side, int wanted) {
+        while (rect->axisCount(side) > wanted)
+            rect->removeAxis(rect->axis(side, rect->axisCount(side) - 1));
+        while (rect->axisCount(side) < wanted)
+            rect->addAxis(side)->grid()->setVisible(false);
+    };
+    fit(QCPAxis::atLeft, left);
+    fit(QCPAxis::atRight, right);
+    QCPAxis *innerRight = rect->axis(QCPAxis::atRight);
+    innerRight->setVisible(count > 2);
+    innerRight->setTickLabels(count > 2);
+    innerRight->grid()->setVisible(false);
+
+    // The wheel, the zoom rectangle and panning move every axis of the picture.
+    QList<QCPAxis *> vertical;
+    for (int i = 0; i < qMax(1, count); ++i)
+        vertical << valueAxis(i);
+    rect->setRangeDragAxes({m_plot->xAxis}, vertical);
+    rect->setRangeZoomAxes({m_plot->xAxis}, vertical);
+
+    const int after = rect->axisCount(QCPAxis::atLeft) + rect->axisCount(QCPAxis::atRight)
+            + (innerRight->visible() ? 1 : 0);
+    // New axes take the theme; axes coloured after their curves go back to it.
+    if (after != before)
+        ThemeManager::applyPlotTheme(m_plot, m_theme, m_settings.plot_font_size);
     retranslate();
 }
 
@@ -322,10 +400,20 @@ void ResultPlotController::applyPens(const QString &theme)
     // The measured value, its set-point dashed and any further measurement each have
     // a colour of their own, as on the live plots. In a comparison the colour tells
     // the tests apart instead, and the line style the role.
+    // On a plot of several Y axes the colour tells the quantities apart, and a
+    // comparison dashes the second test.
+    const bool axesColoured = !m_valueAxes.isEmpty();
     for (int i = 0; i < m_graphs.size() && i < m_series.size(); ++i) {
         const Series &series = m_series.at(i);
         if (series.guide) {
             m_graphs.at(i)->setPen(QPen(ThemeManager::axisColor(theme), 2, Qt::DashLine));
+            continue;
+        }
+        if (axesColoured) {
+            QPen pen(ThemeManager::seriesColor(theme, series.axis), m_settings.plot_line_width);
+            if (m_comparison && series.dataset != 0)
+                pen.setStyle(Qt::DashLine);
+            setGraphPen(m_graphs.at(i), pen);
             continue;
         }
         QColor colour;
@@ -351,7 +439,16 @@ void ResultPlotController::applyPens(const QString &theme)
             pen.setStyle(Qt::DashLine);
         else if (m_comparison && series.role == Role::Auxiliary)
             pen.setStyle(Qt::DotLine);
-        m_graphs.at(i)->setPen(pen);
+        setGraphPen(m_graphs.at(i), pen);
+    }
+    for (int i = 0; axesColoured && i < m_valueAxes.size(); ++i) {
+        QCPAxis *axis = valueAxis(i);
+        const QColor colour = ThemeManager::seriesColor(theme, i);
+        axis->setBasePen(QPen(colour));
+        axis->setTickPen(QPen(colour));
+        axis->setSubTickPen(QPen(colour));
+        axis->setTickLabelColor(colour);
+        axis->setLabelColor(colour);
     }
 
     applyMapPens(theme);
@@ -375,6 +472,7 @@ void ResultPlotController::setSeries(const QVector<Series> &series)
         return;
 
     setPanelCount(m_yLabels.size());
+    updateValueAxes();
     m_graphs.reserve(series.size());
 
     // Only what the legend lists can be hidden, and brought back.
@@ -389,8 +487,7 @@ void ResultPlotController::setSeries(const QVector<Series> &series)
 
     for (const Series &one : series) {
         const QCPAxisRect *rect = panelRect(one.panel);
-        QCPGraph *graph = m_plot->addGraph(rect->axis(QCPAxis::atBottom),
-                                           rect->axis(QCPAxis::atLeft));
+        QCPGraph *graph = m_plot->addGraph(rect->axis(QCPAxis::atBottom), seriesAxis(one));
         graph->setName(one.name);
         graph->setAdaptiveSampling(true);
         // setData() sorts unless told the keys are already ascending; result files
@@ -401,8 +498,19 @@ void ResultPlotController::setSeries(const QVector<Series> &series)
             graph->setData({-kGuideReach, kGuideReach}, one.values, true);
         else
             graph->setData(one.keys, one.values, true);
-        if (one.markers)
-            graph->setScatterStyle(QCPScatterStyle(QCPScatterStyle::ssCircle, kMarkerSize));
+        if (one.markers || !one.line) {
+            // Beside the dashes, the second test of a plot of several axes is told
+            // by its marks; a further measurement, e.g. the other direction of a k_t
+            // sweep, by triangles.
+            QCPScatterStyle::ScatterShape shape = QCPScatterStyle::ssCircle;
+            if (!m_valueAxes.isEmpty() && m_comparison && one.dataset != 0)
+                shape = QCPScatterStyle::ssSquare;
+            else if (one.role == Role::Auxiliary)
+                shape = QCPScatterStyle::ssTriangle;
+            graph->setScatterStyle(QCPScatterStyle(shape, kMarkerSize));
+        }
+        if (!one.line)
+            graph->setLineStyle(QCPGraph::lsNone);
         if (!one.inLegend || one.guide)
             graph->removeFromLegend();
         // A curve hidden from the legend stays hidden on the next picture, e.g. the
@@ -433,19 +541,26 @@ void ResultPlotController::rescaleAxes()
         return;
 
     // Only the curves on show count; the markers must not stretch the view. The
-    // panels share the keys and have values of their own.
-    const int panels = m_lowerRect ? 2 : 1;
+    // panels share the keys and have values of their own, and so have the Y axes of
+    // a panel of several: each value axis is one slot.
+    QVector<QCPAxis *> axes;
+    for (int i = 0; i < qMax(1, static_cast<int>(m_valueAxes.size())); ++i)
+        axes << valueAxis(i);
+    if (m_lowerRect)
+        axes << m_lowerRect->axis(QCPAxis::atLeft);
     QCPRange keys;
     bool haveKeys = false;
-    QCPRange values[2];
-    bool haveValues[2] = {false, false};
+    QVector<QCPRange> values(axes.size());
+    QVector<bool> haveValues(axes.size(), false);
     bool markers = false;
     for (int i = 0; i < m_graphs.size() && i < m_series.size(); ++i) {
         const QCPGraph *graph = m_graphs.at(i);
         if (graph->data()->isEmpty() || !graph->visible())
             continue;
-        markers = markers || m_series.at(i).markers;
-        const int panel = qBound(0, m_series.at(i).panel, panels - 1);
+        markers = markers || m_series.at(i).markers || !m_series.at(i).line;
+        const int panel = static_cast<int>(axes.indexOf(graph->valueAxis()));
+        if (panel < 0)
+            continue;
         bool found = false;
         // A level spans more than the data; its value counts, its reach does not.
         const QCPRange keyRange = graph->getKeyRange(found);
@@ -481,12 +596,13 @@ void ResultPlotController::rescaleAxes()
         const double half = (range.upper - range.lower) / 2.0 * kAxisMargin;
         return QCPRange(centre - half, centre + half);
     };
-    for (int panel = 0; panel < panels; ++panel) {
-        QCPAxisRect *rect = panelRect(panel);
+    for (int panel = 0; panel < (m_lowerRect ? 2 : 1); ++panel) {
         if (haveKeys)
-            rect->axis(QCPAxis::atBottom)->setRange(padded(keys, markers));
-        if (haveValues[panel])
-            rect->axis(QCPAxis::atLeft)->setRange(padded(values[panel], true));
+            panelRect(panel)->axis(QCPAxis::atBottom)->setRange(padded(keys, markers));
+    }
+    for (int i = 0; i < axes.size(); ++i) {
+        if (haveValues.at(i))
+            axes.at(i)->setRange(padded(values.at(i), true));
     }
 }
 
@@ -520,9 +636,11 @@ void ResultPlotController::clear()
     m_series.clear();
     // Another test is coming; it starts with every curve on show.
     m_hidden.clear();
+    m_valueAxes.clear();
     if (!m_initialized)
         return;
     setPanelCount(1);
+    updateValueAxes();
     m_plot->legend->setVisible(false);
     m_plot->replot(QCustomPlot::rpQueuedReplot);
 }
@@ -556,13 +674,11 @@ bool ResultPlotController::saveImage(const QString &filePath, plot_export::Image
             *error = tr("The plot is not initialised.");
         return false;
     }
-    // The series pens follow the theme too, and plot_export only restyles the chrome.
-    applyPens(exportTheme);
-    const bool ok = plot_export::saveImage(m_plot, filePath, format, exportTheme, m_theme,
-                                           m_settings.plot_font_size, dpi, error);
-    applyPens(m_theme);
-    m_plot->replot(QCustomPlot::rpQueuedReplot);
-    return ok;
+    // The series pens, and axes coloured after them, follow the theme too; plot_export
+    // only restyles the chrome.
+    return plot_export::saveImage(m_plot, filePath, format, exportTheme, m_theme,
+                                  m_settings.plot_font_size, dpi, error,
+                                  [this](const QString &theme) { applyPens(theme); });
 }
 
 bool ResultPlotController::save(const QString &filePath, const SaveFileDialog::Options &options,
@@ -716,8 +832,10 @@ void ResultPlotController::setMaps(const QVector<GridMap> &maps)
         return;
     }
 
-    // Leaves one panel, no curves and no maps.
+    // Leaves one panel with one Y axis, no curves and no maps.
+    m_valueAxes.clear();
     setPanelCount(1);
+    updateValueAxes();
     m_series.clear();
     m_maps = maps.mid(0, 2);
     m_plot->legend->setVisible(false);

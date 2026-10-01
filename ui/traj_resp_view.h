@@ -76,6 +76,12 @@ QString noValue();
 /// the page layout gives the table the room it asks for, up to `maxWidth`.
 void fitTableWidth(QTableWidget *table, int maxWidth);
 
+/// The rows of `keys` with a finite key, in ascending key order: a curve takes its
+/// points sorted, and measured points, e.g. one per current step, need not be.
+QVector<int> sortedRows(const QVector<double> &keys);
+/// The values of `column` at `rows`; NaN for a row the column does not have.
+QVector<double> pickRows(const QVector<double> &column, const QVector<int> &rows);
+
 /// One quantity of a recording, ready for ResultPlotController.
 struct SignalPlot
 {

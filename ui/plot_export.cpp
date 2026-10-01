@@ -55,7 +55,7 @@ bool svgSupported()
 
 bool saveImage(QCustomPlot *plot, const QString &filePath, ImageFormat format,
                const QString &exportTheme, const QString &screenTheme, int fontSize, int dpi,
-               QString *error)
+               QString *error, const std::function<void(const QString &theme)> &restyle)
 {
     if (!plot) {
         if (error)
@@ -71,6 +71,8 @@ bool saveImage(QCustomPlot *plot, const QString &filePath, ImageFormat format,
 
     dpi = qBound(36, dpi, 1200);
     ThemeManager::applyPlotTheme(plot, exportTheme, fontSize);
+    if (restyle)
+        restyle(exportTheme);
     plot->replot(QCustomPlot::rpImmediateRefresh);
 
     const double scale = static_cast<double>(dpi) / kScreenDpi;
@@ -88,6 +90,8 @@ bool saveImage(QCustomPlot *plot, const QString &filePath, ImageFormat format,
     }
 
     ThemeManager::applyPlotTheme(plot, screenTheme, fontSize);
+    if (restyle)
+        restyle(screenTheme);
     plot->replot(QCustomPlot::rpQueuedReplot);
 
     if (!ok && error)

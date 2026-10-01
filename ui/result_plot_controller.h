@@ -21,6 +21,7 @@ class QWidget;
 QT_END_NAMESPACE
 
 class QCPAbstractItem;
+class QCPAxis;
 class QCPAxisRect;
 class QCPColorMap;
 class QCPColorScale;
@@ -80,6 +81,15 @@ public:
         /// A level to read the data against, e.g. -3 dB: a thin dashed line in the
         /// axis colour, never in the legend, never hidden and not exported as data.
         bool guide = false;
+        /// False draws the markers alone, for measured points that a line between
+        /// them would misrepresent.
+        bool line = true;
+        /// Tells the curve apart from the other curves of its test and role, e.g.
+        /// "+" and "−" for the two directions of a k_t sweep; translated. Compare
+        /// mode names such a curve "<test> — <tag>".
+        QString tag;
+        /// The Y axis of panel 0 the curve is drawn against; see setValueAxes().
+        int axis = 0;
     };
 
     /// A value over a grid of two parameters, drawn as a colour map with the value
@@ -132,6 +142,14 @@ public:
     void setAxisLabels(const QString &xLabel, const QStringList &yLabels,
                        const QString &keyColumn = QStringLiteral("key"));
 
+    /// Several Y axes on one panel, one for each quantity, from the first on the
+    /// left: inner left, outer left, inner right, outer right (at most four). Each
+    /// axis takes the colour of its curves, which then tells the quantities apart in
+    /// either mode; in a comparison the second test is dashed. Call after
+    /// setAxisLabels(), which goes back to one axis; takes effect with the next
+    /// setSeries(). A click measures against the first axis.
+    void setValueAxes(const QStringList &labels);
+
     /// Compare mode: each test gets one colour for all its curves, and the role
     /// only sets the line style (reference dashed, a further measurement dotted).
     /// Off, the roles have colours of their own, as on the live plots.
@@ -173,6 +191,12 @@ private:
     /// Removes the curves, and the lower panel unless `count` asks for it.
     void setPanelCount(int count);
     QCPAxisRect *panelRect(int panel) const;
+    /// Axis `index` of setValueAxes() on the upper panel.
+    QCPAxis *valueAxis(int index) const;
+    /// The Y axis `series` is drawn against.
+    QCPAxis *seriesAxis(const Series &series) const;
+    /// Adds or removes the extra Y axes of the upper panel for m_valueAxes.
+    void updateValueAxes();
     void removeGraphs();
     /// Takes the colour maps down with everything drawn for them.
     void clearMaps();
@@ -223,6 +247,8 @@ private:
     QString m_theme = QStringLiteral("dark");
     QString m_xLabel;
     QStringList m_yLabels;
+    /// The axes of setValueAxes(); empty for one.
+    QStringList m_valueAxes;
     QString m_keyColumn = QStringLiteral("key");
     bool m_comparison = false;
     bool m_initialized = false;

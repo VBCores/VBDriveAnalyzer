@@ -148,6 +148,9 @@ private:
     /// The values of each test in the colour of its curves.
     void colorColumns(QTableWidget *table) const;
     void fillCombos();
+    /// The plot data combo with the quantities of the main test's type, keeping the
+    /// one picked when it is still there.
+    void fillPlotData();
     /// The plots both tests have, in the main test's order, keeping the one picked.
     void fillPlotTypes();
     void onPlotTypeChanged();

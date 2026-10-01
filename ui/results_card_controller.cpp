@@ -89,6 +89,7 @@ void ResultsCardController::open(const storage::TestEntry &entry)
         m_ui.plotType->clear();
     }
     fillPlotTypes();
+    fillPlotData();
     m_plot->clear();
     m_loader->cancel();
     loadCurrentKind();
@@ -182,12 +183,17 @@ void ResultsCardController::fillTable(QTableWidget *table,
 void ResultsCardController::fillCombos()
 {
     fillPlotTypes();
+    fillPlotData();
+}
+
+void ResultsCardController::fillPlotData()
+{
     const QSignalBlocker blocker(m_ui.plotData);
     const int selected = m_ui.plotData->currentData().isValid()
             ? m_ui.plotData->currentData().toInt()
             : static_cast<int>(PlotSignal::Position);
     m_ui.plotData->clear();
-    for (PlotSignal signal : view::plotSignals())
+    for (PlotSignal signal : m_view ? m_view->plotSignals() : view::plotSignals())
         m_ui.plotData->addItem(view::signalName(signal), static_cast<int>(signal));
     const int index = m_ui.plotData->findData(selected);
     m_ui.plotData->setCurrentIndex(index >= 0 ? index : 0);
@@ -278,6 +284,7 @@ void ResultsCardController::showPicture(const PlotKind &kind, const storage::Csv
         m_plot->setMaps(picture.maps);
     } else {
         m_plot->setAxisLabels(picture.xLabel, picture.yLabels, picture.keyColumn);
+        m_plot->setValueAxes(picture.axisLabels);
         m_plot->setSeries(picture.series);
     }
     QString message;
@@ -342,7 +349,7 @@ QVector<ResultsCardController::PlotJob> ResultsCardController::allPlotJobs() con
     // A test of one plot saves it for every quantity; a test of many saves each of
     // them once, a recording with the quantity on screen.
     if (m_kinds.size() == 1 && m_kinds.first().trajectory) {
-        for (PlotSignal signal : view::plotSignals())
+        for (PlotSignal signal : m_view->plotSignals())
             jobs.push_back({0, signal});
         return jobs;
     }

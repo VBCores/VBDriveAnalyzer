@@ -2,11 +2,18 @@
 
 #include "ui/bandwidth_view.h"
 #include "ui/freq_resp_view.h"
+#include "ui/get_kt_view.h"
+#include "ui/performance_view.h"
 #include "ui/traj_resp_view.h"
 
 QVector<storage::ParamValue> TestResultView::shownNumResults(const storage::TestParams &params) const
 {
     return params.numResults;
+}
+
+QVector<PlotSignal> TestResultView::plotSignals() const
+{
+    return traj_resp_view::plotSignals();
 }
 
 bool TestResultView::canCompare(const storage::TestEntry &, const storage::TestEntry &,
@@ -25,8 +32,9 @@ const TestResultView *resultViewFor(TestType type)
     case TestType::Bandwidth:
         return &bandwidth_view::resultView();
     case TestType::GetKt:
+        return &get_kt_view::resultView();
     case TestType::Performance:
-        break;
+        return &performance_view::resultView();
     }
     return nullptr;
 }

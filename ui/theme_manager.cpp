@@ -721,6 +721,16 @@ QColor ThemeManager::secondaryColor(const QString &theme)
     return color(tokens(theme).secondary);
 }
 
+QColor ThemeManager::seriesColor(const QString &theme, int index)
+{
+    // Blue, orange, green and purple: the measured blue of the theme first, the
+    // others far enough apart in hue to tell four axes apart at a glance.
+    static const char *const kDark[] = {"#4FC3F7", "#FFB74D", "#9CCC65", "#CE93D8"};
+    static const char *const kLight[] = {"#286FC4", "#E65100", "#2E7D32", "#8E24AA"};
+    const char *const *palette = isDark(theme) ? kDark : kLight;
+    return QColor(QString::fromLatin1(palette[qBound(0, index, 3)]));
+}
+
 QColor ThemeManager::secondaryTextColor(const QString &theme)
 {
     return color(tokens(theme).textSecondary);

@@ -408,6 +408,11 @@ private:
     void runAgainTrajResp(const storage::TestParams &params, QStringList *adjusted);
     void runAgainFreqResp(const storage::TestParams &params, QStringList *adjusted);
     void runAgainBandwidth(const storage::TestParams &params, QStringList *adjusted);
+    void runAgainGetKt(const storage::TestParams &params, QStringList *adjusted);
+    void runAgainPerformance(const storage::TestParams &params, QStringList *adjusted);
+    /// Writes k_t.mean of the open Get k_t card into the kt register after asking
+    /// (REQ-UI-RESULTS-12).
+    void onWriteKtClicked();
     void onResultsSaveClicked();
 
     // --- compare mode ---------------------------------------------------------

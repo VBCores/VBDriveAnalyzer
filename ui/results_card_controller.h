@@ -95,6 +95,9 @@ private:
     };
 
     void fillCombos();
+    /// The plot data combo with the quantities of the test's type, keeping the one
+    /// picked when it is still there.
+    void fillPlotData();
     /// The plot type combo from m_kinds, keeping the plot picked when it is still there.
     void fillPlotTypes();
     void onPlotTypeChanged();

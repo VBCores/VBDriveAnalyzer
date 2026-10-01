@@ -14,6 +14,7 @@
 #include <QScrollBar>
 #include <QTableWidget>
 
+#include <algorithm>
 #include <cmath>
 
 namespace traj_resp_view {
@@ -62,6 +63,8 @@ QString signalName(PlotSignal signal)
         return translated(QT_TRANSLATE_NOOP("traj_resp_view", "Velocity"));
     case PlotSignal::Torque:
         return translated(QT_TRANSLATE_NOOP("traj_resp_view", "Torque"));
+    case PlotSignal::Current:
+        return translated(QT_TRANSLATE_NOOP("traj_resp_view", "Current"));
     case PlotSignal::Temperature:
         return translated(QT_TRANSLATE_NOOP("traj_resp_view", "Temperature"));
     case PlotSignal::BusVoltage:
@@ -81,6 +84,8 @@ QString fileTag(PlotSignal signal)
         return QStringLiteral("Velocity");
     case PlotSignal::Torque:
         return QStringLiteral("Torque");
+    case PlotSignal::Current:
+        return QStringLiteral("Current");
     case PlotSignal::Temperature:
         return QStringLiteral("Temperature");
     case PlotSignal::BusVoltage:
@@ -247,8 +252,14 @@ QString formatValue(const storage::ParamValue &value, RefValue ref, AngleUnit un
 {
     if (value.isNull)
         return noValue();
-    if (!value.number)
+    if (!value.number) {
+        // The flags of params.yaml, e.g. the stages of a Performance test.
+        if (value.text == QLatin1String("true"))
+            return translated(QT_TRANSLATE_NOOP("traj_resp_view", "Yes"));
+        if (value.text == QLatin1String("false"))
+            return translated(QT_TRANSLATE_NOOP("traj_resp_view", "No"));
         return value.text.isEmpty() ? noValue() : value.text;
+    }
 
     const double number = *value.number;
     const QString enumText = metric_names::enumText(value.path, number);
@@ -265,6 +276,27 @@ QString formatValue(const storage::ParamValue &value, RefValue ref, AngleUnit un
     if (!unitText.isEmpty())
         text += QLatin1Char(' ') + unitText;
     return text;
+}
+
+QVector<int> sortedRows(const QVector<double> &keys)
+{
+    QVector<int> rows;
+    for (int row = 0; row < keys.size(); ++row) {
+        if (std::isfinite(keys.at(row)))
+            rows << row;
+    }
+    std::stable_sort(rows.begin(), rows.end(),
+                     [&keys](int a, int b) { return keys.at(a) < keys.at(b); });
+    return rows;
+}
+
+QVector<double> pickRows(const QVector<double> &column, const QVector<int> &rows)
+{
+    QVector<double> out;
+    out.reserve(rows.size());
+    for (int row : rows)
+        out << (row < column.size() ? column.at(row) : qQNaN());
+    return out;
 }
 
 SignalPlot signalPlot(const storage::CsvTable &table, const storage::TestParams &params,
@@ -315,6 +347,15 @@ SignalPlot signalPlot(const storage::CsvTable &table, const storage::TestParams 
         name = translated(QT_TRANSLATE_NOOP("traj_resp_view", "Torque"));
         csvName = QStringLiteral("torque_nm");
         plot.yLabel = translated(QT_TRANSLATE_NOOP("traj_resp_view", "Torque, N%1m")).arg(QChar(0x00B7));
+        break;
+    case PlotSignal::Current:
+        // The motor current Get k_t and Performance record, with the set-point of
+        // the runs that drive one.
+        measuredColumn = QStringLiteral("current");
+        referenceColumn = QStringLiteral("current_ref");
+        name = translated(QT_TRANSLATE_NOOP("traj_resp_view", "Current"));
+        csvName = QStringLiteral("current_a");
+        plot.yLabel = translated(QT_TRANSLATE_NOOP("traj_resp_view", "Current, A"));
         break;
     case PlotSignal::Temperature:
         measuredColumn = QStringLiteral("temperature");

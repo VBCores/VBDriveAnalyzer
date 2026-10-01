@@ -43,6 +43,22 @@ const Entry kEntries[] = {
      Quantity::Current},
     {"ref_velocity", QT_TRANSLATE_NOOP("metric_names", "Reference velocity"),
      Quantity::AngularVelocity},
+    {"stage_no_load", QT_TRANSLATE_NOOP("metric_names", "No-load stage"), Quantity::None},
+    {"stage_loaded", QT_TRANSLATE_NOOP("metric_names", "Loaded stage"), Quantity::None},
+    {"stage_stall", QT_TRANSLATE_NOOP("metric_names", "Stall stage"), Quantity::None},
+    {"brake_calibration.offset", QT_TRANSLATE_NOOP("metric_names", "Brake current offset"),
+     Quantity::Current},
+    {"brake_calibration.divisor", QT_TRANSLATE_NOOP("metric_names", "Brake current divisor"),
+     Quantity::None},
+    {"stall_max_current", QT_TRANSLATE_NOOP("metric_names", "Stall max current"),
+     Quantity::Current},
+    {"stall_steps", QT_TRANSLATE_NOOP("metric_names", "Stall steps"), Quantity::None},
+    {"stall_hold_time", QT_TRANSLATE_NOOP("metric_names", "Stall hold time"), Quantity::Time},
+    {"stall_position_tolerance",
+     QT_TRANSLATE_NOOP("metric_names", "Stall position tolerance"), Quantity::Angle},
+    // Tests saved before the Stall check went by displacement.
+    {"stall_velocity_tolerance",
+     QT_TRANSLATE_NOOP("metric_names", "Stall velocity tolerance"), Quantity::AngularVelocity},
     {"n_periods", QT_TRANSLATE_NOOP("metric_names", "Periods"), Quantity::None},
     {"ref_value", QT_TRANSLATE_NOOP("metric_names", "Reference value"), Quantity::None},
     {"traj_form", QT_TRANSLATE_NOOP("metric_names", "Trajectory form"), Quantity::None},
@@ -104,6 +120,14 @@ const Entry kEntries[] = {
     {"rated_current", QT_TRANSLATE_NOOP("metric_names", "Rated current"), Quantity::Current},
     {"rated_power", QT_TRANSLATE_NOOP("metric_names", "Rated power"), Quantity::Power},
     {"max_efficiency", QT_TRANSLATE_NOOP("metric_names", "Max efficiency"), Quantity::Percent},
+    {"max_efficiency_torque", QT_TRANSLATE_NOOP("metric_names", "Torque at max efficiency"),
+     Quantity::Torque},
+    {"max_mech_power_torque", QT_TRANSLATE_NOOP("metric_names", "Torque at max power"),
+     Quantity::Torque},
+    {"max_tested_torque", QT_TRANSLATE_NOOP("metric_names", "Max tested torque"),
+     Quantity::Torque},
+    {"max_tested_current", QT_TRANSLATE_NOOP("metric_names", "Max tested current"),
+     Quantity::Current},
     {"max_mech_power", QT_TRANSLATE_NOOP("metric_names", "Max mechanical power"),
      Quantity::Power},
     {"max_power", QT_TRANSLATE_NOOP("metric_names", "Max mechanical power"), Quantity::Power},
@@ -142,6 +166,14 @@ bool isWaveform(const QString &key)
             || key == QLatin1String("triangle");
 }
 
+/// The sections of a Performance test's results; their keys name the stage already,
+/// e.g. no_load.no_load_speed.
+bool isPerformanceSection(const QString &key)
+{
+    return key == QLatin1String("no_load") || key == QLatin1String("rated")
+            || key == QLatin1String("stall");
+}
+
 QString lastComponent(const QString &path)
 {
     return path.section(QLatin1Char('.'), -1);
@@ -173,7 +205,7 @@ QString displayName(const QString &path)
     QStringList qualifiers;
     for (int i = 0; i + 1 < parts.size(); ++i) {
         const QString &part = parts.at(i);
-        if (isWaveform(part))
+        if (isWaveform(part) || isPerformanceSection(part))
             continue;
         if (part == QLatin1String("plus"))
             qualifiers << QStringLiteral("+");
@@ -259,7 +291,7 @@ QString unitText(Quantity quantity, AngleUnit unit)
 bool isInteger(const QString &path)
 {
     return path == QLatin1String("n_periods") || path == QLatin1String("node_id")
-            || path == QLatin1String("gear");
+            || path == QLatin1String("gear") || path == QLatin1String("stall_steps");
 }
 
 QString refValueName(RefValue ref)

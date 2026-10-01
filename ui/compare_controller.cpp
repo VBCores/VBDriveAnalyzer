@@ -140,6 +140,7 @@ void CompareController::open(const storage::TestEntry &entry)
         m_ui.plotType->clear();
     }
     fillPlotTypes();
+    fillPlotData();
     loadCurrentKind();
     m_plot->clear();
     // Widths the user set for the previous comparison do not fit this one.
@@ -424,12 +425,17 @@ QString CompareController::difference(const QString &path, const storage::ParamV
 void CompareController::fillCombos()
 {
     fillPlotTypes();
+    fillPlotData();
+}
+
+void CompareController::fillPlotData()
+{
     const QSignalBlocker blocker(m_ui.plotData);
     const int selected = m_ui.plotData->currentData().isValid()
             ? m_ui.plotData->currentData().toInt()
             : static_cast<int>(PlotSignal::Position);
     m_ui.plotData->clear();
-    for (PlotSignal signal : view::plotSignals())
+    for (PlotSignal signal : m_view ? m_view->plotSignals() : view::plotSignals())
         m_ui.plotData->addItem(view::signalName(signal), static_cast<int>(signal));
     const int index = m_ui.plotData->findData(selected);
     m_ui.plotData->setCurrentIndex(index >= 0 ? index : 0);
@@ -547,6 +553,7 @@ void CompareController::showPicture(const PlotKind &kind, PlotSignal signal,
         // The axes are the same for both tests; the main test's are taken first.
         if (!haveLabels) {
             m_plot->setAxisLabels(picture.xLabel, picture.yLabels, picture.keyColumn);
+            m_plot->setValueAxes(picture.axisLabels);
             m_xSuffix = picture.xSuffix;
             haveLabels = true;
         }
@@ -565,16 +572,20 @@ void CompareController::showPicture(const PlotKind &kind, PlotSignal signal,
                 continue;
             }
             // One colour per test; the legend tells the tests apart by name.
-            switch (one.role) {
-            case ResultPlotController::Role::Measured:
-                one.name = name;
-                break;
-            case ResultPlotController::Role::Reference:
-                one.name = tr("%1 — reference").arg(name);
-                break;
-            case ResultPlotController::Role::Auxiliary:
-                one.name = tr("%1 — DYN-200").arg(name);
-                break;
+            if (!one.tag.isEmpty()) {
+                one.name = tr("%1 — %2").arg(name, one.tag);
+            } else {
+                switch (one.role) {
+                case ResultPlotController::Role::Measured:
+                    one.name = name;
+                    break;
+                case ResultPlotController::Role::Reference:
+                    one.name = tr("%1 — reference").arg(name);
+                    break;
+                case ResultPlotController::Role::Auxiliary:
+                    one.name = tr("%1 — DYN-200").arg(name);
+                    break;
+                }
             }
             if (!one.csvColumn.isEmpty())
                 one.csvColumn = prefix + one.csvColumn;
@@ -665,7 +676,7 @@ QVector<CompareController::PlotJob> CompareController::allPlotJobs() const
     // A test of one plot saves it for every quantity; a test of many saves each of
     // them once, a recording with the quantity on screen.
     if (m_kinds.size() == 1 && m_kinds.first().trajectory) {
-        for (PlotSignal signal : view::plotSignals())
+        for (PlotSignal signal : m_view->plotSignals())
             jobs.push_back({0, signal});
         return jobs;
     }
