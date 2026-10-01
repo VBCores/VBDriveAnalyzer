@@ -159,6 +159,15 @@ struct SafetySettings
     double max_mcu_temp_c = 85.0;
     /// Bandwidth asks for confirmation when its estimated duration exceeds this.
     int long_test_warning_minutes = 30;
+    /// The Stall stage of Performance raises the current in stall_steps equal steps up
+    /// to this, or to the actuator's max_i when that is lower, A.
+    double stall_max_current = 5.0;
+    int stall_steps = 10;
+    double stall_hold_time_s = 1.0; ///< each stall step
+    /// A shaft that moves further than this from where the stall began is taken as not
+    /// locked and the stall is stopped, rad. Backlash and the twist of the coupling stay
+    /// well inside it.
+    double stall_position_tolerance = 0.2;
 };
 
 struct StorageSettings
@@ -198,6 +207,9 @@ struct PerformanceConditions
     double step_brake_current = 0.5;
     double ref_velocity = 30.0;
     double kd = 2.0;
+    bool stage_no_load = true;
+    bool stage_loaded = true;
+    bool stage_stall = true;
 };
 
 struct BandwidthConditions

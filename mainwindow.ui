@@ -4234,7 +4234,7 @@
                       </sizepolicy>
                      </property>
                      <property name="text">
-                      <string>First Torque</string>
+                      <string>First Current</string>
                      </property>
                     </widget>
                    </item>
@@ -4292,7 +4292,7 @@
                       </sizepolicy>
                      </property>
                      <property name="text">
-                      <string>Last Torque</string>
+                      <string>Last Current</string>
                      </property>
                     </widget>
                    </item>
@@ -4453,7 +4453,7 @@
                      <item row="0" column="0">
                       <widget class="QLabel" name="GetKtCurTorqueCaptionLabel">
                        <property name="text">
-                        <string>Current Desired Torque:</string>
+                        <string>Set Current:</string>
                        </property>
                       </widget>
                      </item>
@@ -4470,7 +4470,7 @@
                      <item row="0" column="2">
                       <widget class="QLabel" name="GetKtCurTorqueUnitLabel">
                        <property name="text">
-                        <string>N·m</string>
+                        <string>A</string>
                        </property>
                       </widget>
                      </item>
@@ -4681,6 +4681,19 @@
                 </widget>
                </item>
               </layout>
+             </item>
+             <item>
+              <widget class="QLabel" name="GetKtRunHintLabel">
+               <property name="alignment">
+                <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+               </property>
+               <property name="wordWrap">
+                <bool>true</bool>
+               </property>
+               <property name="role" stdset="0">
+                <string notr="true">caption</string>
+               </property>
+              </widget>
              </item>
             </layout>
            </widget>
@@ -4911,6 +4924,43 @@
                     <widget class="QLabel" name="PerfConditionsGapLabel">
                      <property name="text">
                       <string/>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="8" column="0">
+                    <widget class="QLabel" name="PerfStagesCaptionLabel">
+                     <property name="text">
+                      <string>Stages</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="8" column="1">
+                    <widget class="QCheckBox" name="PerfStageNoLoadCheckBox">
+                     <property name="text">
+                      <string>No-load</string>
+                     </property>
+                     <property name="checked">
+                      <bool>true</bool>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="9" column="1">
+                    <widget class="QCheckBox" name="PerfStageLoadedCheckBox">
+                     <property name="text">
+                      <string>Loaded</string>
+                     </property>
+                     <property name="checked">
+                      <bool>true</bool>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="10" column="1">
+                    <widget class="QCheckBox" name="PerfStageStallCheckBox">
+                     <property name="text">
+                      <string>Stall</string>
+                     </property>
+                     <property name="checked">
+                      <bool>true</bool>
                      </property>
                     </widget>
                    </item>
@@ -5230,6 +5280,19 @@
                 </widget>
                </item>
               </layout>
+             </item>
+             <item>
+              <widget class="QLabel" name="PerfRunHintLabel">
+               <property name="alignment">
+                <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+               </property>
+               <property name="wordWrap">
+                <bool>true</bool>
+               </property>
+               <property name="role" stdset="0">
+                <string notr="true">caption</string>
+               </property>
+              </widget>
              </item>
             </layout>
            </widget>

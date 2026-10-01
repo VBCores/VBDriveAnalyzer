@@ -5,12 +5,16 @@
 #include "analysis/freq_resp_analysis.h"
 #include "control/bandwidth.h"
 #include "control/freq_response.h"
+#include "control/get_kt.h"
+#include "control/performance.h"
 #include "control/traj_response.h"
 #include "savefiledialog.h"
 #include "control/trajectory.h"
 #include "core/register_value.h"
 #include "storage/bandwidth_files.h"
 #include "storage/freq_resp_files.h"
+#include "storage/get_kt_files.h"
+#include "storage/performance_files.h"
 #include "storage/test_index.h"
 #include "storage/traj_resp_files.h"
 #include "transport/drive_link.h"
@@ -49,8 +53,10 @@ class BenchLink;
 class CompareController;
 class DriveLink;
 class FreqRespSession;
+class GetKtSession;
 class LiveTestSession;
 class LivePlotController;
+class PerformanceSession;
 class RegisterPanel;
 class ResizableColumns;
 class ResultPlotController;
@@ -59,6 +65,8 @@ class SignalPreview;
 class TranslationController;
 class TrajRespSession;
 struct FreqRespRun;
+struct GetKtRun;
+struct PerfStageRun;
 struct TrajRespRun;
 
 /// The one window of the application.
@@ -87,6 +95,8 @@ private:
     void setupTrajRespUi();
     void setupFreqRespUi();
     void setupBandwidthUi();
+    void setupGetKtUi();
+    void setupPerformanceUi();
     void setupSaveUi();
     void setupHeaderUi();
     void setupRecentResultsUi();
@@ -306,6 +316,73 @@ private:
     /// (REQ-BW-05).
     void updateBandwidthEstimate();
 
+    // --- get k_t ------------------------------------------------------------------
+    /// Checks the conditions that make the test meaningless (REQ-TEST-05), marks the
+    /// fields at fault and returns whether Run Test may be pressed.
+    bool validateGetKtConditions();
+    /// The panel's conditions, with the gear of the selected actuator.
+    GetKtSpec collectGetKtSpec() const;
+    /// The current fields may not ask for more than the actuator's max_i.
+    void refreshGetKtRanges();
+    void onGetKtRunClicked();
+    void onGetKtStateChanged();
+    void onGetKtStep(int index, int total, double current);
+    void onGetKtStartFailed(const QString &reason);
+    void onGetKtFinished(const GetKtRun &run);
+    /// Works out the torque constants and writes the folder off the GUI thread.
+    void saveGetKtRun(GetKtRun run);
+    void onGetKtSaved();
+    /// Enables the conditions on the left of the panel, or locks them for a run.
+    void setGetKtConditionsEnabled(bool enabled);
+    void setGetKtStatus(const QString &text);
+    /// Button caption, status line, set current and live readings, which
+    /// retranslateUi() resets.
+    void updateGetKtTexts();
+    /// 30 Hz: the drive's position, velocity and torque while a run is on.
+    void updateGetKtLiveValues();
+
+    // --- performance --------------------------------------------------------------
+    /// Checks the conditions that make the test meaningless (REQ-TEST-05), marks the
+    /// fields at fault and returns whether Run Test may be pressed.
+    bool validatePerfConditions();
+    /// The panel's conditions in drive-native units, with the stall settings of
+    /// Preferences and the limits of the selected actuator.
+    PerfConditions collectPerfConditions() const;
+    /// The brake fields may not ask for more than Preferences allow.
+    void refreshPerfRanges();
+    void onPerfRunClicked();
+    /// Shows the instruction for the next enabled stage (REQ-PERF-02) and starts it,
+    /// skips it or ends the test, as the user decides.
+    void nextPerfStage();
+    void startPerfStage(PerfStage stage);
+    /// What `stage` needs from the testbench and does not have; empty when ready.
+    QString perfStageMissing(PerfStage stage) const;
+    void onPerfStateChanged();
+    void onPerfStep(int index, int total, double value);
+    void onPerfStartFailed(const QString &reason);
+    void onPerfStageFinished(const PerfStageRun &run);
+    /// The test is over: the stages recorded so far are saved, or dropped when the
+    /// user says so for an interrupted test.
+    void finishPerfTest(bool interrupted, const QString &failure);
+    /// Works out the results and writes the folder off the GUI thread.
+    void savePerfTest(PerfRecordings recordings, bool interrupted);
+    void onPerfSaved();
+    /// Enables the conditions on the left of the panel, or locks them for a test.
+    void setPerfConditionsEnabled(bool enabled);
+    void setPerfStatus(const QString &text);
+    /// "Stage 2/3: loaded" for the stage in progress.
+    QString perfStagePrefix() const;
+    /// The status line of the stage in progress, followed by `text`.
+    void setPerfStageStatus(const QString &text);
+    /// Progress bar units the stage takes: its steps in Loaded, one otherwise.
+    int perfStageUnits(PerfStage stage) const;
+    /// Button caption, status line, brake current and live readings, which
+    /// retranslateUi() resets.
+    void updatePerfTexts();
+    /// 30 Hz: the drive's position, velocity and torque while a stage is on.
+    void updatePerfLiveValues();
+    bool perfActive() const;
+
     // --- recent results -------------------------------------------------------
     /// Reads the list of stored tests again, in the background (REQ-FS-19).
     void rescanRecentTests();
@@ -510,6 +587,65 @@ private:
     /// The latest reading shown under the Bandwidth status line.
     TelemetrySample m_bwLiveSample;
     bool m_bwLiveDirty = false;
+
+    GetKtSession *m_getKtSession = nullptr;
+    /// Name, comment and drive of the run in progress, as they were at Run Test.
+    GetKtRecord m_getKtRecord;
+    bool m_getKtConditionsValid = true;
+    /// The drive dropped off while the run waited for it to restart.
+    bool m_getKtDriveLost = false;
+    /// Result of working out and saving a run: the folder, or why there is none, and
+    /// the torque constants.
+    struct GetKtSaveResult
+    {
+        QString folder;
+        QString error;
+        GetKtResults results;
+    };
+    QFutureWatcher<GetKtSaveResult> *m_getKtSaveWatcher = nullptr;
+    QString m_getKtStatusText;
+    /// Current set-point of the step in progress, A; NaN before the first one.
+    double m_getKtCurrent = std::numeric_limits<double>::quiet_NaN();
+    /// The latest reading shown under the Get k_t status line.
+    TelemetrySample m_getKtLiveSample;
+    bool m_getKtLiveDirty = false;
+
+    /// Each stage of a Performance test is a run of its own.
+    PerformanceSession *m_perfSession = nullptr;
+    /// Name, comment, drive and conditions of the test in progress, as they were at
+    /// Run Test.
+    PerformanceRecord m_perfRecord;
+    /// From Run Test until the last stage is over: the stages and what they recorded.
+    struct PerfProgress
+    {
+        bool inProgress = false;
+        QVector<PerfStage> stages; ///< the enabled ones, in order
+        int stageIndex = -1;       ///< into stages
+        PerfRecordings recordings;
+        /// Progress bar units: one per No-load and Stall, one per Loaded step.
+        int unitsDone = 0;
+        int unitsTotal = 0;
+    } m_perf;
+    bool m_perfConditionsValid = true;
+    /// The drive dropped off while a stall waited for it to restart.
+    bool m_perfDriveLost = false;
+    /// Result of working out and saving a test: the folder, or why there is none, and
+    /// the results.
+    struct PerfSaveResult
+    {
+        QString folder;
+        QString error;
+        PerfResults results;
+        /// The Loaded torque came out negative on average.
+        bool negativeTorque = false;
+    };
+    QFutureWatcher<PerfSaveResult> *m_perfSaveWatcher = nullptr;
+    QString m_perfStatusText;
+    /// Brake current of the step in progress, A; NaN outside a run.
+    double m_perfBrakeCurrent = std::numeric_limits<double>::quiet_NaN();
+    /// The latest reading shown under the Performance status line.
+    TelemetrySample m_perfLiveSample;
+    bool m_perfLiveDirty = false;
 
     LivePlotController *m_getKtPlot = nullptr;
     LivePlotController *m_perfPlot = nullptr;

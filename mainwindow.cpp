@@ -2,7 +2,9 @@
 #include "./ui_mainwindow.h"
 
 #include "control/freq_response_session.h"
+#include "control/get_kt_session.h"
 #include "control/live_test_session.h"
+#include "control/performance_session.h"
 #include "control/safety_monitor.h"
 #include "control/traj_response_session.h"
 #include "core/drive_registers.h"
@@ -323,6 +325,8 @@ MainWindow::MainWindow(TranslationController *translation, QWidget *parent)
     setupTrajRespUi();
     setupFreqRespUi();
     setupBandwidthUi();
+    setupGetKtUi();
+    setupPerformanceUi();
     setupSaveUi();
     setupRecentResultsUi();
     setupCompareUi();
@@ -766,6 +770,7 @@ void MainWindow::applyUiSettings()
     // A lower limit clamps a current already typed in, and through it the brake of a
     // Live Test that is running. The slider follows in refreshDriveDependentRanges().
     ui->brakeCurrentGroupBox->setMaximum(m_config.bench.max_brake_current);
+    refreshPerfRanges();
 
     // The angle unit reaches the spin boxes through the same path a Reference Value
     // change does.
@@ -809,6 +814,7 @@ void MainWindow::refreshDriveDependentRanges()
     refreshBandwidthUnits();
     refreshTrajRespUnits();
     refreshLiveTestUnits();
+    refreshGetKtRanges();
     spinbox_setup::configureAngularVelocity(ui->PerfRefVelocitySpinBox, angleUnit(),
                                             m_driveLimits, false);
 }
@@ -862,6 +868,8 @@ void MainWindow::retranslateDynamicTexts()
     updateTrajRespTexts();
     updateFreqRespTexts();
     updateBandwidthTexts();
+    updateGetKtTexts();
+    updatePerfTexts();
     ui->verLbl->setText(QStringLiteral("v") + QStringLiteral(VBDRIVEANALYZER_VERSION));
     lockConnectButtonWidth();
     updateHeaderLabels();
@@ -993,6 +1001,9 @@ void MainWindow::restoreConditions()
     ui->PerfStepSpinBox->setValue(c.performance.step_brake_current);
     ui->PerfRefVelocitySpinBox->setValue(c.performance.ref_velocity);
     ui->PerfKdSpinBox->setValue(c.performance.kd);
+    ui->PerfStageNoLoadCheckBox->setChecked(c.performance.stage_no_load);
+    ui->PerfStageLoadedCheckBox->setChecked(c.performance.stage_loaded);
+    ui->PerfStageStallCheckBox->setChecked(c.performance.stage_stall);
 
     // Bandwidth has no torque reference; the configuration never holds one.
     checkRefValueRadio(static_cast<RefValue>(c.bandwidth.ref_value), ui->BwRefPositionRadioButton,
@@ -1084,6 +1095,9 @@ void MainWindow::storeConditions()
     c.performance.step_brake_current = ui->PerfStepSpinBox->value();
     c.performance.ref_velocity = ui->PerfRefVelocitySpinBox->value();
     c.performance.kd = ui->PerfKdSpinBox->value();
+    c.performance.stage_no_load = ui->PerfStageNoLoadCheckBox->isChecked();
+    c.performance.stage_loaded = ui->PerfStageLoadedCheckBox->isChecked();
+    c.performance.stage_stall = ui->PerfStageStallCheckBox->isChecked();
 
     c.bandwidth.ref_value = static_cast<int>(refValueFromRadios(
             ui->BwRefPositionRadioButton, ui->BwRefPositionVelocityRadioButton,
@@ -1356,7 +1370,8 @@ void MainWindow::onRunLiveTestClicked()
         return;
     }
     if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart
-        || m_trajSession->isActive() || m_freqSession->isActive() || m_bwSession->isActive()) {
+        || m_trajSession->isActive() || m_freqSession->isActive() || m_bwSession->isActive()
+        || m_getKtSession->isActive() || perfActive()) {
         return;
     }
 
@@ -1458,6 +1473,16 @@ void MainWindow::onTelemetry(quint8 nodeId, const TelemetryBatch &samples)
         m_bwLiveSample = samples.last();
         m_bwLiveDirty = true;
     }
+    if (m_getKtSession->state() == GetKtSession::State::Running) {
+        m_getKtPlot->appendTelemetry(samples);
+        m_getKtLiveSample = samples.last();
+        m_getKtLiveDirty = true;
+    }
+    if (m_perfSession->state() == PerformanceSession::State::Running) {
+        m_perfPlot->appendTelemetry(samples);
+        m_perfLiveSample = samples.last();
+        m_perfLiveDirty = true;
+    }
 }
 
 void MainWindow::feedLivePlotStatus(const QString &name, const RegisterValue &value)
@@ -1479,6 +1504,10 @@ void MainWindow::feedLivePlotStatus(const QString &name, const RegisterValue &va
         m_freqRespPlot->appendStatus(status);
     if (m_bwSession->state() == FreqRespSession::State::Running)
         m_bwPlot->appendStatus(status);
+    if (m_getKtSession->state() == GetKtSession::State::Running)
+        m_getKtPlot->appendStatus(status);
+    if (m_perfSession->state() == PerformanceSession::State::Running)
+        m_perfPlot->appendStatus(status);
 }
 
 void MainWindow::refreshLiveRegisters()
@@ -1706,7 +1735,7 @@ void MainWindow::onTrajRespRunClicked()
     }
     if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart
         || m_liveSession->isActive() || m_freqSession->isActive() || m_bwSession->isActive()
-        || testSaving() || !validateTrajRespConditions()) {
+        || m_getKtSession->isActive() || testSaving() || !validateTrajRespConditions()) {
         return;
     }
     const auto nodeId = static_cast<quint8>(m_currentNode);
@@ -1812,7 +1841,9 @@ bool MainWindow::testSaving() const
 {
     return (m_trajSaveWatcher && m_trajSaveWatcher->isRunning())
             || (m_freqSaveWatcher && m_freqSaveWatcher->isRunning())
-            || (m_bwSaveWatcher && m_bwSaveWatcher->isRunning());
+            || (m_bwSaveWatcher && m_bwSaveWatcher->isRunning())
+            || (m_getKtSaveWatcher && m_getKtSaveWatcher->isRunning())
+            || (m_perfSaveWatcher && m_perfSaveWatcher->isRunning());
 }
 
 QString MainWindow::durationText(double seconds)
@@ -2083,7 +2114,8 @@ bool MainWindow::testActive() const
     return (m_liveSession && m_liveSession->isActive())
             || (m_trajSession && m_trajSession->isActive())
             || (m_freqSession && m_freqSession->isActive())
-            || (m_bwSession && m_bwSession->isActive());
+            || (m_bwSession && m_bwSession->isActive())
+            || (m_getKtSession && m_getKtSession->isActive()) || perfActive();
 }
 
 // --- frequency response ---------------------------------------------------------------
@@ -2201,7 +2233,7 @@ void MainWindow::onFreqRespRunClicked()
     }
     if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart
         || m_liveSession->isActive() || m_trajSession->isActive() || m_bwSession->isActive()
-        || testSaving() || !validateFreqRespConditions()) {
+        || m_getKtSession->isActive() || testSaving() || !validateFreqRespConditions()) {
         return;
     }
     const auto nodeId = static_cast<quint8>(m_currentNode);
@@ -2634,7 +2666,7 @@ void MainWindow::onBandwidthRunClicked()
     }
     if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart
         || m_liveSession->isActive() || m_trajSession->isActive() || m_freqSession->isActive()
-        || testSaving() || !validateBandwidthConditions()) {
+        || m_getKtSession->isActive() || testSaving() || !validateBandwidthConditions()) {
         return;
     }
     const auto nodeId = static_cast<quint8>(m_currentNode);
@@ -2937,6 +2969,1033 @@ void MainWindow::updateBandwidthLiveValues()
     ui->BwPositionValueLabel->setText(number(units::fromRadians(m_bwLiveSample.position, unit)));
     ui->BwVelocityValueLabel->setText(number(units::fromRadians(m_bwLiveSample.velocity, unit)));
     ui->BwTorqueValueLabel->setText(number(m_bwLiveSample.torque));
+}
+
+// --- get k_t ---------------------------------------------------------------------------
+
+void MainWindow::setupGetKtUi()
+{
+    // Characters a folder name cannot hold simply cannot be typed (REQ-FS-06).
+    ui->GetKtTestNameLineEdit->setValidator(storage::createTestNameValidator(this));
+    ui->GetKtTestNameLineEdit->setMaxLength(storage::kMaxTestNameLength);
+    ui->GetKtTestNameLineEdit->setPlaceholderText(storage::defaultTestName());
+    ui->GetKtProgressBar->setRange(0, 100);
+    ui->GetKtProgressBar->setValue(0);
+
+    // Run Test follows the validity of the conditions as they are typed.
+    for (QDoubleSpinBox *box : {ui->GetKtFirstTorqueSpinBox, ui->GetKtLastTorqueSpinBox,
+                                ui->GetKtStepSpinBox}) {
+        connect(box, &QDoubleSpinBox::valueChanged, this, [this] {
+            if (!m_updatingWidgets)
+                updateUiState();
+        });
+    }
+
+    m_getKtSession = new GetKtSession(m_link, m_benchLink, this);
+    connect(m_getKtSession, &GetKtSession::stateChanged, this, &MainWindow::onGetKtStateChanged);
+    connect(m_getKtSession, &GetKtSession::statusText, this, &MainWindow::setGetKtStatus);
+    connect(m_getKtSession, &GetKtSession::stepChanged, this, &MainWindow::onGetKtStep);
+    connect(m_getKtSession, &GetKtSession::setpointsProduced, this,
+            [this](const TrajectoryBatch &outputs) {
+                if (m_getKtSession->state() == GetKtSession::State::Running)
+                    appendSetpoints(m_getKtPlot, outputs);
+            });
+    connect(m_getKtSession, &GetKtSession::startFailed, this, &MainWindow::onGetKtStartFailed);
+    connect(m_getKtSession, &GetKtSession::finished, this, &MainWindow::onGetKtFinished);
+    connect(ui->GetKtRunTestPushButton, &QPushButton::clicked, this,
+            &MainWindow::onGetKtRunClicked);
+
+    m_getKtSaveWatcher = new QFutureWatcher<GetKtSaveResult>(this);
+    connect(m_getKtSaveWatcher, &QFutureWatcher<GetKtSaveResult>::finished, this,
+            &MainWindow::onGetKtSaved);
+
+    // The live readings are redrawn with the header, at 30 Hz.
+    connect(m_headerTimer, &QTimer::timeout, this, &MainWindow::updateGetKtLiveValues);
+
+    m_getKtPlot->setLiveMode(false);
+    updateGetKtTexts();
+}
+
+bool MainWindow::validateGetKtConditions()
+{
+    const auto check = [](QWidget *field, bool ok, const QString &problem) {
+        setStyleState(field, ok ? "" : "error");
+        field->setToolTip(ok ? QString() : problem);
+        return ok;
+    };
+    const bool firstOk = check(ui->GetKtFirstTorqueSpinBox,
+                               ui->GetKtFirstTorqueSpinBox->value() > 0.0,
+                               tr("The current must be greater than zero."));
+    const bool lastOk = check(ui->GetKtLastTorqueSpinBox,
+                              ui->GetKtLastTorqueSpinBox->value()
+                                      >= ui->GetKtFirstTorqueSpinBox->value(),
+                              tr("The last current must not be below the first one."));
+    const bool stepOk = check(ui->GetKtStepSpinBox, ui->GetKtStepSpinBox->value() > 0.0,
+                              tr("The step must be greater than zero."));
+    return firstOk && lastOk && stepOk;
+}
+
+GetKtSpec MainWindow::collectGetKtSpec() const
+{
+    GetKtSpec spec;
+    spec.firstCurrent = ui->GetKtFirstTorqueSpinBox->value();
+    spec.lastCurrent = ui->GetKtLastTorqueSpinBox->value();
+    spec.stepCurrent = ui->GetKtStepSpinBox->value();
+    spec.currents = get_kt::currents(spec.firstCurrent, spec.lastCurrent, spec.stepCurrent);
+    const double gear = currentValue(registers::kGear).toDouble();
+    spec.gear = std::isfinite(gear) ? gear : 0.0;
+    return spec;
+}
+
+void MainWindow::refreshGetKtRanges()
+{
+    // Asking for more current than max_i would only measure the drive's limit.
+    for (QDoubleSpinBox *box : {ui->GetKtFirstTorqueSpinBox, ui->GetKtLastTorqueSpinBox,
+                                ui->GetKtStepSpinBox}) {
+        box->setMaximum(m_driveLimits.max_current);
+    }
+}
+
+void MainWindow::onGetKtRunClicked()
+{
+    if (m_getKtSession->isActive()) {
+        m_getKtSession->stop();
+        return;
+    }
+    if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart
+        || testActive() || testSaving() || !validateGetKtConditions()) {
+        return;
+    }
+    const QString title = tr("Get k_t");
+    const auto nodeId = static_cast<quint8>(m_currentNode);
+    const GetKtSpec spec = collectGetKtSpec();
+    if (spec.currents.empty())
+        return;
+    if (!(spec.gear > 0.0)) {
+        QMessageBox::critical(this, title,
+                              tr("The gear ratio of the actuator (gear) is not known yet, and "
+                                 "the test needs it to set the current."));
+        return;
+    }
+    // The DYN-200 torque is what this test measures.
+    if (!m_benchTorqueSensorConnected) {
+        QMessageBox::critical(this, title,
+                              tr("The test measures the torque with the DYN-200 torque "
+                                 "sensor, which is not connected.\n\n%1")
+                                      .arg(m_benchLink->missingReason()));
+        return;
+    }
+    if (!checkReadyToStart(title, nodeId, false, spec.duration()))
+        return;
+    if (QMessageBox::question(this, title,
+                              tr("The motor is driven with current in both directions, and the "
+                                 "brake is not used: make sure the shaft is held.\n\nkt is set "
+                                 "to 1.0 for the test and restored afterwards.\n\nStart the "
+                                 "test?"))
+        != QMessageBox::Yes) {
+        return;
+    }
+
+    // What params.yaml says about the run is fixed now, not when it has finished.
+    m_getKtRecord = GetKtRecord{};
+    m_getKtRecord.testName = ui->GetKtTestNameLineEdit->text();
+    m_getKtRecord.comment = ui->GetKtCommentLineEdit->text();
+    m_getKtRecord.deviceModel = m_drives.value(nodeId).model;
+    m_getKtRecord.nodeId = nodeId;
+    m_getKtRecord.gear = spec.gear;
+    m_getKtRecord.spec = spec;
+
+    m_getKtDriveLost = false;
+    m_getKtCurrent = std::numeric_limits<double>::quiet_NaN();
+    m_getKtLiveSample = TelemetrySample{};
+    m_getKtLiveDirty = true;
+    ui->GetKtProgressBar->setValue(0);
+    m_getKtPlot->clear();
+    m_getKtPlot->setLiveMode(true);
+    updateGetKtTexts();
+
+    m_getKtSession->setSafetyLimits(m_config.safety);
+    m_getKtSession->start(nodeId, spec);
+}
+
+void MainWindow::onGetKtStateChanged()
+{
+    const bool active = m_getKtSession->isActive();
+    switch (m_getKtSession->state()) {
+    case GetKtSession::State::Preparing:
+        setGetKtStatus(tr("Preparing..."));
+        break;
+    case GetKtSession::State::Finishing:
+        setGetKtStatus(tr("Finishing..."));
+        break;
+    case GetKtSession::State::Running:
+        // The time axis counts from the start of the recording. The worker starts
+        // right after this.
+        m_getKtPlot->restartClock();
+        break;
+    case GetKtSession::State::Idle:
+        break;
+    }
+    // The conditions describe the run, so they are locked for as long as it lasts
+    // (REQ-UI-RUN-03).
+    if (active == ui->GetKtFirstTorqueSpinBox->isEnabled())
+        setGetKtConditionsEnabled(!active);
+    updateGetKtTexts();
+    updateUiState();
+
+    if (active)
+        return;
+    // The header shows kt as the drive holds it after the restore, not as it was read
+    // during the run.
+    if (m_link->isOpen() && m_drives.contains(m_getKtSession->nodeId()))
+        m_link->readRegister(m_getKtSession->nodeId(),
+                             QString::fromLatin1(registers::kTorqueConstant));
+    // Deferred: the state change may come from inside a register answer or from the
+    // link closing.
+    if (m_getKtDriveLost) {
+        m_getKtDriveLost = false;
+        QTimer::singleShot(0, this, [this] {
+            if (m_currentNode >= 0 && m_link->isOpen())
+                handleCurrentDriveLost(static_cast<quint8>(m_currentNode));
+        });
+    }
+    if (m_closePending)
+        QTimer::singleShot(0, this, [this] { close(); });
+    // Queued ahead of the question about the data, which onGetKtFinished() defers
+    // too: the link is closed first, then the user decides.
+    if (m_disconnectPending) {
+        QTimer::singleShot(0, this, [this] {
+            if (m_disconnectPending)
+                disconnectLink();
+        });
+    }
+}
+
+void MainWindow::onGetKtStep(int index, int total, double current)
+{
+    if (total <= 0)
+        return;
+    m_getKtCurrent = current;
+    ui->GetKtProgressBar->setValue(100 * index / total);
+    setGetKtStatus(tr("Step %1/%2: %3 A")
+                           .arg(index + 1)
+                           .arg(total)
+                           .arg(QString::number(current, 'f', 3)));
+    updateGetKtTexts();
+}
+
+void MainWindow::onGetKtStartFailed(const QString &reason)
+{
+    m_getKtPlot->setLiveMode(false);
+    if (reason.isEmpty()) {
+        setGetKtStatus(tr("Cancelled."));
+        return;
+    }
+    setGetKtStatus(tr("The test did not start."));
+    showStatusMessage(reason);
+    // Deferred: the failure may be reported from inside a register answer.
+    QTimer::singleShot(0, this, [this, reason] {
+        QMessageBox::critical(this, tr("Get k_t"), tr("The test did not start: %1").arg(reason));
+    });
+}
+
+void MainWindow::onGetKtFinished(const GetKtRun &run)
+{
+    // Telemetry still waiting for its set-point is drawn, then the plot stops where
+    // the run ended so that it can be looked at.
+    m_getKtPlot->clearSetpoints();
+    m_getKtPlot->setLiveMode(false);
+    if (!run.interrupted)
+        ui->GetKtProgressBar->setValue(100);
+
+    // Deferred: the run may end inside the link closing, and the questions below are
+    // modal.
+    QTimer::singleShot(0, this, [this, run]() mutable {
+        if (!run.restoreError.isEmpty()) {
+            QMessageBox::warning(this, tr("Get k_t"),
+                                 tr("The original value of kt may not have been written back: "
+                                    "%1\n\nCheck it in the Live Test panel.")
+                                         .arg(run.restoreError));
+        }
+        if (!run.disableError.isEmpty())
+            QMessageBox::warning(this, tr("Get k_t"), run.disableError);
+        // Closing the window discards the run; the user agreed to that.
+        if (m_closePending)
+            return;
+        if (run.samples.empty()) {
+            setGetKtStatus(run.failure.isEmpty() ? tr("Stopped.")
+                                                 : tr("Stopped: %1").arg(run.failure));
+            return;
+        }
+        if (run.interrupted && !askSaveInterrupted(tr("Get k_t stopped"), run.failure)) {
+            setGetKtStatus(tr("Stopped; the data were discarded."));
+            return;
+        }
+        saveGetKtRun(std::move(run));
+    });
+}
+
+void MainWindow::saveGetKtRun(GetKtRun run)
+{
+    GetKtRecord record = m_getKtRecord;
+    record.started = run.started;
+    if (std::isfinite(run.ktRegister))
+        record.ktRegister = run.ktRegister;
+    record.spec = run.spec;
+    record.interrupted = run.interrupted;
+
+    const QString root = ConfigManager::resolveRecentTestsPath(m_config.storage);
+    const int logRateHz = m_config.storage.log_rate_hz;
+    setGetKtStatus(tr("Calculating..."));
+    m_getKtSaveWatcher->setFuture(QtConcurrent::run([this, record, run = std::move(run), root,
+                                                     logRateHz] {
+        GetKtRecord complete = record;
+        complete.analysis = analysis::analyzeGetKt(run.spec, run.samples);
+        QMetaObject::invokeMethod(
+                this, [this] { setGetKtStatus(tr("Saving...")); }, Qt::QueuedConnection);
+        GetKtSaveResult result;
+        result.results = complete.analysis.results;
+        result.folder = storage::saveGetKt(root, complete, run.samples, logRateHz, &result.error);
+        return result;
+    }));
+    updateUiState();
+}
+
+void MainWindow::onGetKtSaved()
+{
+    const GetKtSaveResult result = m_getKtSaveWatcher->result();
+    if (result.folder.isEmpty()) {
+        setGetKtStatus(tr("The test could not be saved."));
+        QMessageBox::critical(this, tr("Get k_t"),
+                              tr("The test could not be saved: %1").arg(result.error));
+        updateUiState();
+        return;
+    }
+
+    const GetKtResults &r = result.results;
+    const auto number = [this](const std::optional<double> &value) {
+        return value ? QString::number(*value, 'f', m_config.ui.result_decimals) : kNoValue;
+    };
+    QString status = tr("Done: %1").arg(QFileInfo(result.folder).fileName());
+    status += QLatin1Char('\n')
+            + tr("k_t: %1 (+), %2 (-), mean %3 N·m/A")
+                      .arg(number(r.ktPlus), number(r.ktMinus), number(r.ktMean));
+    if (!r.ktMean) {
+        status += QLatin1Char('\n')
+                + tr("The torque constant could not be measured in both directions.");
+    } else if (*r.ktMean < 0.0) {
+        // The sign of the DYN-200 reading depends on how the sensor is mounted.
+        status += QLatin1Char('\n')
+                + tr("k_t is negative: check the sign of the torque scale in Preferences.");
+    }
+    setGetKtStatus(status);
+    showStatusMessage(tr("Test saved to %1.").arg(QDir::toNativeSeparators(result.folder)));
+    // Get k_t has no results card yet, so the test only joins the stored ones.
+    QString error;
+    if (const auto entry = storage::readTestEntry(result.folder, TestType::GetKt, &error))
+        m_tests.push_back(*entry);
+    else
+        showStatusMessage(error);
+    updateUiState();
+}
+
+void MainWindow::setGetKtConditionsEnabled(bool enabled)
+{
+    const QList<QWidget *> fields = {ui->GetKtTestNameLineEdit, ui->GetKtCommentLineEdit,
+                                     ui->GetKtFirstTorqueSpinBox, ui->GetKtLastTorqueSpinBox,
+                                     ui->GetKtStepSpinBox};
+    for (QWidget *field : fields)
+        field->setEnabled(enabled);
+}
+
+void MainWindow::setGetKtStatus(const QString &text)
+{
+    m_getKtStatusText = text;
+    ui->GetKtStatusLabel->setText(text);
+}
+
+void MainWindow::updateGetKtTexts()
+{
+    QString caption = tr("Run Test");
+    if (m_getKtSession && m_getKtSession->isActive()) {
+        caption = m_getKtSession->state() == GetKtSession::State::Finishing ? tr("Stopping...")
+                                                                            : tr("Stop Test");
+    }
+    ui->GetKtRunTestPushButton->setText(caption);
+    ui->GetKtStatusLabel->setText(m_getKtStatusText.isEmpty() ? tr("Ready") : m_getKtStatusText);
+    ui->GetKtCurTorqueValueLabel->setText(std::isfinite(m_getKtCurrent)
+                                                  ? QString::number(m_getKtCurrent, 'f', 3)
+                                                  : kNoValue);
+
+    const AngleUnit unit = angleUnit();
+    ui->GetKtPositionUnitLabel->setText(QString::fromLatin1(units::angleSuffix(unit)));
+    ui->GetKtVelocityUnitLabel->setText(QString::fromLatin1(units::angularVelocitySuffix(unit)));
+    m_getKtLiveDirty = true;
+    updateGetKtLiveValues();
+}
+
+void MainWindow::updateGetKtLiveValues()
+{
+    if (!m_getKtLiveDirty)
+        return;
+    m_getKtLiveDirty = false;
+    const AngleUnit unit = angleUnit();
+    const auto number = [](double value) { return QString::number(value, 'f', 3); };
+    ui->GetKtPositionValueLabel->setText(
+            number(units::fromRadians(m_getKtLiveSample.position, unit)));
+    ui->GetKtVelocityValueLabel->setText(
+            number(units::fromRadians(m_getKtLiveSample.velocity, unit)));
+    ui->GetKtTorqueValueLabel->setText(number(m_getKtLiveSample.torque));
+}
+
+// --- performance -----------------------------------------------------------------------
+
+void MainWindow::setupPerformanceUi()
+{
+    // Characters a folder name cannot hold simply cannot be typed (REQ-FS-06).
+    ui->PerfTestNameLineEdit->setValidator(storage::createTestNameValidator(this));
+    ui->PerfTestNameLineEdit->setMaxLength(storage::kMaxTestNameLength);
+    ui->PerfTestNameLineEdit->setPlaceholderText(storage::defaultTestName());
+    ui->PerfProgressBar->setRange(0, 100);
+    ui->PerfProgressBar->setValue(0);
+
+    // Run Test follows the validity of the conditions as they are typed.
+    for (QDoubleSpinBox *box : {ui->PerfFirstExtCurrentSpinBox, ui->PerfLastExtCurrentSpinBox,
+                                ui->PerfStepSpinBox}) {
+        connect(box, &QDoubleSpinBox::valueChanged, this, [this] {
+            if (!m_updatingWidgets)
+                updateUiState();
+        });
+    }
+    for (QCheckBox *box : {ui->PerfStageNoLoadCheckBox, ui->PerfStageLoadedCheckBox,
+                           ui->PerfStageStallCheckBox}) {
+        connect(box, &QCheckBox::toggled, this, [this] {
+            if (!m_updatingWidgets)
+                updateUiState();
+        });
+    }
+
+    m_perfSession = new PerformanceSession(m_link, m_benchLink, this);
+    connect(m_perfSession, &PerformanceSession::stateChanged, this,
+            &MainWindow::onPerfStateChanged);
+    connect(m_perfSession, &PerformanceSession::statusText, this,
+            &MainWindow::setPerfStageStatus);
+    connect(m_perfSession, &PerformanceSession::stepChanged, this, &MainWindow::onPerfStep);
+    connect(m_perfSession, &PerformanceSession::setpointsProduced, this,
+            [this](const TrajectoryBatch &outputs) {
+                if (m_perfSession->state() == PerformanceSession::State::Running)
+                    appendSetpoints(m_perfPlot, outputs);
+            });
+    connect(m_perfSession, &PerformanceSession::startFailed, this,
+            &MainWindow::onPerfStartFailed);
+    connect(m_perfSession, &PerformanceSession::finished, this, &MainWindow::onPerfStageFinished);
+    connect(ui->PerfRunTestPushButton, &QPushButton::clicked, this, &MainWindow::onPerfRunClicked);
+
+    m_perfSaveWatcher = new QFutureWatcher<PerfSaveResult>(this);
+    connect(m_perfSaveWatcher, &QFutureWatcher<PerfSaveResult>::finished, this,
+            &MainWindow::onPerfSaved);
+
+    // The live readings are redrawn with the header, at 30 Hz.
+    connect(m_headerTimer, &QTimer::timeout, this, &MainWindow::updatePerfLiveValues);
+
+    m_perfPlot->setLiveMode(false);
+    updatePerfTexts();
+}
+
+bool MainWindow::perfActive() const
+{
+    return m_perf.inProgress || (m_perfSession && m_perfSession->isActive());
+}
+
+bool MainWindow::validatePerfConditions()
+{
+    const auto check = [](QWidget *field, bool ok, const QString &problem) {
+        setStyleState(field, ok ? "" : "error");
+        field->setToolTip(ok ? QString() : problem);
+        return ok;
+    };
+    // The brake fields only matter to the Loaded stage.
+    const bool loaded = ui->PerfStageLoadedCheckBox->isChecked();
+    const bool lastOk = check(ui->PerfLastExtCurrentSpinBox,
+                              !loaded
+                                      || ui->PerfLastExtCurrentSpinBox->value()
+                                              >= ui->PerfFirstExtCurrentSpinBox->value(),
+                              tr("The last current must not be below the first one."));
+    const bool stepOk = check(ui->PerfStepSpinBox, !loaded || ui->PerfStepSpinBox->value() > 0.0,
+                              tr("The step must be greater than zero."));
+    const bool anyStage = ui->PerfStageNoLoadCheckBox->isChecked() || loaded
+            || ui->PerfStageStallCheckBox->isChecked();
+    for (QCheckBox *box : {ui->PerfStageNoLoadCheckBox, ui->PerfStageLoadedCheckBox,
+                           ui->PerfStageStallCheckBox}) {
+        check(box, anyStage, tr("Select at least one stage."));
+    }
+    return lastOk && stepOk && anyStage;
+}
+
+PerfConditions MainWindow::collectPerfConditions() const
+{
+    PerfConditions c;
+    c.firstBrakeCurrent = ui->PerfFirstExtCurrentSpinBox->value();
+    c.lastBrakeCurrent = ui->PerfLastExtCurrentSpinBox->value();
+    c.stepBrakeCurrent = ui->PerfStepSpinBox->value();
+    c.refVelocity = units::toRadians(ui->PerfRefVelocitySpinBox->value(), angleUnit());
+    c.kd = ui->PerfKdSpinBox->value();
+    c.stageNoLoad = ui->PerfStageNoLoadCheckBox->isChecked();
+    c.stageLoaded = ui->PerfStageLoadedCheckBox->isChecked();
+    c.stageStall = ui->PerfStageStallCheckBox->isChecked();
+    c.brakeOffset = m_config.bench.brake_offset;
+    c.brakeDivisor = m_config.bench.brake_divisor;
+    // Asking for more current than max_i would only measure the drive's limit.
+    c.stallMaxCurrent = std::min(m_driveLimits.max_current, m_config.safety.stall_max_current);
+    c.stallSteps = m_config.safety.stall_steps;
+    c.stallHoldTime = m_config.safety.stall_hold_time_s;
+    c.stallPositionTolerance = m_config.safety.stall_position_tolerance;
+    return c;
+}
+
+void MainWindow::refreshPerfRanges()
+{
+    for (QDoubleSpinBox *box : {ui->PerfFirstExtCurrentSpinBox, ui->PerfLastExtCurrentSpinBox,
+                                ui->PerfStepSpinBox}) {
+        box->setMaximum(m_config.bench.max_brake_current);
+    }
+}
+
+int MainWindow::perfStageUnits(PerfStage stage) const
+{
+    if (stage != PerfStage::Loaded)
+        return 1;
+    const PerfConditions &c = m_perfRecord.conditions;
+    return static_cast<int>(
+            performance::brakeCurrents(c.firstBrakeCurrent, c.lastBrakeCurrent, c.stepBrakeCurrent)
+                    .size());
+}
+
+QString MainWindow::perfStageMissing(PerfStage stage) const
+{
+    QStringList missing;
+    if (stage == PerfStage::Loaded && !m_benchBrakeConnected)
+        missing << tr("brake");
+    if (stage != PerfStage::NoLoad && !m_benchTorqueSensorConnected)
+        missing << tr("torque sensor");
+    if (missing.isEmpty())
+        return QString();
+    return tr("These testbench devices are not connected: %1.\n\n%2")
+            .arg(missing.join(QStringLiteral(", ")), m_benchLink->missingReason());
+}
+
+void MainWindow::onPerfRunClicked()
+{
+    if (m_perf.inProgress) {
+        m_perfSession->stop();
+        return;
+    }
+    if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart
+        || testActive() || testSaving() || !validatePerfConditions()) {
+        return;
+    }
+    const QString title = tr("Performance");
+    const auto nodeId = static_cast<quint8>(m_currentNode);
+    const PerfConditions conditions = collectPerfConditions();
+    QVector<PerfStage> stages;
+    if (conditions.stageNoLoad)
+        stages << PerfStage::NoLoad;
+    if (conditions.stageLoaded)
+        stages << PerfStage::Loaded;
+    if (conditions.stageStall)
+        stages << PerfStage::Stall;
+
+    const double gear = currentValue(registers::kGear).toDouble();
+    const double kt = currentValue(registers::kTorqueConstant).toDouble();
+    if (!(gear > 0.0)) {
+        QMessageBox::critical(this, title,
+                              tr("The gear ratio of the actuator (gear) is not known yet, and "
+                                 "the test needs it to set and measure the current."));
+        return;
+    }
+    if ((conditions.stageNoLoad || conditions.stageLoaded) && !(kt > 0.0)) {
+        QMessageBox::critical(this, title,
+                              tr("The torque constant of the actuator (kt) is not known yet, "
+                                 "and the test needs it to measure the current."));
+        return;
+    }
+    if (conditions.stageStall && !(conditions.stallMaxCurrent > 0.0)) {
+        QMessageBox::critical(this, title,
+                              tr("The stall current limit is zero: check max_i of the actuator "
+                                 "and the stall settings in Preferences."));
+        return;
+    }
+    // Every stage is checked now, so the test does not stop halfway for a device that
+    // was missing from the start.
+    QStringList missing;
+    for (const PerfStage stage : std::as_const(stages)) {
+        if (stage == PerfStage::Loaded && !m_benchBrakeConnected && !missing.contains(tr("brake")))
+            missing << tr("brake");
+        if (stage != PerfStage::NoLoad && !m_benchTorqueSensorConnected
+            && !missing.contains(tr("torque sensor"))) {
+            missing << tr("torque sensor");
+        }
+    }
+    if (!missing.isEmpty()) {
+        QMessageBox::critical(this, title,
+                              tr("The selected stages need testbench devices that are not "
+                                 "connected: %1.\n\n%2")
+                                      .arg(missing.join(QStringLiteral(", ")),
+                                           m_benchLink->missingReason()));
+        return;
+    }
+    double duration = 0.0;
+    for (const PerfStage stage : std::as_const(stages))
+        duration += performance::stageSpec(conditions, stage, gear, kt).duration();
+    if (!checkReadyToStart(title, nodeId, false, duration))
+        return;
+
+    // What params.yaml says about the test is fixed now, not when it has finished.
+    m_perfRecord = PerformanceRecord{};
+    m_perfRecord.testName = ui->PerfTestNameLineEdit->text();
+    m_perfRecord.comment = ui->PerfCommentLineEdit->text();
+    m_perfRecord.started = QDateTime::currentDateTime();
+    m_perfRecord.deviceModel = m_drives.value(nodeId).model;
+    m_perfRecord.nodeId = nodeId;
+    m_perfRecord.gear = gear;
+    if (std::isfinite(kt))
+        m_perfRecord.ktRegister = kt;
+    m_perfRecord.conditions = conditions;
+
+    m_perf = PerfProgress{};
+    m_perf.inProgress = true;
+    m_perf.stages = stages;
+    for (const PerfStage stage : std::as_const(stages))
+        m_perf.unitsTotal += perfStageUnits(stage);
+    m_perfDriveLost = false;
+    m_perfBrakeCurrent = std::numeric_limits<double>::quiet_NaN();
+    m_perfLiveSample = TelemetrySample{};
+    m_perfLiveDirty = true;
+    ui->PerfProgressBar->setValue(0);
+    m_perfPlot->clear();
+    setPerfStatus(QString());
+    // The conditions describe the test, so they are locked for as long as it lasts,
+    // stages and pauses between them included (REQ-UI-RUN-03).
+    setPerfConditionsEnabled(false);
+    updatePerfTexts();
+    updateUiState();
+    nextPerfStage();
+}
+
+void MainWindow::nextPerfStage()
+{
+    if (!m_perf.inProgress || m_closePending)
+        return;
+    ++m_perf.stageIndex;
+    if (m_perf.stageIndex >= m_perf.stages.size()) {
+        finishPerfTest(false, QString());
+        return;
+    }
+    const PerfStage stage = m_perf.stages.at(m_perf.stageIndex);
+    const QString title = tr("Performance");
+    QString instruction;
+    switch (stage) {
+    case PerfStage::NoLoad:
+        instruction = tr("Disconnect the actuator shaft from the brake so that it turns without "
+                         "load. Make sure the shaft is free and nothing gets in the way of its "
+                         "rotation. Press Continue to measure the no-load characteristics.");
+        break;
+    case PerfStage::Loaded:
+        instruction = tr("Connect the brake to the actuator shaft through the coupling and the "
+                         "torque sensor. Press Continue to measure the load characteristic.");
+        break;
+    case PerfStage::Stall:
+        instruction =
+                tr("Remove the brake and fit a mechanical stop in its place that locks the "
+                   "shaft rigidly. Press Continue to measure the stall characteristics.")
+                + QStringLiteral("\n\n")
+                + tr("The actuator will stand under current without turning and heats up "
+                     "quickly. The current rises in %1 steps of %2 s up to %3 A; kt is set to "
+                     "1.0 for the stage and restored afterwards.")
+                          .arg(m_perfRecord.conditions.stallSteps)
+                          .arg(m_perfRecord.conditions.stallHoldTime, 0, 'f', 1)
+                          .arg(m_perfRecord.conditions.stallMaxCurrent, 0, 'f', 2);
+        break;
+    }
+
+    // The MIT command is all zeros and the brake released while the user rebuilds the
+    // bench: the previous stage has finished, and the next one has not started.
+    for (;;) {
+        QMessageBox box(this);
+        box.setIcon(stage == PerfStage::Stall ? QMessageBox::Warning : QMessageBox::Information);
+        box.setWindowTitle(title);
+        box.setText(perfStagePrefix());
+        box.setInformativeText(instruction);
+        QPushButton *continueButton = box.addButton(tr("Continue"), QMessageBox::AcceptRole);
+        QPushButton *skipButton = box.addButton(tr("Skip stage"), QMessageBox::ActionRole);
+        box.addButton(tr("Abort test"), QMessageBox::RejectRole);
+        box.setDefaultButton(continueButton);
+        box.exec();
+
+        if (box.clickedButton() == skipButton) {
+            // A skipped stage counts as left out: its results are not available
+            // (REQ-PERF-03).
+            m_perf.unitsDone += perfStageUnits(stage);
+            if (m_perf.unitsTotal > 0)
+                ui->PerfProgressBar->setValue(100 * m_perf.unitsDone / m_perf.unitsTotal);
+            nextPerfStage();
+            return;
+        }
+        if (box.clickedButton() != continueButton) {
+            finishPerfTest(true, QString());
+            return;
+        }
+        // The bench may have changed while the instruction was open.
+        if (!m_connected || m_currentNode != m_perfRecord.nodeId) {
+            QMessageBox::critical(this, title, tr("The actuator is no longer connected."));
+            finishPerfTest(true, tr("The actuator is no longer connected."));
+            return;
+        }
+        const QString missing = perfStageMissing(stage);
+        if (missing.isEmpty())
+            break;
+        QMessageBox::critical(this, title, missing);
+    }
+    startPerfStage(stage);
+}
+
+void MainWindow::startPerfStage(PerfStage stage)
+{
+    const PerfStageSpec spec = performance::stageSpec(
+            m_perfRecord.conditions, stage, m_perfRecord.gear.value_or(0.0),
+            m_perfRecord.ktRegister.value_or(std::numeric_limits<double>::quiet_NaN()));
+    m_perfBrakeCurrent = 0.0;
+    m_perfLiveSample = TelemetrySample{};
+    m_perfLiveDirty = true;
+    m_perfPlot->clear();
+    m_perfPlot->setLiveMode(true);
+    updatePerfTexts();
+    m_perfSession->setSafetyLimits(m_config.safety);
+    m_perfSession->start(static_cast<quint8>(m_perfRecord.nodeId), spec);
+}
+
+void MainWindow::onPerfStateChanged()
+{
+    const bool active = m_perfSession->isActive();
+    switch (m_perfSession->state()) {
+    case PerformanceSession::State::Preparing:
+        setPerfStageStatus(tr("Preparing..."));
+        break;
+    case PerformanceSession::State::Finishing:
+        setPerfStageStatus(tr("Finishing..."));
+        break;
+    case PerformanceSession::State::Running:
+        // The time axis counts from the start of the stage. The worker starts right
+        // after this.
+        m_perfPlot->restartClock();
+        break;
+    case PerformanceSession::State::Idle:
+        break;
+    }
+    updatePerfTexts();
+    updateUiState();
+
+    if (active)
+        return;
+    // The header shows kt as the drive holds it after a stall put it back.
+    if (m_perfSession->stage() == PerfStage::Stall && m_link->isOpen()
+        && m_drives.contains(m_perfSession->nodeId())) {
+        m_link->readRegister(m_perfSession->nodeId(),
+                             QString::fromLatin1(registers::kTorqueConstant));
+    }
+    // Deferred: the state change may come from inside a register answer or from the
+    // link closing.
+    if (m_perfDriveLost) {
+        m_perfDriveLost = false;
+        QTimer::singleShot(0, this, [this] {
+            if (m_currentNode >= 0 && m_link->isOpen())
+                handleCurrentDriveLost(static_cast<quint8>(m_currentNode));
+        });
+    }
+    if (m_closePending)
+        QTimer::singleShot(0, this, [this] { close(); });
+    // Queued ahead of the question about the data, which onPerfStageFinished() defers
+    // too: the link is closed first, then the user decides.
+    if (m_disconnectPending) {
+        QTimer::singleShot(0, this, [this] {
+            if (m_disconnectPending)
+                disconnectLink();
+        });
+    }
+}
+
+void MainWindow::onPerfStep(int index, int total, double value)
+{
+    if (total <= 0)
+        return;
+    const PerfStage stage = m_perfSession->stage();
+    m_perfBrakeCurrent = stage == PerfStage::Loaded ? value : 0.0;
+    const int done = m_perf.unitsDone + (stage == PerfStage::Loaded ? index : 0);
+    if (m_perf.unitsTotal > 0)
+        ui->PerfProgressBar->setValue(100 * done / m_perf.unitsTotal);
+    if (stage == PerfStage::NoLoad) {
+        setPerfStatus(perfStagePrefix());
+    } else {
+        setPerfStageStatus(QStringLiteral("%1 A (%2/%3)")
+                                   .arg(QString::number(value, 'f', 2))
+                                   .arg(index + 1)
+                                   .arg(total));
+    }
+    updatePerfTexts();
+}
+
+void MainWindow::onPerfStartFailed(const QString &reason)
+{
+    m_perfPlot->setLiveMode(false);
+    if (!reason.isEmpty())
+        showStatusMessage(reason);
+    // Deferred: the failure may be reported from inside a register answer.
+    QTimer::singleShot(0, this, [this, reason] {
+        if (!reason.isEmpty() && !m_closePending) {
+            QMessageBox::critical(this, tr("Performance"),
+                                  tr("The stage did not start: %1").arg(reason));
+        }
+        finishPerfTest(true, reason);
+    });
+}
+
+void MainWindow::onPerfStageFinished(const PerfStageRun &run)
+{
+    // Telemetry still waiting for its set-point is drawn, then the plot stops where
+    // the stage ended so that it can be looked at.
+    m_perfPlot->clearSetpoints();
+    m_perfPlot->setLiveMode(false);
+
+    // Deferred: the stage may end inside the link closing, and what follows is modal.
+    QTimer::singleShot(0, this, [this, run]() mutable {
+        if (!run.restoreError.isEmpty()) {
+            QMessageBox::warning(this, tr("Performance"),
+                                 tr("The original value of kt may not have been written back: "
+                                    "%1\n\nCheck it in the Live Test panel.")
+                                         .arg(run.restoreError));
+        }
+        if (!run.disableError.isEmpty())
+            QMessageBox::warning(this, tr("Performance"), run.disableError);
+
+        const PerfStage stage = run.spec.stage;
+        if (!run.samples.empty()) {
+            PerfStageRecording recording{run.spec, std::move(run.samples)};
+            switch (stage) {
+            case PerfStage::NoLoad:
+                m_perf.recordings.noLoad = std::move(recording);
+                break;
+            case PerfStage::Loaded:
+                m_perf.recordings.loaded = std::move(recording);
+                break;
+            case PerfStage::Stall:
+                m_perf.recordings.stall = std::move(recording);
+                break;
+            }
+        }
+        if (run.interrupted) {
+            finishPerfTest(true, run.failure);
+            return;
+        }
+        m_perf.unitsDone += perfStageUnits(stage);
+        if (m_perf.unitsTotal > 0)
+            ui->PerfProgressBar->setValue(100 * m_perf.unitsDone / m_perf.unitsTotal);
+        nextPerfStage();
+    });
+}
+
+void MainWindow::finishPerfTest(bool interrupted, const QString &failure)
+{
+    if (!m_perf.inProgress)
+        return;
+    PerfRecordings recordings = std::move(m_perf.recordings);
+    m_perf = PerfProgress{};
+    m_perfBrakeCurrent = std::numeric_limits<double>::quiet_NaN();
+    setPerfConditionsEnabled(true);
+    updatePerfTexts();
+    updateUiState();
+
+    // Closing the window discards the test; the user agreed to that.
+    if (m_closePending)
+        return;
+    if (recordings.isEmpty()) {
+        if (!interrupted)
+            setPerfStatus(tr("No stage was run."));
+        else
+            setPerfStatus(failure.isEmpty() ? tr("Stopped.") : tr("Stopped: %1").arg(failure));
+        return;
+    }
+    if (interrupted && !askSaveInterrupted(tr("Performance stopped"), failure)) {
+        setPerfStatus(tr("Stopped; the data were discarded."));
+        return;
+    }
+    if (!interrupted)
+        ui->PerfProgressBar->setValue(100);
+    savePerfTest(std::move(recordings), interrupted);
+}
+
+void MainWindow::savePerfTest(PerfRecordings recordings, bool interrupted)
+{
+    PerformanceRecord record = m_perfRecord;
+    record.interrupted = interrupted;
+
+    const QString root = ConfigManager::resolveRecentTestsPath(m_config.storage);
+    const int logRateHz = m_config.storage.log_rate_hz;
+    setPerfStatus(tr("Calculating..."));
+    m_perfSaveWatcher->setFuture(QtConcurrent::run([this, record,
+                                                    recordings = std::move(recordings), root,
+                                                    logRateHz] {
+        PerformanceRecord complete = record;
+        complete.analysis = analysis::analyzePerformance(recordings);
+        QMetaObject::invokeMethod(
+                this, [this] { setPerfStatus(tr("Saving...")); }, Qt::QueuedConnection);
+        PerfSaveResult result;
+        result.results = complete.analysis.results;
+        // The sign of the DYN-200 reading depends on how the sensor is mounted.
+        double torqueSum = 0.0;
+        int torqueCount = 0;
+        for (const PerfPoint &p : complete.analysis.points) {
+            if (p.torque) {
+                torqueSum += *p.torque;
+                ++torqueCount;
+            }
+        }
+        result.negativeTorque = torqueCount > 0 && torqueSum < 0.0;
+        result.folder =
+                storage::savePerformance(root, complete, recordings, logRateHz, &result.error);
+        return result;
+    }));
+    updateUiState();
+}
+
+void MainWindow::onPerfSaved()
+{
+    const PerfSaveResult result = m_perfSaveWatcher->result();
+    if (result.folder.isEmpty()) {
+        setPerfStatus(tr("The test could not be saved."));
+        QMessageBox::critical(this, tr("Performance"),
+                              tr("The test could not be saved: %1").arg(result.error));
+        updateUiState();
+        return;
+    }
+
+    const PerfResults &r = result.results;
+    const AngleUnit unit = angleUnit();
+    const auto number = [this](const std::optional<double> &value) {
+        return value ? QString::number(*value, 'f', m_config.ui.result_decimals) : kNoValue;
+    };
+    const auto velocity = [&number, unit](const std::optional<double> &value) {
+        return number(value ? std::optional<double>(units::fromRadians(*value, unit))
+                            : std::nullopt);
+    };
+    const QString velocityUnit = QString::fromLatin1(units::angularVelocitySuffix(unit));
+    QString status = tr("Done: %1").arg(QFileInfo(result.folder).fileName());
+    if (r.noLoad.available) {
+        status += QLatin1Char('\n')
+                + tr("No-load: %1 %2, %3 A")
+                          .arg(velocity(r.noLoad.speed), velocityUnit, number(r.noLoad.current));
+    }
+    if (r.rated.available) {
+        status += QLatin1Char('\n')
+                + tr("Max efficiency: %1 % at %2 N·m")
+                          .arg(number(r.rated.maxEfficiency), number(r.rated.maxEfficiencyTorque));
+        status += QLatin1Char('\n')
+                + tr("Max power: %1 W at %2 N·m")
+                          .arg(number(r.rated.maxMechPower), number(r.rated.maxMechPowerTorque));
+    }
+    if (r.stall.available) {
+        status += QLatin1Char('\n')
+                + tr("Stall: %1 N·m, %2 A").arg(number(r.stall.torque), number(r.stall.current));
+    }
+    if (result.negativeTorque) {
+        status += QLatin1Char('\n')
+                + tr("The torque is negative: check the sign of the torque scale in "
+                     "Preferences.");
+    }
+    setPerfStatus(status);
+    showStatusMessage(tr("Test saved to %1.").arg(QDir::toNativeSeparators(result.folder)));
+    // Performance has no results card yet, so the test only joins the stored ones.
+    QString error;
+    if (const auto entry = storage::readTestEntry(result.folder, TestType::Performance, &error))
+        m_tests.push_back(*entry);
+    else
+        showStatusMessage(error);
+    updateUiState();
+}
+
+void MainWindow::setPerfConditionsEnabled(bool enabled)
+{
+    const QList<QWidget *> fields = {
+            ui->PerfTestNameLineEdit,       ui->PerfCommentLineEdit,
+            ui->PerfFirstExtCurrentSpinBox, ui->PerfLastExtCurrentSpinBox,
+            ui->PerfStepSpinBox,            ui->PerfRefVelocitySpinBox,
+            ui->PerfKdSpinBox,              ui->PerfStageNoLoadCheckBox,
+            ui->PerfStageLoadedCheckBox,    ui->PerfStageStallCheckBox};
+    for (QWidget *field : fields)
+        field->setEnabled(enabled);
+}
+
+void MainWindow::setPerfStatus(const QString &text)
+{
+    m_perfStatusText = text;
+    ui->PerfStatusLabel->setText(text.isEmpty() ? tr("Ready") : text);
+}
+
+QString MainWindow::perfStagePrefix() const
+{
+    if (m_perf.stageIndex < 0 || m_perf.stageIndex >= m_perf.stages.size())
+        return QString();
+    QString name;
+    switch (m_perf.stages.at(m_perf.stageIndex)) {
+    case PerfStage::NoLoad:
+        name = tr("no-load");
+        break;
+    case PerfStage::Loaded:
+        name = tr("loaded");
+        break;
+    case PerfStage::Stall:
+        name = tr("stall");
+        break;
+    }
+    return tr("Stage %1/%2: %3").arg(m_perf.stageIndex + 1).arg(m_perf.stages.size()).arg(name);
+}
+
+void MainWindow::setPerfStageStatus(const QString &text)
+{
+    const QString prefix = perfStagePrefix();
+    setPerfStatus(prefix.isEmpty() ? text : prefix + QStringLiteral(" — ") + text);
+}
+
+void MainWindow::updatePerfTexts()
+{
+    QString caption = tr("Run Test");
+    if (perfActive()) {
+        caption = m_perfSession->state() == PerformanceSession::State::Finishing
+                ? tr("Stopping...")
+                : tr("Stop Test");
+    }
+    ui->PerfRunTestPushButton->setText(caption);
+    ui->PerfStatusLabel->setText(m_perfStatusText.isEmpty() ? tr("Ready") : m_perfStatusText);
+    ui->PerfCurExtCurrentValueLabel->setText(std::isfinite(m_perfBrakeCurrent)
+                                                     ? QString::number(m_perfBrakeCurrent, 'f', 2)
+                                                     : kNoValue);
+
+    const AngleUnit unit = angleUnit();
+    ui->PerfPositionUnitLabel->setText(QString::fromLatin1(units::angleSuffix(unit)));
+    ui->PerfVelocityUnitLabel->setText(QString::fromLatin1(units::angularVelocitySuffix(unit)));
+    m_perfLiveDirty = true;
+    updatePerfLiveValues();
+}
+
+void MainWindow::updatePerfLiveValues()
+{
+    if (!m_perfLiveDirty)
+        return;
+    m_perfLiveDirty = false;
+    const AngleUnit unit = angleUnit();
+    const auto number = [](double value) { return QString::number(value, 'f', 3); };
+    ui->PerfPositionValueLabel->setText(number(units::fromRadians(m_perfLiveSample.position, unit)));
+    ui->PerfVelocityValueLabel->setText(number(units::fromRadians(m_perfLiveSample.velocity, unit)));
+    ui->PerfTorqueValueLabel->setText(number(m_perfLiveSample.torque));
 }
 
 // --- recent results --------------------------------------------------------------------
@@ -3739,6 +4798,8 @@ void MainWindow::applyConfig(const AppConfig &config)
     m_trajSession->setSafetyLimits(m_config.safety);
     m_freqSession->setSafetyLimits(m_config.safety);
     m_bwSession->setSafetyLimits(m_config.safety);
+    m_getKtSession->setSafetyLimits(m_config.safety);
+    m_perfSession->setSafetyLimits(m_config.safety);
     // The DYN-200 factors and the brake conversion apply at once; the ports wait for the
     // next connection, which the dialog enforces by locking them.
     m_benchLink->setScales(m_config.bench.torque_scale, m_config.bench.velocity_scale);
@@ -3881,8 +4942,9 @@ void MainWindow::requestDisconnect()
 {
     if (m_disconnectPending)
         return;
-    const bool automatedActive =
-            m_trajSession->isActive() || m_freqSession->isActive() || m_bwSession->isActive();
+    const bool automatedActive = m_trajSession->isActive() || m_freqSession->isActive()
+            || m_bwSession->isActive() || m_getKtSession->isActive()
+            || m_perfSession->isActive();
     if (!m_liveSession->isActive() && !automatedActive) {
         disconnectLink();
         return;
@@ -3897,6 +4959,8 @@ void MainWindow::requestDisconnect()
         m_trajSession->stop();
         m_freqSession->stop();
         m_bwSession->stop();
+        m_getKtSession->stop();
+        m_perfSession->stop();
         showStatusMessage(tr("Stopping the test before disconnecting..."));
     } else {
         m_liveSession->stop();
@@ -3994,6 +5058,10 @@ void MainWindow::onBenchSamples(const BenchBatch &samples)
     m_liveTestPlot->appendBench(samples);
     if (m_trajSession->state() == TrajRespSession::State::Running)
         m_trajRespPlot->appendBench(samples);
+    if (m_getKtSession->state() == GetKtSession::State::Running)
+        m_getKtPlot->appendBench(samples);
+    if (m_perfSession->state() == PerformanceSession::State::Running)
+        m_perfPlot->appendBench(samples);
 }
 
 void MainWindow::reportMissingDevices(bool noActuator)
@@ -4255,10 +5323,18 @@ void MainWindow::onDeviceLost(quint8 nodeId)
         return;
     }
 
-    // Trajectory Response writes registers before it starts and waits out a restart
-    // of its own; the session decides when the drive is really gone.
+    // Trajectory Response and Get k_t write registers before they start and wait out
+    // a restart of their own; the session decides when the drive is really gone.
     if (m_trajSession->expectsRestart()) {
         m_trajDriveLost = true;
+        return;
+    }
+    if (m_getKtSession->expectsRestart()) {
+        m_getKtDriveLost = true;
+        return;
+    }
+    if (m_perfSession->expectsRestart()) {
+        m_perfDriveLost = true;
         return;
     }
 
@@ -4303,8 +5379,11 @@ void MainWindow::handleCurrentDriveLost(quint8 nodeId)
 
 void MainWindow::onDeviceReappeared(quint8 nodeId)
 {
-    if (nodeId == m_currentNode)
+    if (nodeId == m_currentNode) {
         m_trajDriveLost = false;
+        m_getKtDriveLost = false;
+        m_perfDriveLost = false;
+    }
     if (m_waitingForRestart && nodeId == m_currentNode) {
         // Back from the restart that applied the registers: read everything again,
         // which also confirms what the drive now runs with.
@@ -4344,6 +5423,8 @@ void MainWindow::onLinkClosed()
     m_trajRegistersToRefresh.clear();
     m_trajRegisterBaseline.clear();
     m_trajDriveLost = false;
+    m_getKtDriveLost = false;
+    m_perfDriveLost = false;
     m_registerWriteBatch = -1;
     m_registerWritesInFlight.clear();
     m_writeGraceTimer->stop();
@@ -4514,7 +5595,9 @@ void MainWindow::updateUiState()
     const bool trajActive = m_trajSession && m_trajSession->isActive();
     const bool freqActive = m_freqSession && m_freqSession->isActive();
     const bool bwActive = m_bwSession && m_bwSession->isActive();
-    const bool automatedActive = trajActive || freqActive || bwActive;
+    const bool getKtActive = m_getKtSession && m_getKtSession->isActive();
+    const bool perfActive = this->perfActive();
+    const bool automatedActive = trajActive || freqActive || bwActive || getKtActive || perfActive;
     // One test is written at a time, and none starts while one is being written.
     const bool saving = testSaving();
     const bool anyTest = liveActive || automatedActive;
@@ -4532,30 +5615,35 @@ void MainWindow::updateUiState()
     updateConnectionDot();
     ui->NodeIdComboBox->setEnabled(connected && !anyTest && !driveBusy);
 
-    // The other tests arrive in later stages, so they cannot be run yet even with a
-    // drive connected. Their conditions are still editable: they are saved between
-    // runs and are worth filling in before the bench devices are up.
-    const bool testsAvailable = false;
-    ui->GetKtRunTestPushButton->setEnabled(testsAvailable);
-    ui->PerfRunTestPushButton->setEnabled(testsAvailable);
-
     // Run Test doubles as Stop Test; only the finishing sequence leaves nothing to
     // press. Invalid conditions keep it blocked (REQ-TEST-05).
     m_trajConditionsValid = validateTrajRespConditions();
     ui->TrajRespRunTestPushButton->setEnabled(
             trajActive ? m_trajSession->state() != TrajRespSession::State::Finishing
                        : haveDrive && !driveBusy && !liveActive && !freqActive && !bwActive
-                               && !saving && m_trajConditionsValid);
+                               && !getKtActive && !perfActive && !saving && m_trajConditionsValid);
     m_freqConditionsValid = validateFreqRespConditions();
     ui->FreqRespRunTestPushButton->setEnabled(
             freqActive ? m_freqSession->state() != FreqRespSession::State::Finishing
                        : haveDrive && !driveBusy && !liveActive && !trajActive && !bwActive
-                               && !saving && m_freqConditionsValid);
+                               && !getKtActive && !perfActive && !saving && m_freqConditionsValid);
     m_bwConditionsValid = validateBandwidthConditions();
     ui->BwRunTestPushButton->setEnabled(
             bwActive ? m_bwSession->state() != FreqRespSession::State::Finishing
                      : haveDrive && !driveBusy && !liveActive && !trajActive && !freqActive
-                               && !saving && m_bwConditionsValid);
+                               && !getKtActive && !perfActive && !saving && m_bwConditionsValid);
+    m_getKtConditionsValid = validateGetKtConditions();
+    ui->GetKtRunTestPushButton->setEnabled(
+            getKtActive ? m_getKtSession->state() != GetKtSession::State::Finishing
+                        : haveDrive && !driveBusy && !liveActive && !trajActive && !freqActive
+                                && !bwActive && !perfActive && !saving && m_getKtConditionsValid);
+    m_perfConditionsValid = validatePerfConditions();
+    // Between stages the session is idle while the instruction is open; the button is
+    // Stop Test all the same.
+    ui->PerfRunTestPushButton->setEnabled(
+            perfActive ? m_perfSession->state() != PerformanceSession::State::Finishing
+                       : haveDrive && !driveBusy && !liveActive && !trajActive && !freqActive
+                               && !bwActive && !getKtActive && !saving && m_perfConditionsValid);
     // Why Run Test cannot be pressed, under the button itself.
     const auto showRunHint = [](QLabel *label, const QString &reason) {
         label->setText(reason);
@@ -4564,15 +5652,28 @@ void MainWindow::updateUiState()
     showRunHint(ui->TrajRespRunHintLabel,
                 trajActive ? QString()
                            : runBlockedReason(m_trajConditionsValid,
-                                              liveActive || freqActive || bwActive));
+                                              liveActive || freqActive || bwActive
+                                                      || getKtActive || perfActive));
     showRunHint(ui->FreqRespRunHintLabel,
                 freqActive ? QString()
                            : runBlockedReason(m_freqConditionsValid,
-                                              liveActive || trajActive || bwActive));
+                                              liveActive || trajActive || bwActive
+                                                      || getKtActive || perfActive));
     showRunHint(ui->BwRunHintLabel,
                 bwActive ? QString()
                          : runBlockedReason(m_bwConditionsValid,
-                                            liveActive || trajActive || freqActive));
+                                            liveActive || trajActive || freqActive
+                                                    || getKtActive || perfActive));
+    showRunHint(ui->GetKtRunHintLabel,
+                getKtActive ? QString()
+                            : runBlockedReason(m_getKtConditionsValid,
+                                               liveActive || trajActive || freqActive
+                                                       || bwActive || perfActive));
+    showRunHint(ui->PerfRunHintLabel,
+                perfActive ? QString()
+                           : runBlockedReason(m_perfConditionsValid,
+                                              liveActive || trajActive || freqActive
+                                                      || bwActive || getKtActive));
 
     // Run doubles as Stop, so it stays usable while starting; only the moment the
     // drive is being switched off leaves nothing to press.
@@ -4588,9 +5689,6 @@ void MainWindow::updateUiState()
     // Live Test cannot be opened without a drive.
     setComboItemEnabled(ui->NewTestComboBox, kNewTestLiveTest, haveDrive,
                         tr("Connect an actuator to open Live Test."));
-    // Get k_t and Performance have no working test behind their pages yet.
-    for (const int row : {kNewTestGetKt, kNewTestPerformance})
-        setComboItemEnabled(ui->NewTestComboBox, row, false, tr("This test is not available yet."));
     updateBenchAvailability();
 
     // The results card acts on the stored test it shows.
@@ -4660,7 +5758,9 @@ void MainWindow::closeEvent(QCloseEvent *event)
     const bool trajActive = m_trajSession->isActive();
     const bool freqActive = m_freqSession->isActive();
     const bool bwActive = m_bwSession->isActive();
-    const bool automatedActive = trajActive || freqActive || bwActive;
+    const bool getKtActive = m_getKtSession->isActive();
+    const bool perfRunning = m_perfSession->isActive();
+    const bool automatedActive = trajActive || freqActive || bwActive || getKtActive || perfRunning;
     if ((m_liveSession->isActive() || automatedActive) && !m_closeWaitExpired) {
         if (!m_closePending) {
             if (trajActive
@@ -4690,11 +5790,31 @@ void MainWindow::closeEvent(QCloseEvent *event)
                 event->ignore();
                 return;
             }
+            if (getKtActive
+                && QMessageBox::question(this, tr("Get k_t"),
+                                         tr("A Get k_t test is running. Stop it and close the "
+                                            "program? The data collected so far will be "
+                                            "discarded."))
+                        != QMessageBox::Yes) {
+                event->ignore();
+                return;
+            }
+            if (perfRunning
+                && QMessageBox::question(this, tr("Performance"),
+                                         tr("A Performance test is running. Stop it and close "
+                                            "the program? The data collected so far will be "
+                                            "discarded."))
+                        != QMessageBox::Yes) {
+                event->ignore();
+                return;
+            }
             m_closePending = true;
             m_liveSession->stop();
             m_trajSession->stop();
             m_freqSession->stop();
             m_bwSession->stop();
+            m_getKtSession->stop();
+            m_perfSession->stop();
             showStatusMessage(automatedActive ? tr("Stopping the test before closing...")
                                               : tr("Stopping Live Test before closing..."));
             QTimer::singleShot(automatedActive ? kTrajCloseWaitMs : kCloseWaitMs, this, [this] {
@@ -4711,6 +5831,8 @@ void MainWindow::closeEvent(QCloseEvent *event)
     m_trajSaveWatcher->waitForFinished();
     m_freqSaveWatcher->waitForFinished();
     m_bwSaveWatcher->waitForFinished();
+    m_getKtSaveWatcher->waitForFinished();
+    m_perfSaveWatcher->waitForFinished();
     saveSettings();
     // The link below closes with its signals blocked, so a session the wait above
     // gave up on is shut down here rather than through DriveLink::aboutToClose.
@@ -4718,6 +5840,8 @@ void MainWindow::closeEvent(QCloseEvent *event)
     m_trajSession->shutdown();
     m_freqSession->shutdown();
     m_bwSession->shutdown();
+    m_getKtSession->shutdown();
+    m_perfSession->shutdown();
     // Nothing is shown for a link closed on the way out.
     {
         const QSignalBlocker blocker(m_link);

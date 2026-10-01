@@ -52,10 +52,15 @@ set(PROJECT_SOURCES
     analysis/bandwidth_analysis.h
     analysis/freq_resp_analysis.cpp
     analysis/freq_resp_analysis.h
+    analysis/get_kt_analysis.cpp
+    analysis/get_kt_analysis.h
+    analysis/performance_analysis.cpp
+    analysis/performance_analysis.h
     analysis/transient_analysis.cpp
     analysis/transient_analysis.h
     analysis/traj_resp_analysis.cpp
     analysis/traj_resp_analysis.h
+    analysis/window_mean.h
 
     control/bandwidth.cpp
     control/bandwidth.h
@@ -67,8 +72,22 @@ set(PROJECT_SOURCES
     control/freq_response_session.h
     control/freq_response_worker.cpp
     control/freq_response_worker.h
+    control/get_kt.cpp
+    control/get_kt.h
+    control/get_kt_session.cpp
+    control/get_kt_session.h
+    control/get_kt_worker.cpp
+    control/get_kt_worker.h
     control/live_test_session.cpp
     control/live_test_session.h
+    control/performance.cpp
+    control/performance.h
+    control/performance_session.cpp
+    control/performance_session.h
+    control/performance_worker.cpp
+    control/performance_worker.h
+    control/register_test_session.cpp
+    control/register_test_session.h
     control/safety_monitor.cpp
     control/safety_monitor.h
     control/test_recording.cpp
@@ -94,6 +113,10 @@ set(PROJECT_SOURCES
     storage/csv_reader.h
     storage/freq_resp_files.cpp
     storage/freq_resp_files.h
+    storage/get_kt_files.cpp
+    storage/get_kt_files.h
+    storage/performance_files.cpp
+    storage/performance_files.h
     storage/params_writer.cpp
     storage/params_writer.h
     storage/test_index.cpp

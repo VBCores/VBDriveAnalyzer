@@ -131,6 +131,10 @@ void PreferencesDialog::setConfig(const AppConfig &config)
     ui->MaxStatorTempSpinBox->setValue(config.safety.max_stator_temp_c);
     ui->MaxMcuTempSpinBox->setValue(config.safety.max_mcu_temp_c);
     ui->LongTestWarningSpinBox->setValue(config.safety.long_test_warning_minutes);
+    ui->StallMaxCurrentSpinBox->setValue(config.safety.stall_max_current);
+    ui->StallStepsSpinBox->setValue(config.safety.stall_steps);
+    ui->StallHoldTimeSpinBox->setValue(config.safety.stall_hold_time_s);
+    ui->StallPositionToleranceSpinBox->setValue(config.safety.stall_position_tolerance);
 
     retranslateDynamicTexts();
 }
@@ -199,6 +203,10 @@ void PreferencesDialog::applyChanges()
     m_config.safety.max_stator_temp_c = ui->MaxStatorTempSpinBox->value();
     m_config.safety.max_mcu_temp_c = ui->MaxMcuTempSpinBox->value();
     m_config.safety.long_test_warning_minutes = ui->LongTestWarningSpinBox->value();
+    m_config.safety.stall_max_current = ui->StallMaxCurrentSpinBox->value();
+    m_config.safety.stall_steps = ui->StallStepsSpinBox->value();
+    m_config.safety.stall_hold_time_s = ui->StallHoldTimeSpinBox->value();
+    m_config.safety.stall_position_tolerance = ui->StallPositionToleranceSpinBox->value();
 
     emit configApplied(m_config);
 }

@@ -172,7 +172,8 @@ private:
         QQueue<PendingAccess> queue;
         /// Sent and not yet answered, oldest first.
         QList<PendingAccess> inFlight;
-        /// Registers rejected so far, per write batch still in progress.
+        /// Registers not written so far, with the reason, per write batch still in
+        /// progress.
         QHash<int, QStringList> batchFailures;
         /// Next transfer id to try, and ids that may still be answered late, with the
         /// time (m_clock) they become usable again.

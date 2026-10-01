@@ -899,6 +899,113 @@
            </property>
           </widget>
          </item>
+         <item row="3" column="0">
+          <widget class="QLabel" name="StallMaxCurrentCaption">
+           <property name="text">
+            <string>Stall maximum current:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="3" column="1">
+          <widget class="QDoubleSpinBox" name="StallMaxCurrentSpinBox">
+           <property name="decimals">
+            <number>2</number>
+           </property>
+           <property name="minimum">
+            <double>0.1</double>
+           </property>
+           <property name="maximum">
+            <double>100</double>
+           </property>
+           <property name="singleStep">
+            <double>0.5</double>
+           </property>
+           <property name="suffix">
+            <string> A</string>
+           </property>
+           <property name="toolTip">
+            <string>The Stall stage of Performance raises the current up to this value, or to the actuator's max_i when that is lower.</string>
+           </property>
+          </widget>
+         </item>
+         <item row="4" column="0">
+          <widget class="QLabel" name="StallStepsCaption">
+           <property name="text">
+            <string>Stall steps:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="4" column="1">
+          <widget class="QSpinBox" name="StallStepsSpinBox">
+           <property name="minimum">
+            <number>1</number>
+           </property>
+           <property name="maximum">
+            <number>100</number>
+           </property>
+           <property name="toolTip">
+            <string>The number of equal current steps of the Stall stage.</string>
+           </property>
+          </widget>
+         </item>
+         <item row="5" column="0">
+          <widget class="QLabel" name="StallHoldTimeCaption">
+           <property name="text">
+            <string>Stall step duration:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="5" column="1">
+          <widget class="QDoubleSpinBox" name="StallHoldTimeSpinBox">
+           <property name="decimals">
+            <number>1</number>
+           </property>
+           <property name="minimum">
+            <double>0.2</double>
+           </property>
+           <property name="maximum">
+            <double>10</double>
+           </property>
+           <property name="singleStep">
+            <double>0.1</double>
+           </property>
+           <property name="suffix">
+            <string> s</string>
+           </property>
+           <property name="toolTip">
+            <string>How long each current step of the Stall stage is held.</string>
+           </property>
+          </widget>
+         </item>
+         <item row="6" column="0">
+          <widget class="QLabel" name="StallPositionToleranceCaption">
+           <property name="text">
+            <string>Stall position tolerance:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="6" column="1">
+          <widget class="QDoubleSpinBox" name="StallPositionToleranceSpinBox">
+           <property name="decimals">
+            <number>3</number>
+           </property>
+           <property name="minimum">
+            <double>0.01</double>
+           </property>
+           <property name="maximum">
+            <double>6.3</double>
+           </property>
+           <property name="singleStep">
+            <double>0.05</double>
+           </property>
+           <property name="suffix">
+            <string> rad</string>
+           </property>
+           <property name="toolTip">
+            <string>The Stall stage is stopped when the shaft moves further than this from where the stage began: it is not locked. Backlash and the twist of the coupling must stay inside it.</string>
+           </property>
+          </widget>
+         </item>
         </layout>
        </item>
        <item>

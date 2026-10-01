@@ -413,7 +413,8 @@ void DriveLink::complete(quint8 nodeId, const PendingAccess &request, bool ok,
         if (!ok) {
             auto node = m_nodes.find(nodeId);
             if (node != m_nodes.end())
-                node->batchFailures[request.batchId] << request.name;
+                node->batchFailures[request.batchId]
+                        << QStringLiteral("%1 (%2)").arg(request.name, error);
         }
     } else {
         emit registerRead(nodeId, request.name, value, ok, error);
@@ -429,8 +430,8 @@ void DriveLink::complete(quint8 nodeId, const PendingAccess &request, bool ok,
         const bool batchOk = failures.isEmpty();
         const QString message = batchOk
                 ? QString()
-                : tr("These registers were rejected by the actuator: %1")
-                          .arg(failures.join(QStringLiteral(", ")));
+                : tr("These registers were not written: %1")
+                          .arg(failures.join(QStringLiteral("; ")));
         emit writeBatchFinished(nodeId, request.batchId, batchOk, message);
     }
 

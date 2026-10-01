@@ -193,6 +193,11 @@ void ConfigManager::sanitize(AppConfig *config)
     clampToDefault(safety.max_mcu_temp_c, 0.0, 250.0, defaults.safety.max_mcu_temp_c);
     clampToDefault(safety.long_test_warning_minutes, 1, 1440,
                    defaults.safety.long_test_warning_minutes);
+    clampToDefault(safety.stall_max_current, 0.1, 100.0, defaults.safety.stall_max_current);
+    clampToDefault(safety.stall_steps, 1, 100, defaults.safety.stall_steps);
+    clampToDefault(safety.stall_hold_time_s, 0.2, 10.0, defaults.safety.stall_hold_time_s);
+    clampToDefault(safety.stall_position_tolerance, 0.01, 6.3,
+                   defaults.safety.stall_position_tolerance);
 
     StorageSettings &storage = config->storage;
     clampToDefault(storage.log_rate_hz, 1, 1000, defaults.storage.log_rate_hz);
@@ -267,6 +272,13 @@ AppConfig ConfigManager::loadConfig(const QString &path, QString *message, LoadS
                         readDouble(safetyNode, "max_mcu_temp_c", safety.max_mcu_temp_c);
                 safety.long_test_warning_minutes = readInt(
                         safetyNode, "long_test_warning_minutes", safety.long_test_warning_minutes);
+                safety.stall_max_current =
+                        readDouble(safetyNode, "stall_max_current", safety.stall_max_current);
+                safety.stall_steps = readInt(safetyNode, "stall_steps", safety.stall_steps);
+                safety.stall_hold_time_s =
+                        readDouble(safetyNode, "stall_hold_time_s", safety.stall_hold_time_s);
+                safety.stall_position_tolerance = readDouble(
+                        safetyNode, "stall_position_tolerance", safety.stall_position_tolerance);
 
                 StorageSettings &storage = config.storage;
                 const YAML::Node storageNode = root["storage"];
@@ -303,6 +315,12 @@ AppConfig ConfigManager::loadConfig(const QString &path, QString *message, LoadS
                 c.performance.ref_velocity =
                         readDouble(perfNode, "ref_velocity", c.performance.ref_velocity);
                 c.performance.kd = readDouble(perfNode, "kd", c.performance.kd);
+                c.performance.stage_no_load =
+                        readBool(perfNode, "stage_no_load", c.performance.stage_no_load);
+                c.performance.stage_loaded =
+                        readBool(perfNode, "stage_loaded", c.performance.stage_loaded);
+                c.performance.stage_stall =
+                        readBool(perfNode, "stage_stall", c.performance.stage_stall);
 
                 const YAML::Node bwNode = condNode ? condNode["bandwidth"] : YAML::Node();
                 c.bandwidth.ref_value = readInt(bwNode, "ref_value", c.bandwidth.ref_value);
@@ -431,7 +449,11 @@ bool ConfigManager::saveConfig(const QString &path, const AppConfig &config, QSt
         << "safety:\n"
         << "  max_stator_temp_c: " << safety.max_stator_temp_c << '\n'
         << "  max_mcu_temp_c: " << safety.max_mcu_temp_c << '\n'
-        << "  long_test_warning_minutes: " << safety.long_test_warning_minutes << '\n';
+        << "  long_test_warning_minutes: " << safety.long_test_warning_minutes << '\n'
+        << "  stall_max_current: " << safety.stall_max_current << '\n'
+        << "  stall_steps: " << safety.stall_steps << '\n'
+        << "  stall_hold_time_s: " << safety.stall_hold_time_s << '\n'
+        << "  stall_position_tolerance: " << safety.stall_position_tolerance << '\n';
 
     out << "\n# An empty recent_tests_path resolves at runtime.\n"
         << "storage:\n"
@@ -458,6 +480,9 @@ bool ConfigManager::saveConfig(const QString &path, const AppConfig &config, QSt
         << "    step_brake_current: " << c.performance.step_brake_current << '\n'
         << "    ref_velocity: " << c.performance.ref_velocity << '\n'
         << "    kd: " << c.performance.kd << '\n'
+        << "    stage_no_load: " << (c.performance.stage_no_load ? "true" : "false") << '\n'
+        << "    stage_loaded: " << (c.performance.stage_loaded ? "true" : "false") << '\n'
+        << "    stage_stall: " << (c.performance.stage_stall ? "true" : "false") << '\n'
         << "  bandwidth:\n"
         << "    ref_value: " << c.bandwidth.ref_value << '\n'
         << "    amplitude: " << c.bandwidth.amplitude << '\n'
