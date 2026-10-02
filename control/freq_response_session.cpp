@@ -7,8 +7,8 @@
 #include "transport/drive_link.h"
 
 namespace {
-/// Pause between the zero command and is_on = false, as in the prototype
-/// (REQ-TEST-11).
+/// Pause between the zero command and is_on = false (or the second zero command), as
+/// in the prototype (REQ-TEST-11).
 constexpr int kSettleMs = 500;
 } // namespace
 
@@ -40,6 +40,7 @@ FreqRespSession::~FreqRespSession()
 void FreqRespSession::setSafetyLimits(const SafetySettings &limits)
 {
     m_safety->setLimits(limits);
+    m_useIsOn = limits.use_is_on;
 }
 
 void FreqRespSession::setState(State state)
@@ -71,6 +72,13 @@ void FreqRespSession::start(quint8 nodeId, const FreqRespPlan &plan)
 
     setState(State::Preparing);
     m_safety->arm(nodeId);
+    // Without is_on the drive must be on already; the sweep starts at once, from a
+    // zero MIT command.
+    if (!m_useIsOn) {
+        m_link->sendMitCommand(nodeId, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+        startMotion();
+        return;
+    }
     // A MIT command does not switch a disabled drive on, so is_on comes first and its
     // acceptance is what starts the sweep.
     m_enableRequested = true;
@@ -199,6 +207,10 @@ void FreqRespSession::disable()
                 {{QString::fromLatin1(registers::kIsOn), RegisterValue::fromBool(false)}});
         return;
     }
+    // Nothing switches off a drive the run never disabled but the zero command, so it
+    // is sent once more after the settling time.
+    if (m_motionStarted && m_link->isOpen())
+        m_link->sendMitCommand(m_run.nodeId, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
     done();
 }
 

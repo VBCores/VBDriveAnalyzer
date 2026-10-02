@@ -93,6 +93,8 @@ constexpr double kLiveAmplitudeStep = 0.1;
 /// Live Test shows every value to hundredths, whatever the unit, matching the
 /// sliders' resolution.
 constexpr int kLiveDecimals = 2;
+/// Trajectory Response shows its amplitude to hundredths, whatever the unit.
+constexpr int kTrajRespAmplitudeDecimals = 2;
 
 /// How long a status bar message stays up.
 constexpr int kStatusMessageMs = 6000;
@@ -106,6 +108,8 @@ const QString kNoValue = QStringLiteral("—");
 
 /// Height of the VBCORES logo in the header, in logical pixels.
 constexpr int kLogoHeight = 20;
+/// Size of the status glyph at the head of the start page, in logical pixels.
+constexpr int kStartIconSize = 56;
 
 /// Share of a temperature limit from which the header shows the reading as a warning.
 constexpr double kTempWarningShare = 0.9;
@@ -299,10 +303,10 @@ MainWindow::MainWindow(TranslationController *translation, QWidget *parent)
 
     // Tagged before the first polish, so the stylesheet picks the variant up without
     // an explicit unpolish/polish round.
-    for (QPushButton *button : {ui->connectBtn, ui->GetKtRunTestPushButton,
-                                ui->PerfRunTestPushButton, ui->BwRunTestPushButton,
-                                ui->FreqRespRunTestPushButton, ui->TrajRespRunTestPushButton,
-                                ui->RunLiveTestPushButton}) {
+    for (QPushButton *button : {ui->connectBtn, ui->StartConnectPushButton,
+                                ui->GetKtRunTestPushButton, ui->PerfRunTestPushButton,
+                                ui->BwRunTestPushButton, ui->FreqRespRunTestPushButton,
+                                ui->TrajRespRunTestPushButton, ui->RunLiveTestPushButton}) {
         button->setProperty("variant", "primary");
     }
     for (QPushButton *button :
@@ -356,6 +360,21 @@ void MainWindow::setupNavigationUi()
     // Both close buttons lead back to the start page, which is the neutral state; the
     // results card's is wired with the card.
     connect(ui->closeComparePushButton, &QPushButton::clicked, this, &MainWindow::showStartPage);
+
+    // The start page repeats the header's Connect and the newest test of the list, and
+    // leads from a device that is missing to the settings it depends on.
+    connect(ui->StartConnectPushButton, &QPushButton::clicked, this, &MainWindow::onConnectClicked);
+    connect(ui->StartOpenLastPushButton, &QPushButton::clicked, this,
+            &MainWindow::openLatestResult);
+    for (QPushButton *button :
+         {ui->StartInterfaceConfigurePushButton, ui->StartActuatorConfigurePushButton,
+          ui->StartTestbenchConfigurePushButton}) {
+        // A row that comes and goes must not shift the texts beside it.
+        QSizePolicy policy = button->sizePolicy();
+        policy.setRetainSizeWhenHidden(true);
+        button->setSizePolicy(policy);
+        connect(button, &QPushButton::clicked, this, [this] { openPreferences(true); });
+    }
 
     ui->NewTestComboBox->setCurrentIndex(kNewTestPlaceholder);
     showPage(ui->page1_start);
@@ -497,7 +516,6 @@ void MainWindow::setupSpinBoxesUi()
         {ui->BwRefPositionVelocityRadioButton, &MainWindow::refreshBandwidthUnits},
         {ui->BwRefVelocityRadioButton, &MainWindow::refreshBandwidthUnits},
         {ui->TrajRespRefPositionRadioButton, &MainWindow::refreshTrajRespUnits},
-        {ui->TrajRespRefPositionVelocityRadioButton, &MainWindow::refreshTrajRespUnits},
         {ui->TrajRespRefVelocityRadioButton, &MainWindow::refreshTrajRespUnits},
         {ui->TrajRespRefTorqueRadioButton, &MainWindow::refreshTrajRespUnits},
     };
@@ -873,7 +891,6 @@ void MainWindow::retranslateDynamicTexts()
     ui->verLbl->setText(QStringLiteral("v") + QStringLiteral(VBDRIVEANALYZER_VERSION));
     lockConnectButtonWidth();
     updateHeaderLabels();
-    updateStartPage();
     updateUiState();
 }
 
@@ -1031,10 +1048,7 @@ void MainWindow::restoreConditions()
     ui->FreqRespKpSpinBox->setValue(c.freq_resp.kp);
     ui->FreqRespKdSpinBox->setValue(c.freq_resp.kd);
 
-    checkRefValueRadio(static_cast<RefValue>(c.traj_resp.ref_value),
-                       ui->TrajRespRefPositionRadioButton,
-                       ui->TrajRespRefPositionVelocityRadioButton,
-                       ui->TrajRespRefVelocityRadioButton, ui->TrajRespRefTorqueRadioButton);
+    checkTrajRespRefValue(static_cast<RefValue>(c.traj_resp.ref_value));
     switch (static_cast<TrajForm>(c.traj_resp.traj_form)) {
     case TrajForm::Sine:
         ui->TrajRespFormSineRadioButton->setChecked(true);
@@ -1123,9 +1137,7 @@ void MainWindow::storeConditions()
     c.freq_resp.kp = ui->FreqRespKpSpinBox->value();
     c.freq_resp.kd = ui->FreqRespKdSpinBox->value();
 
-    c.traj_resp.ref_value = static_cast<int>(refValueFromRadios(
-            ui->TrajRespRefPositionRadioButton, ui->TrajRespRefPositionVelocityRadioButton,
-            ui->TrajRespRefVelocityRadioButton, ui->TrajRespRefTorqueRadioButton));
+    c.traj_resp.ref_value = static_cast<int>(trajRespRefValue());
     if (ui->TrajRespFormSineRadioButton->isChecked())
         c.traj_resp.traj_form = static_cast<int>(TrajForm::Sine);
     else if (ui->TrajRespFormTriangleRadioButton->isChecked())
@@ -1207,13 +1219,33 @@ void MainWindow::refreshBandwidthUnits()
     updateBandwidthEstimate();
 }
 
+RefValue MainWindow::trajRespRefValue() const
+{
+    const RefValue ref = refValueFromRadios(ui->TrajRespRefPositionRadioButton, nullptr,
+                                            ui->TrajRespRefVelocityRadioButton,
+                                            ui->TrajRespRefTorqueRadioButton);
+    return ref == RefValue::Position && ui->DerivativeCheckBox->isChecked()
+                   ? RefValue::PositionVelocity
+                   : ref;
+}
+
+void MainWindow::checkTrajRespRefValue(RefValue ref)
+{
+    // Position with "+derivative" stands for POSITION with a velocity reference.
+    const bool derivative = ref == RefValue::PositionVelocity;
+    checkRefValueRadio(derivative ? RefValue::Position : ref, ui->TrajRespRefPositionRadioButton,
+                       nullptr, ui->TrajRespRefVelocityRadioButton,
+                       ui->TrajRespRefTorqueRadioButton);
+    ui->DerivativeCheckBox->setChecked(derivative);
+}
+
 void MainWindow::refreshTrajRespUnits()
 {
-    applyRefValue(refValueFromRadios(ui->TrajRespRefPositionRadioButton,
-                                     ui->TrajRespRefPositionVelocityRadioButton,
-                                     ui->TrajRespRefVelocityRadioButton,
-                                     ui->TrajRespRefTorqueRadioButton),
-                  ui->TrajRespAmplitudeSpinBox, ui->TrajRespKpSpinBox, ui->TrajRespKdSpinBox);
+    applyRefValue(trajRespRefValue(), ui->TrajRespAmplitudeSpinBox, ui->TrajRespKpSpinBox,
+                  ui->TrajRespKdSpinBox);
+    spinbox_setup::setDecimals(ui->TrajRespAmplitudeSpinBox, kTrajRespAmplitudeDecimals);
+    // "+derivative" only means anything for a position reference.
+    ui->DerivativeCheckBox->setEnabled(ui->TrajRespRefPositionRadioButton->isChecked());
     // A new unit or new drive limits must not unlock the gains of a run in progress.
     if (m_trajSession && m_trajSession->isActive()) {
         ui->TrajRespKpSpinBox->setEnabled(false);
@@ -1678,10 +1710,7 @@ bool MainWindow::validateTrajRespConditions()
 TrajRespSpec MainWindow::collectTrajRespSpec() const
 {
     TrajRespSpec spec;
-    spec.ref = refValueFromRadios(ui->TrajRespRefPositionRadioButton,
-                                  ui->TrajRespRefPositionVelocityRadioButton,
-                                  ui->TrajRespRefVelocityRadioButton,
-                                  ui->TrajRespRefTorqueRadioButton);
+    spec.ref = trajRespRefValue();
     if (ui->TrajRespFormSineRadioButton->isChecked())
         spec.form = TrajForm::Sine;
     else if (ui->TrajRespFormTriangleRadioButton->isChecked())
@@ -4157,6 +4186,8 @@ void MainWindow::populateTestList(const QString &selectFolder)
                                        + tree->verticalScrollBar()->sizeHint().width(),
                                m_testListColumns->minimumViewWidth()));
     m_testListColumns->fit();
+    // Open Last Result on the start page follows the stored tests.
+    updateStartPage();
 }
 
 const storage::TestEntry *MainWindow::entryForItem(const QTreeWidgetItem *item) const
@@ -4197,6 +4228,30 @@ void MainWindow::openResultsCard(const storage::TestEntry &entry)
     m_resultsCard->open(entry);
     populateTestList(entry.folder);
     updateUiState();
+}
+
+const storage::TestEntry *MainWindow::latestTest() const
+{
+    const auto latest = std::max_element(m_tests.cbegin(), m_tests.cend(),
+                                         [](const storage::TestEntry &a,
+                                            const storage::TestEntry &b) {
+                                             return a.started < b.started;
+                                         });
+    return latest != m_tests.cend() ? &*latest : nullptr;
+}
+
+void MainWindow::openLatestResult()
+{
+    const storage::TestEntry *latest = latestTest();
+    if (!latest)
+        return;
+    // Copied: the card is opened from what m_tests holds now.
+    const storage::TestEntry entry = *latest;
+    {
+        const QSignalBlocker blocker(ui->CTestTypeComboBox);
+        ui->CTestTypeComboBox->setCurrentIndex(static_cast<int>(entry.type));
+    }
+    openResultsCard(entry);
 }
 
 void MainWindow::addTestToList(const storage::TestEntry &entry, bool open)
@@ -4424,11 +4479,8 @@ void MainWindow::runAgainTrajResp(const storage::TestParams &params, QStringList
 
     m_updatingWidgets = true;
     const RefValue ref = storedRefValue(params).value_or(RefValue::Position);
-    if (storedRefValue(params)) {
-        checkRefValueRadio(ref, ui->TrajRespRefPositionRadioButton,
-                           ui->TrajRespRefPositionVelocityRadioButton,
-                           ui->TrajRespRefVelocityRadioButton, ui->TrajRespRefTorqueRadioButton);
-    }
+    if (storedRefValue(params))
+        checkTrajRespRefValue(ref);
     switch (static_cast<TrajForm>(static_cast<int>(number("traj_form").value_or(0)))) {
     case TrajForm::Square:
         ui->TrajRespFormSquareRadioButton->setChecked(true);
@@ -4871,7 +4923,7 @@ void MainWindow::setMeasurementReadoutVisible(bool visible)
 
 // --- preferences --------------------------------------------------------------------------
 
-void MainWindow::onPreferencesClicked()
+void MainWindow::openPreferences(bool connectionTab)
 {
     // Cancel has to undo everything, including what Apply already put into effect,
     // so the configuration as it was on opening is kept here and re-applied.
@@ -4881,6 +4933,8 @@ void MainWindow::onPreferencesClicked()
     PreferencesDialog dialog(this);
     dialog.setConfig(m_config);
     dialog.setConnectionLocked(m_link->isOpen());
+    if (connectionTab)
+        dialog.showConnectionTab();
     connect(&dialog, &PreferencesDialog::configApplied, this,
             [this, &applied](const AppConfig &config) {
                 applied = true;
@@ -4960,8 +5014,7 @@ void MainWindow::setupHeaderUi()
     connect(ui->connectBtn, &QPushButton::clicked, this, &MainWindow::onConnectClicked);
     connect(ui->NodeIdComboBox, &QComboBox::currentIndexChanged, this,
             &MainWindow::onNodeIdSelected);
-    connect(ui->PreferencesPushButton, &QPushButton::clicked, this,
-            &MainWindow::onPreferencesClicked);
+    connect(ui->PreferencesPushButton, &QPushButton::clicked, this, [this] { openPreferences(); });
 }
 
 void MainWindow::updateConnectionDot()
@@ -5004,6 +5057,7 @@ void MainWindow::lockConnectButtonWidth()
     }
     button->setText(current);
     button->setFixedWidth(widest);
+    ui->StartConnectPushButton->setFixedWidth(widest);
 }
 
 void MainWindow::onConnectClicked()
@@ -5060,8 +5114,8 @@ void MainWindow::requestDisconnect()
         disconnectLink();
         return;
     }
-    // Stop takes the set-point off, restores what the test changed and writes is_on =
-    // false; the session going idle, seen in onLiveSessionStateChanged() or
+    // Stop takes the set-point off, restores what the test changed and, when is_on is
+    // used, writes is_on = false; the session going idle, seen in onLiveSessionStateChanged() or
     // onTrajRespStateChanged(), is what lets the link close. A Trajectory Response
     // run then asks whether to keep its data, as after any other stop.
     m_disconnectPending = true;
@@ -5085,7 +5139,7 @@ void MainWindow::disconnectLink()
     m_disconnectPending = false;
     m_disconnectTimer->stop();
     // A session still active here is shut down by DriveLink::aboutToClose, which
-    // sends is_on = false without waiting for the answer.
+    // sends the zero command (and is_on = false) without waiting for the answer.
     m_link->closeLink();
     showStatusMessage(tr("Disconnected."));
 }
@@ -5149,7 +5203,6 @@ void MainWindow::onBenchAvailabilityChanged(bool brake, bool sensor)
         }
     }
 
-    updateStartPage();
     updateUiState();  // greys out the brake and the DYN-200 signals, or enables them
 
     // A DYN-200 signal the combo had to give up comes back with the sensor.
@@ -5266,7 +5319,6 @@ void MainWindow::onDiscoveryFinished(const QVector<DriveProbe> &drives,
 
     m_pollTimer->start();
     m_headerTimer->start();
-    updateStartPage();
     updateUiState();
     showStatusMessage(drives.isEmpty()
                               ? tr("Connected to the testbench board; no actuator found on %1.")
@@ -5298,7 +5350,6 @@ void MainWindow::onDriveDiscovered(const DriveProbe &drive)
     // Into an empty list, the first actuator becomes the current one through the
     // combo's own index change.
     addDrive(drive.nodeId, drive.model);
-    updateStartPage();
     updateUiState();
     showStatusMessage(drive.fault
                               ? tr("Actuator %1 (node %2) appeared on the bus and reports a fault.")
@@ -5552,7 +5603,6 @@ void MainWindow::onLinkClosed()
         showStartPage();
 
     updateHeaderLabels();
-    updateStartPage();
     updateUiState();
 }
 
@@ -5663,35 +5713,148 @@ void MainWindow::updateHeaderLabels()
 
 void MainWindow::updateStartPage()
 {
+    const CanSettings &can = m_config.can;
+    const bool haveDrive = m_connected && m_currentNode >= 0 && !m_waitingForRestart;
+    const bool benchReady = m_benchTorqueSensorConnected && m_benchBrakeConnected;
+
+    // The headline: what can be done right now, in the colours of the header dot.
+    const char *state = "busy";
+    QString glyph = QStringLiteral("warning_white");
+    QString title;
+    QString subtitle;
+    if (m_disconnectPending) {
+        glyph = QStringLiteral("plug_white");
+        title = tr("Disconnecting...");
+        subtitle = tr("The link closes once the actuator has been switched off.");
+    } else if (m_connecting) {
+        glyph = QStringLiteral("plug_white");
+        title = tr("Connecting...");
+        subtitle = tr("Listening for actuators on %1...").arg(can.drive_interface);
+    } else if (!m_connected) {
+        state = "";
+        glyph = QStringLiteral("plug_white");
+        title = tr("No actuator connected");
+        subtitle = tr("Connect to start a new test. Previous results can be viewed without "
+                      "a connection.");
+    } else if (m_waitingForRestart) {
+        title = tr("The actuator is restarting");
+        subtitle = tr("It is picked up again as soon as it is back on the bus.");
+    } else if (!haveDrive) {
+        title = tr("No actuator found");
+        subtitle = tr("An actuator is picked up as soon as it appears on %1.")
+                           .arg(can.drive_interface);
+    } else if (!benchReady) {
+        title = tr("Testbench is not fully ready");
+        subtitle = tr("Tests that need the missing devices are not available. Check the "
+                      "physical connection or configure the devices below.");
+    } else {
+        state = "on";
+        glyph = QStringLiteral("ready_white");
+        title = tr("Testbench is ready");
+        subtitle = tr("Choose a test in the New Test list on the left.");
+    }
+    ui->StartTitleLabel->setText(title);
+    ui->StartSubtitleLabel->setText(subtitle);
+
+    // Redrawn only when it changes: this runs with every updateUiState().
+    QLabel *icon = ui->StartStatusIconLabel;
+    const QString iconKey = glyph + QLatin1Char('/') + QLatin1String(state) + QLatin1Char('/')
+            + m_config.ui.theme;
+    if (iconKey != m_startIconKey) {
+        m_startIconKey = iconKey;
+        icon->setPixmap(ThemeManager::statusIcon(glyph, m_config.ui.theme, QLatin1String(state),
+                                                 kStartIconSize, icon->devicePixelRatioF()));
+    }
+
+    // Until there is a link, Connect stands in for the header's, whose caption and
+    // availability updateUiState() has just set.
+    ui->StartConnectPushButton->setVisible(!m_connected);
+    ui->StartConnectPushButton->setText(ui->connectBtn->text());
+    ui->StartConnectPushButton->setEnabled(ui->connectBtn->isEnabled());
+
+    const storage::TestEntry *latest = latestTest();
+    ui->StartOpenLastPushButton->setVisible(latest != nullptr);
+    if (latest) {
+        ui->StartOpenLastPushButton->setToolTip(
+                tr("%1: %2, %3 %4")
+                        .arg(ui->CTestTypeComboBox->itemText(static_cast<int>(latest->type)),
+                             latest->testName, latest->date, latest->time));
+    }
+
+    // The TESTBENCH card, a row per device. A row that needs attention offers the
+    // connection settings, except while the link is opening or closing.
+    const bool linkBusy = m_connecting || m_disconnectPending;
+    const auto showRow = [linkBusy](QLabel *dot, QLabel *text, QPushButton *configure,
+                                    const char *rowState, const QString &detail,
+                                    const QString &reason = QString()) {
+        setStyleState(dot, rowState);
+        text->setText(detail);
+        text->setToolTip(reason);
+        configure->setVisible(!linkBusy && qstrcmp(rowState, "busy") == 0);
+    };
+    const QString notConnected = tr("Not connected");
+
+    // The interfaces are checked before connecting too, so a missing adapter shows here
+    // and not first as a failed connection.
+    QStringList interfaces{can.drive_interface};
+    if (!can.bench_interface.isEmpty() && can.bench_interface != can.drive_interface)
+        interfaces << can.bench_interface;
+    const QString interfaceText = can.bench_interface.isEmpty()
+            ? tr("%1 (actuator)").arg(can.drive_interface)
+            : tr("%1 (actuator), %2 (testbench)").arg(can.drive_interface, can.bench_interface);
+    QStringList problems;
+    if (!m_connected && !linkBusy) {
+        for (const QString &name : std::as_const(interfaces)) {
+            const QString problem = CanInterfaceList::describe(name).problem();
+            if (!problem.isEmpty())
+                problems << problem;
+        }
+    }
+    if (!problems.isEmpty()) {
+        showRow(ui->StartInterfaceDotLabel, ui->StartInterfaceStateLabel,
+                ui->StartInterfaceConfigurePushButton, "busy",
+                problems.first().section(QLatin1Char('\n'), 0, 0),
+                problems.join(QStringLiteral("\n\n")));
+    } else {
+        showRow(ui->StartInterfaceDotLabel, ui->StartInterfaceStateLabel,
+                ui->StartInterfaceConfigurePushButton,
+                m_connected && !linkBusy ? "on" : linkBusy ? "busy" : "", interfaceText);
+    }
+
+    QLabel *actuatorDot = ui->StartActuatorDotLabel;
+    QLabel *actuatorText = ui->StartActuatorStateLabel;
+    QPushButton *actuatorConfigure = ui->StartActuatorConfigurePushButton;
+    if (haveDrive) {
+        showRow(actuatorDot, actuatorText, actuatorConfigure, "on",
+                tr("Node ID: %1, Model: %2")
+                        .arg(m_currentNode)
+                        .arg(m_drives.value(static_cast<quint8>(m_currentNode)).model));
+    } else if (m_waitingForRestart) {
+        showRow(actuatorDot, actuatorText, actuatorConfigure, "busy",
+                tr("Node ID: %1, restarting").arg(m_currentNode));
+    } else if (m_connected) {
+        showRow(actuatorDot, actuatorText, actuatorConfigure, "busy", notConnected,
+                tr("No actuator answered on %1.").arg(can.drive_interface));
+    } else {
+        showRow(actuatorDot, actuatorText, actuatorConfigure, linkBusy ? "busy" : "",
+                linkBusy ? tr("Searching...") : notConnected);
+    }
+
+    // The board relays the DYN-200 and drives the brake. Up without torque readings it
+    // still needs attention, and the reason says why.
+    QLabel *benchDot = ui->StartTestbenchDotLabel;
+    QLabel *benchText = ui->StartTestbenchStateLabel;
+    QPushButton *benchConfigure = ui->StartTestbenchConfigurePushButton;
     if (!m_connected) {
-        // The same source strings as mainwindow.ui, so they translate identically.
-        ui->StartNoActuatorLabel->setText(tr("No actuator connected"));
-        ui->StartConnectHintLabel->setText(
-                tr("Press the Connect button in the top-left corner to start a new test"));
-        ui->StartViewResultsHintLabel->setText(tr("You can still view previous results"));
-        return;
+        showRow(benchDot, benchText, benchConfigure, linkBusy ? "busy" : "",
+                linkBusy ? tr("Searching...") : notConnected);
+    } else if (m_benchBrakeConnected) {
+        showRow(benchDot, benchText, benchConfigure, m_benchTorqueSensorConnected ? "on" : "busy",
+                tr("Node ID: %1").arg(can.bench_node_id), m_benchLink->missingReason());
+    } else {
+        showRow(benchDot, benchText, benchConfigure, "busy", notConnected,
+                m_benchLink->missingReason());
     }
-
-    QStringList missing;
-    if (m_drives.isEmpty())
-        missing << tr("actuator");
-    if (!m_benchTorqueSensorConnected)
-        missing << tr("torque sensor");
-    if (!m_benchBrakeConnected)
-        missing << tr("brake");
-
-    if (missing.isEmpty()) {
-        ui->StartNoActuatorLabel->setText(
-                tr("Actuator and all the testbench devices are connected"));
-        ui->StartConnectHintLabel->setText(tr("You can start any test you want"));
-        ui->StartViewResultsHintLabel->setText(tr("You also can view previous results"));
-        return;
-    }
-    ui->StartNoActuatorLabel->setText(tr("Testbench is not fully ready"));
-    ui->StartConnectHintLabel->setText(
-            tr("These devices are not connected: %1").arg(missing.join(QStringLiteral(", "))));
-    ui->StartViewResultsHintLabel->setText(
-            tr("Check physical connection or configure devices in Preferences dialog"));
 }
 
 // --- state ---------------------------------------------------------------------------------
@@ -5724,6 +5887,7 @@ void MainWindow::updateUiState()
                                     : m_connecting    ? tr("Connecting...")
                                                       : tr("Connect"));
     updateConnectionDot();
+    updateStartPage();
     ui->NodeIdComboBox->setEnabled(connected && !anyTest && !driveBusy);
 
     // Run Test doubles as Stop Test; only the finishing sequence leaves nothing to
@@ -5880,8 +6044,8 @@ void MainWindow::showStatusMessage(const QString &message)
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
-    // A running test is switched off first; the window closes once is_on = false has
-    // been answered, or when the wait runs out.
+    // A running test is switched off first; the window closes once the test is idle
+    // (is_on = false answered, when is_on is used), or when the wait runs out.
     const bool trajActive = m_trajSession->isActive();
     const bool freqActive = m_freqSession->isActive();
     const bool bwActive = m_bwSession->isActive();

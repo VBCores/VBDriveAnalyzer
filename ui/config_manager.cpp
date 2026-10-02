@@ -279,6 +279,7 @@ AppConfig ConfigManager::loadConfig(const QString &path, QString *message, LoadS
                         readDouble(safetyNode, "stall_hold_time_s", safety.stall_hold_time_s);
                 safety.stall_position_tolerance = readDouble(
                         safetyNode, "stall_position_tolerance", safety.stall_position_tolerance);
+                safety.use_is_on = readBool(safetyNode, "use_is_on", safety.use_is_on);
 
                 StorageSettings &storage = config.storage;
                 const YAML::Node storageNode = root["storage"];
@@ -453,7 +454,8 @@ bool ConfigManager::saveConfig(const QString &path, const AppConfig &config, QSt
         << "  stall_max_current: " << safety.stall_max_current << '\n'
         << "  stall_steps: " << safety.stall_steps << '\n'
         << "  stall_hold_time_s: " << safety.stall_hold_time_s << '\n'
-        << "  stall_position_tolerance: " << safety.stall_position_tolerance << '\n';
+        << "  stall_position_tolerance: " << safety.stall_position_tolerance << '\n'
+        << "  use_is_on: " << (safety.use_is_on ? "true" : "false") << '\n';
 
     out << "\n# An empty recent_tests_path resolves at runtime.\n"
         << "storage:\n"

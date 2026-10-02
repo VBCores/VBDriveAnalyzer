@@ -14,6 +14,7 @@
 
 #include <QMutexLocker>
 
+#include <chrono>
 #include <cstring>
 
 namespace {
@@ -23,6 +24,19 @@ using AccessResponse = uavcan_register_Access_Response_1_0;
 using Heartbeat = uavcan_node_Heartbeat_1_0;
 using FocState = voltbro_foc_State_1_0;
 using FocMit = voltbro_foc_MIT_1_0;
+
+/// A system clock instant in microseconds, as the kernel stamps received frames, on
+/// the steady clock instead. The two differ by a constant unless the system clock is
+/// stepped, so the difference is taken anew for each sample.
+qint64 steadyFromSystemUs(std::uint64_t systemUs)
+{
+    using namespace std::chrono;
+    const qint64 systemNow =
+            duration_cast<microseconds>(system_clock::now().time_since_epoch()).count();
+    const qint64 steadyNow =
+            duration_cast<microseconds>(steady_clock::now().time_since_epoch()).count();
+    return steadyNow - (systemNow - static_cast<qint64>(systemUs));
+}
 
 /// uavcan.register.Value string arm tag; registers_utils.hpp covers the others.
 constexpr std::uint8_t kRegisterStringTag = 1U;
@@ -192,6 +206,9 @@ void CyphalBridge::subscribeAll()
         sample.position = state.pos.radian;
         sample.velocity = state.vel.radian_per_second;
         sample.torque = state._torq.newton_meter;
+        // The transfer carries the kernel's reception stamp (LinuxCAN), on the clock
+        // the tests time their rows by.
+        sample.host_us = steadyFromSystemUs(transfer->timestamp_usec);
 
         const auto nodeId = static_cast<quint8>(transfer->metadata.remote_node_id);
         QMutexLocker locker(&m_telemetryMutex);

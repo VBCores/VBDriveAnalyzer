@@ -21,7 +21,8 @@ class TrajectoryWorker;
 /// command, and every way out - the Stop button, a safety limit, a fault, the link
 /// closing, the window closing - goes through the same stopMotion(): the command
 /// thread is stopped, a command with zero torque and zero gains is sent, the brake is
-/// released and is_on = false is written.
+/// released and is_on = false is written. With SafetySettings::use_is_on off, is_on is
+/// never written: the run starts at once from a zero command and ends with one.
 ///
 /// The brake current of the panel is applied only while the drive is Running and is
 /// taken off on every way out. Losing the testbench board while the brake holds a
@@ -104,6 +105,9 @@ private:
 
     int m_enableBatch = -1;
     int m_disableBatch = -1;
+    /// SafetySettings::use_is_on, and whether this run wrote is_on = true.
+    bool m_useIsOn = false;
+    bool m_enableRequested = false;
     /// Stop was pressed while the drive was still being enabled.
     bool m_stopRequested = false;
 };

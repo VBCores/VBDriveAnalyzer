@@ -30,7 +30,8 @@ class SafetyMonitor;
 /// safety limit, the link closing - goes through one finishing sequence (REQ-TEST-11):
 /// the command thread is joined, a zero command is sent, the drive gets half a second,
 /// the brake is released, the registers the run changed are written back and is_on =
-/// false is written.
+/// false is written. With SafetySettings::use_is_on off, an all-zero MIT command takes
+/// the place of each is_on write.
 ///
 /// Before enabling the drive the run reads the registers it was given, keeps them for
 /// the restore and writes the values that differ. Should the drive drop its heartbeat
@@ -104,9 +105,10 @@ protected:
     /// The 50 Hz status readings below have changed.
     virtual void statusUpdated() {}
     /// Whether the run writes is_on = true before it starts and is_on = false at the
-    /// end. A run that does not relies on the drive being on already, and is stopped
-    /// by the zero MIT command alone.
-    virtual bool switchesDrive() const { return true; }
+    /// end; SafetySettings::use_is_on as it was when the run started. A run that does
+    /// not relies on the drive being on already, starts with a zero MIT command and is
+    /// stopped by the zero command alone.
+    virtual bool switchesDrive() const { return m_runUsesIsOn; }
 
     void setRunning();
     /// Begins the finishing sequence. `completed` is true only when the recording
@@ -193,6 +195,9 @@ private:
     int m_restoreBatch = -1;
     int m_disableBatch = -1;
     bool m_enableRequested = false;
+    /// SafetySettings::use_is_on, and its value for the run in progress.
+    bool m_useIsOn = false;
+    bool m_runUsesIsOn = false;
     /// The first restore failed and is tried again once the drive is disabled.
     bool m_restoreRetryPending = false;
     bool m_restoreRetried = false;

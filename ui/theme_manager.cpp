@@ -166,7 +166,7 @@ const Tokens &lightTokens()
         /* buttonDisabledBorder */ QStringLiteral("#E2E8F0"),
         /* buttonDisabledText */ QStringLiteral("#A5B1C0"),
 
-        /* warning */ QStringLiteral("#B45309"),
+        /* warning */ QStringLiteral("#E5A93B"),
         /* success */ QStringLiteral("#15803D"),
 
         /* danger */ QStringLiteral("#C0392B"),
@@ -676,6 +676,23 @@ QIcon ThemeManager::icon(const QString &name, const QString &theme, int size)
     QIcon out;
     out.addPixmap(tinted(path, color(t.text), size), QIcon::Normal);
     out.addPixmap(tinted(path, color(t.buttonDisabledText), size), QIcon::Disabled);
+    return out;
+}
+
+QPixmap ThemeManager::statusIcon(const QString &name, const QString &theme,
+                                 const QString &state, int size, qreal devicePixelRatio)
+{
+    const Tokens &t = tokens(theme);
+    const QString &tint = state == QLatin1String("on")     ? t.success
+                        : state == QLatin1String("busy") ? t.warning
+                                                          : t.textMuted;
+    QPixmap out = QIcon(QStringLiteral(":/icons/%1.svg").arg(name))
+                          .pixmap(QSize(size, size), devicePixelRatio);
+    if (out.isNull())
+        return out;
+    QPainter painter(&out);
+    painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+    painter.fillRect(out.rect(), color(tint));
     return out;
 }
 

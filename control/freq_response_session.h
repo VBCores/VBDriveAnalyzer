@@ -44,7 +44,8 @@ struct FreqRespRun
 /// has been confirmed, and every way out - the last frequency done, Stop Test, a safety
 /// limit, the link closing - goes through one finishing sequence (REQ-TEST-11): the
 /// command thread is joined, a zero command is sent, the drive gets half a second, the
-/// brake is released and is_on = false is written.
+/// brake is released and is_on = false is written. With SafetySettings::use_is_on off,
+/// an all-zero MIT command takes the place of each is_on write.
 class FreqRespSession : public QObject
 {
     Q_OBJECT
@@ -102,7 +103,8 @@ private:
     /// done; `failure` is empty for a normal end or the user's Stop.
     void finish(bool completed, const QString &failure);
     void releaseMotion();
-    /// After the settling pause: the brake, then is_on = false.
+    /// After the settling pause: the brake, then is_on = false, or the zero command
+    /// once more when is_on was not written.
     void disable();
     void done();
     /// Takes the current off the brake regulator.
@@ -117,6 +119,8 @@ private:
     int m_enableBatch = -1;
     int m_disableBatch = -1;
     bool m_enableRequested = false;
+    /// SafetySettings::use_is_on.
+    bool m_useIsOn = false;
     bool m_motionStarted = false;
     /// Stop was asked for while is_on = true was in flight.
     bool m_cancelRequested = false;

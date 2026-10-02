@@ -34,6 +34,7 @@ LiveTestSession::~LiveTestSession()
 void LiveTestSession::setSafetyLimits(const SafetySettings &limits)
 {
     m_safety->setLimits(limits);
+    m_useIsOn = limits.use_is_on;
 }
 
 void LiveTestSession::setState(State state)
@@ -59,7 +60,15 @@ void LiveTestSession::start(quint8 nodeId, const TrajectoryParams &params)
     m_params = params;
     m_stopRequested = false;
     m_disableBatch = -1;
+    m_enableRequested = m_useIsOn;
     setState(State::Starting);
+    // Without is_on the drive must be on already; the run starts at once, from a zero
+    // command.
+    if (!m_enableRequested) {
+        m_link->sendMitCommand(nodeId, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+        startMotion();
+        return;
+    }
     // A MIT command does not switch a disabled drive on, so is_on comes first and its
     // acceptance is what starts the motion; see onWriteBatchFinished().
     m_enableBatch = m_link->writeRegisters(
@@ -113,7 +122,10 @@ void LiveTestSession::stop()
         return;
     case State::Running:
         stopMotion();
-        writeIsOn(false);
+        if (m_enableRequested)
+            writeIsOn(false);
+        else
+            setState(State::Idle);
         return;
     }
 }
@@ -173,8 +185,10 @@ void LiveTestSession::shutdown()
     // Sent at once rather than queued: the queue is dropped when the link closes, and
     // reads may still be in flight ahead of it. The bridge is open until after this
     // signal, so the request reaches the bus; its answer never will.
-    m_link->writeRegisterNow(m_nodeId, QString::fromLatin1(registers::kIsOn),
-                             RegisterValue::fromBool(false));
+    if (m_enableRequested) {
+        m_link->writeRegisterNow(m_nodeId, QString::fromLatin1(registers::kIsOn),
+                                 RegisterValue::fromBool(false));
+    }
     m_enableBatch = -1;
     m_disableBatch = -1;
     setState(State::Idle);

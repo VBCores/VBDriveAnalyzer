@@ -64,7 +64,6 @@ TrajectoryOutput command(const TrajRespSpec &spec, const Reference &reference);
 int completedPeriods(const TrajRespSpec &spec, double t);
 
 using test_recording::fillState;
-using test_recording::kNoStateTime;
 
 } // namespace traj_response
 

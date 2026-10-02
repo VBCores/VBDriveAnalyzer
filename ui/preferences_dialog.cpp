@@ -135,6 +135,7 @@ void PreferencesDialog::setConfig(const AppConfig &config)
     ui->StallStepsSpinBox->setValue(config.safety.stall_steps);
     ui->StallHoldTimeSpinBox->setValue(config.safety.stall_hold_time_s);
     ui->StallPositionToleranceSpinBox->setValue(config.safety.stall_position_tolerance);
+    ui->UseIsOnCheckBox->setChecked(config.safety.use_is_on);
 
     retranslateDynamicTexts();
 }
@@ -155,6 +156,11 @@ void PreferencesDialog::setConnectionLocked(bool locked)
         widget->setEnabled(!locked);
     }
     retranslateDynamicTexts();
+}
+
+void PreferencesDialog::showConnectionTab()
+{
+    ui->PreferencesTabWidget->setCurrentWidget(ui->ConnectionTab);
 }
 
 void PreferencesDialog::applyChanges()
@@ -207,6 +213,7 @@ void PreferencesDialog::applyChanges()
     m_config.safety.stall_steps = ui->StallStepsSpinBox->value();
     m_config.safety.stall_hold_time_s = ui->StallHoldTimeSpinBox->value();
     m_config.safety.stall_position_tolerance = ui->StallPositionToleranceSpinBox->value();
+    m_config.safety.use_is_on = ui->UseIsOnCheckBox->isChecked();
 
     emit configApplied(m_config);
 }

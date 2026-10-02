@@ -59,6 +59,7 @@ RegisterTestSession::~RegisterTestSession() = default;
 void RegisterTestSession::setSafetyLimits(const SafetySettings &limits)
 {
     m_safety->setLimits(limits);
+    m_useIsOn = limits.use_is_on;
 }
 
 void RegisterTestSession::setState(State state)
@@ -109,6 +110,7 @@ void RegisterTestSession::startSession(quint8 nodeId, const QVector<RegisterTarg
     m_busVoltage = kNaN;
     m_busCurrent = kNaN;
 
+    m_runUsesIsOn = m_useIsOn;
     m_targets = targets;
     m_originals.clear();
     m_restore.clear();
@@ -237,9 +239,10 @@ void RegisterTestSession::writeChangedRegisters()
 
 void RegisterTestSession::enable()
 {
-    // A run that leaves is_on alone starts at once; the zero MIT command of the
-    // finishing sequence is all that stops the drive afterwards.
+    // A run that leaves is_on alone starts at once, from a zero MIT command; the zero
+    // command of the finishing sequence is all that stops the drive afterwards.
     if (!switchesDrive()) {
+        m_link->sendMitCommand(m_nodeId, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
         startMotion();
         return;
     }

@@ -422,7 +422,7 @@
       <item>
        <widget class="QStackedWidget" name="MainStackedWidget">
         <property name="currentIndex">
-         <number>4</number>
+         <number>8</number>
         </property>
         <widget class="QWidget" name="page2_results">
          <layout class="QVBoxLayout" name="ResultsPageLayout">
@@ -2099,19 +2099,6 @@
                      </property>
                     </widget>
                    </item>
-                   <item>
-                    <spacer name="FreqRespProgressSpacer">
-                     <property name="orientation">
-                      <enum>Qt::Horizontal</enum>
-                     </property>
-                     <property name="sizeHint" stdset="0">
-                      <size>
-                       <width>40</width>
-                       <height>0</height>
-                      </size>
-                     </property>
-                    </spacer>
-                   </item>
                   </layout>
                  </item>
                  <item>
@@ -2644,62 +2631,47 @@
                      <property name="title">
                       <string>Reference Value</string>
                      </property>
-                     <layout class="QHBoxLayout" name="TrajRespRefValueLayout">
-                      <property name="spacing">
-                       <number>0</number>
-                      </property>
+                     <layout class="QVBoxLayout" name="verticalLayout_6">
                       <item>
-                       <widget class="QRadioButton" name="TrajRespRefPositionRadioButton">
-                        <property name="text">
-                         <string>Position</string>
-                        </property>
-                        <property name="segment" stdset="0">
-                         <string notr="true">first</string>
-                        </property>
-                       </widget>
+                       <layout class="QHBoxLayout" name="horizontalLayout_9">
+                        <item>
+                         <widget class="QRadioButton" name="TrajRespRefPositionRadioButton">
+                          <property name="text">
+                           <string>Position</string>
+                          </property>
+                          <property name="segment" stdset="0">
+                           <string notr="true">first</string>
+                          </property>
+                         </widget>
+                        </item>
+                        <item>
+                         <widget class="QRadioButton" name="TrajRespRefVelocityRadioButton">
+                          <property name="text">
+                           <string>Velocity</string>
+                          </property>
+                          <property name="segment" stdset="0">
+                           <string notr="true">middle</string>
+                          </property>
+                         </widget>
+                        </item>
+                        <item>
+                         <widget class="QRadioButton" name="TrajRespRefTorqueRadioButton">
+                          <property name="text">
+                           <string>Torque</string>
+                          </property>
+                          <property name="segment" stdset="0">
+                           <string notr="true">last</string>
+                          </property>
+                         </widget>
+                        </item>
+                       </layout>
                       </item>
                       <item>
-                       <widget class="QRadioButton" name="TrajRespRefPositionVelocityRadioButton">
+                       <widget class="QCheckBox" name="DerivativeCheckBox">
                         <property name="text">
-                         <string>Position + Velocity</string>
-                        </property>
-                        <property name="segment" stdset="0">
-                         <string notr="true">middle</string>
+                         <string>+derivative</string>
                         </property>
                        </widget>
-                      </item>
-                      <item>
-                       <widget class="QRadioButton" name="TrajRespRefVelocityRadioButton">
-                        <property name="text">
-                         <string>Velocity</string>
-                        </property>
-                        <property name="segment" stdset="0">
-                         <string notr="true">middle</string>
-                        </property>
-                       </widget>
-                      </item>
-                      <item>
-                       <widget class="QRadioButton" name="TrajRespRefTorqueRadioButton">
-                        <property name="text">
-                         <string>Torque</string>
-                        </property>
-                        <property name="segment" stdset="0">
-                         <string notr="true">last</string>
-                        </property>
-                       </widget>
-                      </item>
-                      <item>
-                       <spacer name="TrajRespRefValueSegmentSpacer">
-                        <property name="orientation">
-                         <enum>Qt::Horizontal</enum>
-                        </property>
-                        <property name="sizeHint" stdset="0">
-                         <size>
-                          <width>0</width>
-                          <height>0</height>
-                         </size>
-                        </property>
-                       </spacer>
                       </item>
                      </layout>
                     </widget>
@@ -2937,19 +2909,6 @@
                      </property>
                     </widget>
                    </item>
-                   <item>
-                    <spacer name="TrajRespProgressSpacer">
-                     <property name="orientation">
-                      <enum>Qt::Horizontal</enum>
-                     </property>
-                     <property name="sizeHint" stdset="0">
-                      <size>
-                       <width>40</width>
-                       <height>0</height>
-                      </size>
-                     </property>
-                    </spacer>
-                   </item>
                   </layout>
                  </item>
                  <item>
@@ -3154,7 +3113,7 @@
             <property name="title">
              <string/>
             </property>
-            <layout class="QHBoxLayout" name="horizontalLayout_6" stretch="1,15">
+            <layout class="QHBoxLayout" name="horizontalLayout_6" stretch="1,0,15">
              <item>
               <layout class="QVBoxLayout" name="verticalLayout_3">
                <item>
@@ -3945,6 +3904,22 @@
               </layout>
              </item>
              <item>
+              <spacer name="horizontalSpacer_3">
+               <property name="orientation">
+                <enum>Qt::Horizontal</enum>
+               </property>
+               <property name="sizeType">
+                <enum>QSizePolicy::Maximum</enum>
+               </property>
+               <property name="sizeHint" stdset="0">
+                <size>
+                 <width>40</width>
+                 <height>20</height>
+                </size>
+               </property>
+              </spacer>
+             </item>
+             <item>
               <layout class="QVBoxLayout" name="verticalLayout_2">
                <item>
                 <layout class="QHBoxLayout" name="horizontalLayout_4">
@@ -4430,19 +4405,6 @@
                       <number>24</number>
                      </property>
                     </widget>
-                   </item>
-                   <item>
-                    <spacer name="GetKtProgressSpacer">
-                     <property name="orientation">
-                      <enum>Qt::Horizontal</enum>
-                     </property>
-                     <property name="sizeHint" stdset="0">
-                      <size>
-                       <width>40</width>
-                       <height>20</height>
-                      </size>
-                     </property>
-                    </spacer>
                    </item>
                   </layout>
                  </item>
@@ -5034,19 +4996,6 @@
                       <number>24</number>
                      </property>
                     </widget>
-                   </item>
-                   <item>
-                    <spacer name="PerfProgressSpacer">
-                     <property name="orientation">
-                      <enum>Qt::Horizontal</enum>
-                     </property>
-                     <property name="sizeHint" stdset="0">
-                      <size>
-                       <width>40</width>
-                       <height>20</height>
-                      </size>
-                     </property>
-                    </spacer>
                    </item>
                   </layout>
                  </item>
@@ -5962,19 +5911,6 @@
                      </property>
                     </widget>
                    </item>
-                   <item>
-                    <spacer name="BwProgressSpacer">
-                     <property name="orientation">
-                      <enum>Qt::Horizontal</enum>
-                     </property>
-                     <property name="sizeHint" stdset="0">
-                      <size>
-                       <width>40</width>
-                       <height>0</height>
-                      </size>
-                     </property>
-                    </spacer>
-                   </item>
                   </layout>
                  </item>
                  <item>
@@ -6255,7 +6191,7 @@
          </layout>
         </widget>
         <widget class="QWidget" name="page1_start">
-         <layout class="QVBoxLayout" name="StartPageLayout" stretch="10,0,1,0,1,0,10">
+         <layout class="QVBoxLayout" name="StartPageLayout" stretch="1,0,2">
           <property name="topMargin">
            <number>0</number>
           </property>
@@ -6270,66 +6206,317 @@
             <property name="sizeHint" stdset="0">
              <size>
               <width>20</width>
-              <height>329</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-          <item>
-           <widget class="QLabel" name="StartNoActuatorLabel">
-            <property name="text">
-             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:14pt;&quot;&gt;No actuator connected&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-            </property>
-            <property name="alignment">
-             <set>Qt::AlignCenter</set>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <spacer name="StartSpacer1">
-            <property name="orientation">
-             <enum>Qt::Vertical</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>20</width>
               <height>40</height>
              </size>
             </property>
            </spacer>
           </item>
           <item>
-           <widget class="QLabel" name="StartConnectHintLabel">
-            <property name="text">
-             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:14pt;&quot;&gt;Press the Connect button in the top-left corner to start a new test&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-            </property>
-            <property name="alignment">
-             <set>Qt::AlignCenter</set>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <spacer name="StartSpacer2">
-            <property name="orientation">
-             <enum>Qt::Vertical</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>20</width>
-              <height>40</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-          <item>
-           <widget class="QLabel" name="StartViewResultsHintLabel">
-            <property name="text">
-             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:14pt;&quot;&gt;You can still view previous results&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-            </property>
-            <property name="alignment">
-             <set>Qt::AlignCenter</set>
-            </property>
-           </widget>
+           <layout class="QHBoxLayout" name="StartCenterLayout">
+            <item>
+             <spacer name="StartLeftSpacer">
+              <property name="orientation">
+               <enum>Qt::Horizontal</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>40</width>
+                <height>20</height>
+               </size>
+              </property>
+             </spacer>
+            </item>
+            <item>
+             <widget class="QWidget" name="StartContentWidget">
+              <property name="minimumSize">
+               <size>
+                <width>480</width>
+                <height>0</height>
+               </size>
+              </property>
+              <property name="maximumSize">
+               <size>
+                <width>640</width>
+                <height>16777215</height>
+               </size>
+              </property>
+              <layout class="QVBoxLayout" name="StartContentLayout">
+               <property name="spacing">
+                <number>4</number>
+               </property>
+               <property name="leftMargin">
+                <number>0</number>
+               </property>
+               <property name="topMargin">
+                <number>0</number>
+               </property>
+               <property name="rightMargin">
+                <number>0</number>
+               </property>
+               <property name="bottomMargin">
+                <number>0</number>
+               </property>
+               <item>
+                <widget class="QLabel" name="StartStatusIconLabel">
+                 <property name="alignment">
+                  <set>Qt::AlignCenter</set>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <spacer name="StartIconGap">
+                 <property name="orientation">
+                  <enum>Qt::Vertical</enum>
+                 </property>
+                 <property name="sizeType">
+                  <enum>QSizePolicy::Fixed</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>20</width>
+                   <height>12</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item>
+                <widget class="QLabel" name="StartTitleLabel">
+                 <property name="text">
+                  <string>No actuator connected</string>
+                 </property>
+                 <property name="alignment">
+                  <set>Qt::AlignCenter</set>
+                 </property>
+                 <property name="role" stdset="0">
+                  <string notr="true">title</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QLabel" name="StartSubtitleLabel">
+                 <property name="alignment">
+                  <set>Qt::AlignCenter</set>
+                 </property>
+                 <property name="wordWrap">
+                  <bool>true</bool>
+                 </property>
+                 <property name="role" stdset="0">
+                  <string notr="true">caption</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <spacer name="StartSubtitleGap">
+                 <property name="orientation">
+                  <enum>Qt::Vertical</enum>
+                 </property>
+                 <property name="sizeType">
+                  <enum>QSizePolicy::Fixed</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>20</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item>
+                <layout class="QHBoxLayout" name="StartActionsLayout">
+                 <property name="spacing">
+                  <number>10</number>
+                 </property>
+                 <item>
+                  <spacer name="StartActionsLeftSpacer">
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>40</width>
+                     <height>20</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="StartConnectPushButton">
+                   <property name="text">
+                    <string>Connect</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="StartOpenLastPushButton">
+                   <property name="text">
+                    <string>Open last result</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <spacer name="StartActionsRightSpacer">
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>40</width>
+                     <height>20</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                </layout>
+               </item>
+               <item>
+                <spacer name="StartActionsGap">
+                 <property name="orientation">
+                  <enum>Qt::Vertical</enum>
+                 </property>
+                 <property name="sizeType">
+                  <enum>QSizePolicy::Fixed</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>20</width>
+                   <height>32</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item>
+                <widget class="QGroupBox" name="StartBenchGroupBox">
+                 <property name="title">
+                  <string/>
+                 </property>
+                 <layout class="QVBoxLayout" name="StartBenchLayout">
+                  <property name="spacing">
+                   <number>10</number>
+                  </property>
+                  <item>
+                   <widget class="QLabel" name="StartBenchCaptionLabel">
+                    <property name="text">
+                     <string>TESTBENCH</string>
+                    </property>
+                    <property name="role" stdset="0">
+                     <string notr="true">overline</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item>
+                   <layout class="QGridLayout" name="StartBenchGridLayout" columnstretch="0,0,1,0">
+                    <property name="horizontalSpacing">
+                     <number>12</number>
+                    </property>
+                    <property name="verticalSpacing">
+                     <number>8</number>
+                    </property>
+                    <item row="0" column="0">
+                     <widget class="QLabel" name="StartInterfaceDotLabel">
+                      <property name="role" stdset="0">
+                       <string notr="true">dot</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="0" column="1">
+                     <widget class="QLabel" name="StartInterfaceCaptionLabel">
+                      <property name="text">
+                       <string>CAN interface</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="0" column="2">
+                     <widget class="QLabel" name="StartInterfaceStateLabel">
+                      <property name="role" stdset="0">
+                       <string notr="true">caption</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="0" column="3">
+                     <widget class="QPushButton" name="StartInterfaceConfigurePushButton">
+                      <property name="text">
+                       <string>Configure…</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="1" column="0">
+                     <widget class="QLabel" name="StartActuatorDotLabel">
+                      <property name="role" stdset="0">
+                       <string notr="true">dot</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="1" column="1">
+                     <widget class="QLabel" name="StartActuatorCaptionLabel">
+                      <property name="text">
+                       <string>Actuator</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="1" column="2">
+                     <widget class="QLabel" name="StartActuatorStateLabel">
+                      <property name="role" stdset="0">
+                       <string notr="true">caption</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="1" column="3">
+                     <widget class="QPushButton" name="StartActuatorConfigurePushButton">
+                      <property name="text">
+                       <string>Configure…</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="2" column="0">
+                     <widget class="QLabel" name="StartTestbenchDotLabel">
+                      <property name="role" stdset="0">
+                       <string notr="true">dot</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="2" column="1">
+                     <widget class="QLabel" name="StartTestbenchCaptionLabel">
+                      <property name="text">
+                       <string>Testbench</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="2" column="2">
+                     <widget class="QLabel" name="StartTestbenchStateLabel">
+                      <property name="role" stdset="0">
+                       <string notr="true">caption</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="2" column="3">
+                     <widget class="QPushButton" name="StartTestbenchConfigurePushButton">
+                      <property name="text">
+                       <string>Configure…</string>
+                      </property>
+                     </widget>
+                    </item>
+                   </layout>
+                  </item>
+                 </layout>
+                </widget>
+               </item>
+              </layout>
+             </widget>
+            </item>
+            <item>
+             <spacer name="StartRightSpacer">
+              <property name="orientation">
+               <enum>Qt::Horizontal</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>40</width>
+                <height>20</height>
+               </size>
+              </property>
+             </spacer>
+            </item>
+           </layout>
           </item>
           <item>
            <spacer name="StartBottomSpacer">
@@ -6339,7 +6526,7 @@
             <property name="sizeHint" stdset="0">
              <size>
               <width>20</width>
-              <height>329</height>
+              <height>40</height>
              </size>
             </property>
            </spacer>

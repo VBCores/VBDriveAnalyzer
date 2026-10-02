@@ -5,10 +5,12 @@
         <file alias="icon.png">icons/icon.png</file>
         <file alias="pause_white.svg">icons/pause_white.svg</file>
         <file alias="play_white.svg">icons/play_white.svg</file>
+        <file alias="plug_white.svg">icons/plug_white.svg</file>
         <file alias="radio_dot_dark_disabled.svg">icons/radio_dot_dark_disabled.svg</file>
         <file alias="radio_dot_dark.svg">icons/radio_dot_dark.svg</file>
         <file alias="radio_dot_light_disabled.svg">icons/radio_dot_light_disabled.svg</file>
         <file alias="radio_dot_light.svg">icons/radio_dot_light.svg</file>
+        <file alias="ready_white.svg">icons/ready_white.svg</file>
         <file alias="refresh_white.svg">icons/refresh_white.svg</file>
         <file alias="restore.svg">icons/restore.svg</file>
         <file alias="settings_white.svg">icons/settings_white.svg</file>
@@ -22,5 +24,6 @@
         <file alias="spin_up_light.svg">icons/spin_up_light.svg</file>
         <file alias="vbcore.png">icons/vbcore.png</file>
         <file alias="voltbro_logo.png">icons/voltbro_logo.png</file>
+        <file alias="warning_white.svg">icons/warning_white.svg</file>
     </qresource>
 </RCC>

@@ -111,12 +111,13 @@ FreqRespPoint FreqRespWorker::runStep(const FreqRespSpec &spec, int sweep, int i
     // Every State sample of the step, besides the newest one each cycle reads: the
     // drive's samples reach the RX thread in bursts, and one read per cycle would keep
     // only the last of each burst.
-    std::vector<qint64> seenUs;
-    seenUs.reserve(rows);
     m_link->startTelemetryRecording(m_nodeId,
                                     static_cast<int>(std::ceil(duration * kRateHz * 1.01)) + 1000);
 
     const auto start = clock::now();
+    const qint64 startUs =
+            std::chrono::duration_cast<std::chrono::microseconds>(start.time_since_epoch())
+                    .count();
     auto nextDeadline = start;
     TrajectoryBatch batch;
     batch.reserve(reportEvery);
@@ -156,9 +157,6 @@ FreqRespPoint FreqRespWorker::runStep(const FreqRespSpec &spec, int sweep, int i
             sample.position = state.position;
             sample.velocity = state.velocity;
             sample.torque = state.torque;
-            seenUs.push_back(state.t_us);
-        } else {
-            seenUs.push_back(test_recording::kNoStateTime);
         }
         {
             QMutexLocker locker(&m_statusMutex);
@@ -183,7 +181,7 @@ FreqRespPoint FreqRespWorker::runStep(const FreqRespSpec &spec, int sweep, int i
     if (!batch.isEmpty())
         emit setpointsProduced(batch);
 
-    test_recording::fillState(step.samples, seenUs, m_link->takeTelemetryRecording());
+    test_recording::fillState(step.samples, startUs, m_link->takeTelemetryRecording());
     step.partial = !*finished;
     if (*finished)
         step.point = analysis::analyzeFreqRespStep(spec, frequency, step.samples);

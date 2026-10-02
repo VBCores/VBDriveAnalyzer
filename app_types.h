@@ -49,8 +49,13 @@ enum class PlotSignal {
 
 struct TelemetrySample
 {
-    /// Microseconds, taken from the drive's own clock in voltbro.foc.State.1.0.
+    /// Microseconds, taken from the drive's own clock in voltbro.foc.State.1.0. That
+    /// clock runs unevenly while the drive follows MIT commands: fine for plotting,
+    /// not for aligning a recording.
     qint64 t_us = 0;
+    /// Microseconds on the host's steady clock at which the kernel received the
+    /// sample; 0 when unknown.
+    qint64 host_us = 0;
     double position = 0.0;
     double velocity = 0.0;
     double torque = 0.0;
@@ -168,6 +173,10 @@ struct SafetySettings
     /// locked and the stall is stopped, rad. Backlash and the twist of the coupling stay
     /// well inside it.
     double stall_position_tolerance = 0.2;
+    /// Whether a test writes is_on = true before it starts and is_on = false at the
+    /// end. Off while the firmware mishandles is_on: a test then starts and ends with
+    /// an all-zero MIT command, and the drive must be on already.
+    bool use_is_on = false;
 };
 
 struct StorageSettings

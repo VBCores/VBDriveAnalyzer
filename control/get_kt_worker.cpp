@@ -81,8 +81,6 @@ void GetKtWorker::run()
 
     // Every State sample and DYN-200 reading of the run, besides the newest one each
     // cycle reads: they reach the RX threads in bursts.
-    std::vector<qint64> seenUs;
-    seenUs.reserve(m_samples.capacity());
     m_link->startTelemetryRecording(m_nodeId, recordingReserve);
     m_bench->startRecording(recordingReserve);
 
@@ -135,9 +133,6 @@ void GetKtWorker::run()
             sample.position = state.position;
             sample.velocity = state.velocity;
             sample.torque = state.torque;
-            seenUs.push_back(state.t_us);
-        } else {
-            seenUs.push_back(test_recording::kNoStateTime);
         }
         {
             QMutexLocker locker(&m_statusMutex);
@@ -161,7 +156,7 @@ void GetKtWorker::run()
 
     // Each row takes the drive state and the DYN-200 torque at its own instant rather
     // than the newest sample it happened to see.
-    test_recording::fillState(m_samples, seenUs, m_link->takeTelemetryRecording());
+    test_recording::fillState(m_samples, startUs, m_link->takeTelemetryRecording());
     test_recording::fillBench(m_samples, startUs, m_bench->takeRecording());
 
     if (finished)

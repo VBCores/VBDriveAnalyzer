@@ -52,23 +52,18 @@ double measured(RefValue ref, const TestSample &sample);
 /// The reference of that quantity sent in the row.
 double commanded(RefValue ref, const TestSample &sample);
 
-/// Marks a row that saw no State sample at all in fillState().
-inline constexpr qint64 kNoStateTime = std::numeric_limits<qint64>::min();
-
 /// Fills position, velocity and torque of every row from `stream`, each State sample
 /// the drive sent during the recording, taken at the instant of the row.
 ///
-/// The rows are on the host clock and the stream on the drive's, which runs about
-/// 900 ppm off and wraps at 2^32 us. `seenUs[i]` is the drive timestamp of the newest
-/// sample row i could read when it was recorded (kNoStateTime for none): the rate
-/// between the clocks is fitted to those pairs, and the offset is the smallest
-/// delivery delay among them, since delivery never runs ahead of sampling. State
-/// between two samples is interpolated; where the stream has a gap longer than a few
-/// milliseconds the row is left NaN rather than bridged.
+/// Both are on the host's steady clock: row i was recorded `samples[i].t` seconds
+/// after `startUs`, and each sample carries the instant the kernel received it
+/// (TelemetrySample::host_us). The drive's own timestamp is not used: while the drive
+/// follows MIT commands it runs about 1.6 % fast, and unevenly. State between two
+/// samples is interpolated; where the stream has a gap longer than the drive's longest
+/// pauses the row is left NaN rather than bridged.
 ///
 /// Returns false and leaves the rows as they are when there is nothing to align.
-bool fillState(TestSamples &samples, const std::vector<qint64> &seenUs,
-               const TelemetryBatch &stream);
+bool fillState(TestSamples &samples, qint64 startUs, const TelemetryBatch &stream);
 
 /// Fills torqueDyno of every row from `stream`, the DYN-200 readings that arrived
 /// during the recording. Both are on the host's steady clock: row i was recorded

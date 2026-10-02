@@ -81,8 +81,6 @@ void TrajRespWorker::run()
     // Every State sample of the run, besides the newest one each cycle reads: the
     // drive's samples reach the RX thread in bursts, and one read per cycle would
     // keep only the last of each burst.
-    std::vector<qint64> seenUs;
-    seenUs.reserve(m_samples.capacity());
     m_link->startTelemetryRecording(
             m_nodeId, static_cast<int>(std::ceil(duration * kRateHz * 1.01)) + 1000);
 
@@ -134,9 +132,6 @@ void TrajRespWorker::run()
             sample.position = state.position;
             sample.velocity = state.velocity;
             sample.torque = state.torque;
-            seenUs.push_back(state.t_us);
-        } else {
-            seenUs.push_back(traj_response::kNoStateTime);
         }
         {
             QMutexLocker locker(&m_statusMutex);
@@ -164,7 +159,7 @@ void TrajRespWorker::run()
 
     // Each row takes the drive state at its own instant rather than the newest
     // sample it happened to see.
-    traj_response::fillState(m_samples, seenUs, m_link->takeTelemetryRecording());
+    traj_response::fillState(m_samples, startUs, m_link->takeTelemetryRecording());
     m_benchComplete = test_recording::fillBench(m_samples, startUs, m_bench->takeRecording());
 
     if (finished)

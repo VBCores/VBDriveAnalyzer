@@ -7,39 +7,9 @@ namespace test_recording {
 
 namespace {
 
-/// The drive's State timestamp wraps at 32 bits of microseconds, every ~71.6 min.
-constexpr double kWrapUs = 4294967296.0;
 /// State samples further apart than this are a gap in the stream, not something to
-/// interpolate over.
-constexpr double kMaxGapS = 0.010;
-/// The drive clock runs about 900 ppm off the host's; a fitted rate further off than
-/// this comes from too short a recording, and the clocks are taken as equal instead.
-constexpr double kMaxRateError = 0.005;
-
-/// Drive timestamps in seconds, carried across the 32-bit wrap.
-class Unwrapper
-{
-public:
-    double operator()(qint64 us)
-    {
-        const double raw = static_cast<double>(us);
-        if (m_started) {
-            const double delta = raw - m_lastRaw;
-            if (delta < -kWrapUs / 2.0)
-                m_baseUs += kWrapUs;
-            else if (delta > kWrapUs / 2.0)
-                m_baseUs -= kWrapUs; // a late sample from before the wrap
-        }
-        m_started = true;
-        m_lastRaw = raw;
-        return (raw + m_baseUs) * 1e-6;
-    }
-
-private:
-    bool m_started = false;
-    double m_lastRaw = 0.0;
-    double m_baseUs = 0.0;
-};
+/// interpolate over. The drive pauses for up to ~10 ms while it follows MIT commands.
+constexpr double kMaxGapS = 0.015;
 
 } // namespace
 
@@ -102,72 +72,30 @@ double commanded(RefValue ref, const TestSample &sample)
     return sample.positionRef;
 }
 
-bool fillState(TestSamples &samples, const std::vector<qint64> &seenUs,
-               const TelemetryBatch &stream)
+bool fillState(TestSamples &samples, qint64 startUs, const TelemetryBatch &stream)
 {
-    if (samples.empty() || stream.isEmpty() || seenUs.size() != samples.size())
-        return false;
-
-    // The stream in drive seconds, strictly increasing: a repeated or late sample
-    // adds nothing to interpolate from.
+    // The stream in seconds since startUs, strictly increasing: a repeated or late
+    // sample adds nothing to interpolate from.
     std::vector<double> d;
     std::vector<const TelemetrySample *> state;
     d.reserve(static_cast<size_t>(stream.size()));
     state.reserve(static_cast<size_t>(stream.size()));
-    Unwrapper unwrapStream;
     for (const TelemetrySample &sample : stream) {
-        const double seconds = unwrapStream(sample.t_us);
+        if (sample.host_us == 0)
+            continue;
+        const double seconds = static_cast<double>(sample.host_us - startUs) * 1e-6;
         if (!d.empty() && seconds <= d.back())
             continue;
         d.push_back(seconds);
         state.push_back(&sample);
     }
-
-    // What each row saw, on the stream's side of any wrap.
-    std::vector<double> x;
-    std::vector<double> y;
-    x.reserve(samples.size());
-    y.reserve(samples.size());
-    Unwrapper unwrapSeen;
-    for (size_t i = 0; i < samples.size(); ++i) {
-        if (seenUs[i] == kNoStateTime)
-            continue;
-        x.push_back(unwrapSeen(seenUs[i]));
-        y.push_back(samples[i].t);
-    }
-    if (x.empty())
+    if (samples.empty() || d.empty())
         return false;
-    const double wraps = std::round((d.front() - x.front()) / (kWrapUs * 1e-6));
-    for (double &seconds : x)
-        seconds += wraps * kWrapUs * 1e-6;
-
-    // host = rate * drive + offset. The rate is a least-squares fit, which the
-    // delivery bursts only scatter around; the offset is the lower edge.
-    double meanX = 0.0;
-    double meanY = 0.0;
-    for (size_t i = 0; i < x.size(); ++i) {
-        meanX += x[i];
-        meanY += y[i];
-    }
-    meanX /= static_cast<double>(x.size());
-    meanY /= static_cast<double>(x.size());
-    double sxx = 0.0;
-    double sxy = 0.0;
-    for (size_t i = 0; i < x.size(); ++i) {
-        sxx += (x[i] - meanX) * (x[i] - meanX);
-        sxy += (x[i] - meanX) * (y[i] - meanY);
-    }
-    double rate = sxx > 0.0 ? sxy / sxx : 1.0;
-    if (!std::isfinite(rate) || std::abs(rate - 1.0) > kMaxRateError)
-        rate = 1.0;
-    double offset = std::numeric_limits<double>::infinity();
-    for (size_t i = 0; i < x.size(); ++i)
-        offset = std::min(offset, y[i] - rate * (x[i] - meanX));
 
     const size_t n = d.size();
     size_t j = 0;
     for (TestSample &row : samples) {
-        const double q = (row.t - offset) / rate + meanX;
+        const double q = row.t;
         while (j + 1 < n && d[j + 1] <= q)
             ++j;
 

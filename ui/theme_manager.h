@@ -30,6 +30,11 @@ public:
     /// A bundled white glyph (`refresh_white`, `pause_white`, ...) tinted with the
     /// theme's text colour, for the icon-only buttons.
     static QIcon icon(const QString &name, const QString &theme, int size = 18);
+    /// A bundled white glyph in the colour of a link state, as the `role=dot`
+    /// labels show it: "on" in the success colour, "busy" in the warning colour,
+    /// anything else muted. Drawn for the screen's pixel ratio, since it is shown large.
+    static QPixmap statusIcon(const QString &name, const QString &theme, const QString &state,
+                              int size, qreal devicePixelRatio);
 
     static QColor foregroundColor(const QString &theme);
     static QColor backgroundColor(const QString &theme);

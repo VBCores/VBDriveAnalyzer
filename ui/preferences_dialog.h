@@ -32,6 +32,7 @@ public:
     /// While a CAN link is open, the interfaces and the local node id cannot change
     /// under it; they are shown but locked.
     void setConnectionLocked(bool locked);
+    void showConnectionTab();
 
 signals:
     void configApplied(const AppConfig &config);

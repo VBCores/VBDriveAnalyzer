@@ -1006,6 +1006,16 @@
            </property>
           </widget>
          </item>
+         <item row="7" column="0" colspan="2">
+          <widget class="QCheckBox" name="UseIsOnCheckBox">
+           <property name="text">
+            <string>Switch the actuator on and off with is_on</string>
+           </property>
+           <property name="toolTip">
+            <string>When off, a test starts and ends with an all-zero MIT command instead of writing is_on, and the actuator must already be on.</string>
+           </property>
+          </widget>
+         </item>
         </layout>
        </item>
        <item>

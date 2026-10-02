@@ -42,7 +42,8 @@ struct DriveProbe
 /// node heard is probed by reading vbdrive_model: a node counts as an actuator only
 /// when that read succeeds, which is how the torque sensor board and any other node
 /// on the bus are kept out of the actuator list. Unlike the Wizard, nothing is
-/// enabled here: is_on is written only when a test starts.
+/// enabled here: is_on is written only when a test starts, and only with
+/// SafetySettings::use_is_on on.
 class DriveLink : public QObject
 {
     Q_OBJECT

@@ -117,7 +117,9 @@ private:
     QVector<QDoubleSpinBox *> angularEditors() const;
 
     // --- preferences ------------------------------------------------------------
-    void onPreferencesClicked();
+    /// `connectionTab` opens the dialog on its Connection tab, for the Configure
+    /// buttons of the start page's TESTBENCH card.
+    void openPreferences(bool connectionTab = false);
     /// Takes over a configuration from the Preferences dialog: applies language,
     /// theme and every other setting at once and saves the file.
     void applyConfig(const AppConfig &config);
@@ -164,7 +166,8 @@ private:
     void applyDriveLimits();
     /// Re-applies every range that follows the actuator limits or the angle unit.
     void refreshDriveDependentRanges();
-    /// The three texts of page1_start, which follow the connection state.
+    /// page1_start: the headline, its actions and the TESTBENCH card, which follow
+    /// the connection state and the stored tests.
     void updateStartPage();
     /// Latest value of a register of the selected actuator; empty when unknown.
     RegisterValue currentValue(const char *name) const;
@@ -188,6 +191,9 @@ private:
     void refreshFreqRespUnits();
     void refreshBandwidthUnits();
     void refreshTrajRespUnits();
+    /// Position with "+derivative" checked reads as PositionVelocity.
+    RefValue trajRespRefValue() const;
+    void checkTrajRespRefValue(RefValue ref);
     void refreshLiveTestUnits();
 
     // --- live test ------------------------------------------------------------
@@ -396,6 +402,11 @@ private:
     const storage::TestEntry *entryForItem(const QTreeWidgetItem *item) const;
     void onTestItemActivated(QTreeWidgetItem *item);
     void openResultsCard(const storage::TestEntry &entry);
+    /// The most recently started stored test of any type, or null.
+    const storage::TestEntry *latestTest() const;
+    /// The start page's Open Last Result: the card of latestTest(), with the list
+    /// switched to its type.
+    void openLatestResult();
     /// A test that has just been saved joins the list without a rescan (REQ-FS-21).
     void addTestToList(const storage::TestEntry &entry, bool open);
     void onTestListContextMenu(const QPoint &pos);
@@ -675,6 +686,8 @@ private:
     ResizableColumns *m_testListColumns = nullptr;
 
     QLabel *m_statusMessageLabel = nullptr;
+    /// Glyph, state and theme the start page's status icon was last drawn for.
+    QString m_startIconKey;
     QTimer *m_statusMessageTimer = nullptr;
 
     /// The angle unit the spin boxes were last configured for.
