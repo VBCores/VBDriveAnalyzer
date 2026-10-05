@@ -21,6 +21,7 @@
 #include "ui/live_plot_controller.h"
 #include "ui/spinbox_setup.h"
 
+#include <QElapsedTimer>
 #include <QFutureWatcher>
 #include <QHash>
 #include <QList>
@@ -32,6 +33,7 @@
 
 #include <functional>
 #include <limits>
+#include <optional>
 
 namespace storage {
 struct TestParams;
@@ -45,6 +47,8 @@ class QAbstractButton;
 class QComboBox;
 class QDoubleSpinBox;
 class QLabel;
+class QPushButton;
+class QSlider;
 class QTimer;
 class QTreeWidgetItem;
 QT_END_NAMESPACE
@@ -115,6 +119,11 @@ private:
     AngleUnit angleUnit() const;
     /// Spin boxes whose value is an angle or an angular velocity right now.
     QVector<QDoubleSpinBox *> angularEditors() const;
+    /// The sliders of the test condition pages and the spin boxes they follow.
+    QVector<QPair<QSlider *, QDoubleSpinBox *>> conditionSliders() const;
+    /// Re-seats the condition sliders after their spin boxes changed range, value or
+    /// enabled state with the signals blocked.
+    void syncConditionSliders();
 
     // --- preferences ------------------------------------------------------------
     /// `connectionTab` opens the dialog on its Connection tab, for the Configure
@@ -176,8 +185,23 @@ private:
     /// Always switches by page pointer. The page order in MainStackedWidget does not
     /// follow the page names, so an index would silently open the wrong panel.
     void showPage(QWidget *page);
-    void onNewTestSelected(int index);
+    void onNewTestClicked(int index);
+    /// Checks the NEW TEST entry of the page on screen, and only that one.
+    void syncNewTestButtons();
     void showStartPage();
+    /// Names of the NEW TEST entries, which are created in code.
+    void retranslateNewTestButtons();
+
+    // --- starting without a connection ----------------------------------------
+    /// Asked by Run Test, or by Live Test's entry, while the link is down: connects
+    /// on Yes, and once the actuator is ready opens `page` or, with `run`, presses
+    /// its Run Test.
+    void offerConnection(const QString &title, QWidget *page, QPushButton *run);
+    void onPendingStartTick();
+    void cancelPendingStart();
+    /// The selected actuator has answered its identity and status registers and
+    /// sends telemetry: what a test needs before it can start.
+    bool driveReady() const;
 
     // --- test conditions ------------------------------------------------------
     void restoreConditions();
@@ -696,6 +720,34 @@ private:
 
     /// Guards the widget handlers while this class is populating widgets itself.
     bool m_updatingWidgets = false;
+
+    /// One entry of the NEW TEST list and the page it opens.
+    struct NewTestButton
+    {
+        QPushButton *button = nullptr;
+        QWidget *page = nullptr;
+        /// Untranslated, in the MainWindow context.
+        const char *title = nullptr;
+    };
+    QVector<NewTestButton> m_newTestButtons;
+
+    /// What to do once the connection asked for by offerConnection() is up.
+    struct PendingStart
+    {
+        QString title;
+        /// The page on screen when it was asked for; leaving it cancels the start.
+        QWidget *origin = nullptr;
+        QWidget *page = nullptr;
+        /// Null to only open the page.
+        QPushButton *run = nullptr;
+        /// The page's fields when Run Test was pressed: the actuator's limits may
+        /// change them as it connects, and then the test is not started blind.
+        QStringList conditions;
+    };
+    std::optional<PendingStart> m_pendingStart;
+    QTimer *m_pendingStartTimer = nullptr;
+    /// Since discovery found the actuator; the wait for it to be ready is bounded.
+    QElapsedTimer m_pendingSinceConnected;
 };
 
 #endif // MAINWINDOW_H

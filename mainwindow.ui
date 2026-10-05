@@ -304,43 +304,11 @@
             <number>9</number>
            </property>
            <item row="1" column="0">
-            <widget class="QComboBox" name="NewTestComboBox">
-             <item>
-              <property name="text">
-               <string>Select test…</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>Live Test</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>Get k_t</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>Performance</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>Bandwidth</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>Frequency Response</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>Trajectory Response</string>
-              </property>
-             </item>
-            </widget>
+            <layout class="QVBoxLayout" name="NewTestButtonsLayout">
+             <property name="spacing">
+              <number>4</number>
+             </property>
+            </layout>
            </item>
            <item row="0" column="0">
             <widget class="QLabel" name="NewTestCaptionLabel">
@@ -422,7 +390,7 @@
       <item>
        <widget class="QStackedWidget" name="MainStackedWidget">
         <property name="currentIndex">
-         <number>8</number>
+         <number>7</number>
         </property>
         <widget class="QWidget" name="page2_results">
          <layout class="QVBoxLayout" name="ResultsPageLayout">
@@ -681,6 +649,44 @@
                  </attribute>
                 </widget>
                </item>
+               <item>
+                <layout class="QHBoxLayout" name="ResultsActionsLayout">
+                 <item>
+                  <widget class="QPushButton" name="RunAgainPushButton">
+                   <property name="text">
+                    <string>Run Again</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="ComparePushButton">
+                   <property name="text">
+                    <string>Compare</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <spacer name="horizontalSpacer_4">
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>40</width>
+                     <height>20</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="WriteKtPushButton">
+                   <property name="text">
+                    <string>Write k_t</string>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </item>
               </layout>
              </widget>
             </item>
@@ -755,6 +761,13 @@
                </item>
                <item>
                 <layout class="QHBoxLayout" name="horizontalLayout_7">
+                 <item>
+                  <widget class="QPushButton" name="SaveAsPushButton">
+                   <property name="text">
+                    <string>Save As…</string>
+                   </property>
+                  </widget>
+                 </item>
                  <item>
                   <spacer name="horizontalSpacer_12">
                    <property name="orientation">
@@ -855,51 +868,6 @@
                 </layout>
                </item>
               </layout>
-             </widget>
-            </item>
-           </layout>
-          </item>
-          <item>
-           <layout class="QHBoxLayout" name="ResultsActionsLayout">
-            <item>
-             <widget class="QPushButton" name="RunAgainPushButton">
-              <property name="text">
-               <string>Run Again</string>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QPushButton" name="ComparePushButton">
-              <property name="text">
-               <string>Compare</string>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QPushButton" name="SaveAsPushButton">
-              <property name="text">
-               <string>Save As…</string>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <spacer name="ResultsActionsSpacer">
-              <property name="orientation">
-               <enum>Qt::Horizontal</enum>
-              </property>
-              <property name="sizeHint" stdset="0">
-               <size>
-                <width>40</width>
-                <height>20</height>
-               </size>
-              </property>
-             </spacer>
-            </item>
-            <item>
-             <widget class="QPushButton" name="WriteKtPushButton">
-              <property name="text">
-               <string>Write k_t</string>
-              </property>
              </widget>
             </item>
            </layout>
@@ -1665,13 +1633,26 @@
                       <number>1</number>
                      </property>
                      <property name="minimum">
-                      <double>0.100000000000000</double>
+                      <double>0.000000000000000</double>
                      </property>
                      <property name="maximum">
-                      <double>200.000000000000000</double>
+                      <double>100.000000000000000</double>
                      </property>
                      <property name="singleStep">
                       <double>0.500000000000000</double>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="7" column="2">
+                    <widget class="QSlider" name="FreqRespStepSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
                      </property>
                     </widget>
                    </item>
@@ -1684,13 +1665,26 @@
                       <number>1</number>
                      </property>
                      <property name="minimum">
-                      <double>0.100000000000000</double>
+                      <double>0.000000000000000</double>
                      </property>
                      <property name="maximum">
-                      <double>200.000000000000000</double>
+                      <double>100.000000000000000</double>
                      </property>
                      <property name="singleStep">
                       <double>0.500000000000000</double>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="5" column="2">
+                    <widget class="QSlider" name="FreqRespFirstFreqSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
                      </property>
                     </widget>
                    </item>
@@ -1714,7 +1708,7 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="2" column="0" colspan="2">
+                   <item row="2" column="0" colspan="3">
                     <widget class="QGroupBox" name="FreqRespRefValueGroupBox">
                      <property name="title">
                       <string>Reference Value</string>
@@ -1814,13 +1808,26 @@
                       <number>1</number>
                      </property>
                      <property name="minimum">
-                      <double>0.100000000000000</double>
+                      <double>0.000000000000000</double>
                      </property>
                      <property name="maximum">
-                      <double>200.000000000000000</double>
+                      <double>100.000000000000000</double>
                      </property>
                      <property name="singleStep">
                       <double>0.500000000000000</double>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="6" column="2">
+                    <widget class="QSlider" name="FreqRespLastFreqSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
                      </property>
                     </widget>
                    </item>
@@ -1833,10 +1840,23 @@
                       <double>0.000000000000000</double>
                      </property>
                      <property name="maximum">
-                      <double>500.000000000000000</double>
+                      <double>40.000000000000000</double>
                      </property>
                      <property name="singleStep">
                       <double>0.500000000000000</double>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="9" column="2">
+                    <widget class="QSlider" name="FreqRespKpSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
                      </property>
                     </widget>
                    </item>
@@ -1859,6 +1879,19 @@
                      </property>
                     </widget>
                    </item>
+                   <item row="4" column="2">
+                    <widget class="QSlider" name="FreqRespAmplitudeSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                    </widget>
+                   </item>
                    <item row="0" column="0">
                     <widget class="QLabel" name="FreqRespTestNameCaptionLabel">
                      <property name="text">
@@ -1875,10 +1908,23 @@
                       <double>0.000000000000000</double>
                      </property>
                      <property name="maximum">
-                      <double>50.000000000000000</double>
+                      <double>4.000000000000000</double>
                      </property>
                      <property name="singleStep">
                       <double>0.100000000000000</double>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="10" column="2">
+                    <widget class="QSlider" name="FreqRespKdSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
                      </property>
                     </widget>
                    </item>
@@ -1921,13 +1967,13 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="1" column="1">
+                   <item row="1" column="1" colspan="2">
                     <widget class="QLineEdit" name="FreqRespCommentLineEdit"/>
                    </item>
-                   <item row="0" column="1">
+                   <item row="0" column="1" colspan="2">
                     <widget class="QLineEdit" name="FreqRespTestNameLineEdit"/>
                    </item>
-                   <item row="3" column="0" colspan="2">
+                   <item row="3" column="0" colspan="3">
                     <widget class="QLabel" name="FreqRespSignalSubsectionLabel">
                      <property name="text">
                       <string>Signal</string>
@@ -1937,7 +1983,7 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="8" column="0" colspan="2">
+                   <item row="8" column="0" colspan="3">
                     <widget class="QLabel" name="FreqRespControllerSubsectionLabel">
                      <property name="text">
                       <string>Position controller</string>
@@ -2409,6 +2455,19 @@
                      </property>
                     </widget>
                    </item>
+                   <item row="7" column="2">
+                    <widget class="QSlider" name="TrajRespNPerSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                    </widget>
+                   </item>
                    <item row="9" column="0">
                     <widget class="QLabel" name="TrajRespKpCaptionLabel">
                      <property name="text">
@@ -2425,13 +2484,26 @@
                       <number>2</number>
                      </property>
                      <property name="minimum">
-                      <double>0.100000000000000</double>
+                      <double>0.000000000000000</double>
                      </property>
                      <property name="maximum">
-                      <double>60.000000000000000</double>
+                      <double>100.000000000000000</double>
                      </property>
                      <property name="singleStep">
                       <double>0.500000000000000</double>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="6" column="2">
+                    <widget class="QSlider" name="TrajRespFreqSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
                      </property>
                     </widget>
                    </item>
@@ -2444,10 +2516,23 @@
                       <double>0.000000000000000</double>
                      </property>
                      <property name="maximum">
-                      <double>50.000000000000000</double>
+                      <double>4.000000000000000</double>
                      </property>
                      <property name="singleStep">
                       <double>0.100000000000000</double>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="10" column="2">
+                    <widget class="QSlider" name="TrajRespKdSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
                      </property>
                     </widget>
                    </item>
@@ -2530,7 +2615,7 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="1" column="1">
+                   <item row="1" column="1" colspan="2">
                     <widget class="QLineEdit" name="TrajRespCommentLineEdit"/>
                    </item>
                    <item row="9" column="1">
@@ -2542,14 +2627,27 @@
                       <double>0.000000000000000</double>
                      </property>
                      <property name="maximum">
-                      <double>500.000000000000000</double>
+                      <double>40.000000000000000</double>
                      </property>
                      <property name="singleStep">
                       <double>0.500000000000000</double>
                      </property>
                     </widget>
                    </item>
-                   <item row="3" column="0" colspan="2">
+                   <item row="9" column="2">
+                    <widget class="QSlider" name="TrajRespKpSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="3" column="0" colspan="3">
                     <widget class="QGroupBox" name="TrajRespFormGroupBox">
                      <property name="title">
                       <string>Trajectory Form</string>
@@ -2604,7 +2702,7 @@
                      </layout>
                     </widget>
                    </item>
-                   <item row="0" column="1">
+                   <item row="0" column="1" colspan="2">
                     <widget class="QLineEdit" name="TrajRespTestNameLineEdit"/>
                    </item>
                    <item row="5" column="1">
@@ -2626,7 +2724,20 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="2" column="0" colspan="2">
+                   <item row="5" column="2">
+                    <widget class="QSlider" name="TrajRespAmplitudeSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="2" column="0" colspan="3">
                     <widget class="QGroupBox" name="TrajRespRefValueGroupBox">
                      <property name="title">
                       <string>Reference Value</string>
@@ -2727,7 +2838,7 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="4" column="0" colspan="2">
+                   <item row="4" column="0" colspan="3">
                     <widget class="QLabel" name="TrajRespSignalSubsectionLabel">
                      <property name="text">
                       <string>Signal</string>
@@ -2737,7 +2848,7 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="8" column="0" colspan="2">
+                   <item row="8" column="0" colspan="3">
                     <widget class="QLabel" name="TrajRespControllerSubsectionLabel">
                      <property name="text">
                       <string>Position controller</string>
@@ -2747,7 +2858,7 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="11" column="0" colspan="2">
+                   <item row="11" column="0" colspan="3">
                     <widget class="QLabel" name="TrajRespRegistersSubsectionLabel">
                      <property name="text">
                       <string>Drive registers</string>
@@ -3163,7 +3274,7 @@
                   <item>
                    <widget class="QRadioButton" name="MitMeanderRadioBtn">
                     <property name="text">
-                     <string>Meander</string>
+                     <string>Square</string>
                     </property>
                     <property name="segment" stdset="0">
                      <string notr="true">middle</string>
@@ -3360,7 +3471,7 @@
                          <double>0.000000000000000</double>
                         </property>
                         <property name="maximum">
-                         <double>500.000000000000000</double>
+                         <double>40.000000000000000</double>
                         </property>
                         <property name="singleStep">
                          <double>0.500000000000000</double>
@@ -3390,7 +3501,7 @@
                          <double>0.000000000000000</double>
                         </property>
                         <property name="maximum">
-                         <double>50.000000000000000</double>
+                         <double>4.000000000000000</double>
                         </property>
                         <property name="singleStep">
                          <double>0.100000000000000</double>
@@ -3499,10 +3610,10 @@
                          <number>2</number>
                         </property>
                         <property name="minimum">
-                         <double>0.100000000000000</double>
+                         <double>0.000000000000000</double>
                         </property>
                         <property name="maximum">
-                         <double>200.000000000000000</double>
+                         <double>100.000000000000000</double>
                         </property>
                         <property name="singleStep">
                          <double>0.100000000000000</double>
@@ -3532,7 +3643,7 @@
                          <double>0.000000000000000</double>
                         </property>
                         <property name="maximum">
-                         <double>500.000000000000000</double>
+                         <double>40.000000000000000</double>
                         </property>
                         <property name="singleStep">
                          <double>0.100000000000000</double>
@@ -3562,7 +3673,7 @@
                          <double>0.000000000000000</double>
                         </property>
                         <property name="maximum">
-                         <double>50.000000000000000</double>
+                         <double>4.000000000000000</double>
                         </property>
                         <property name="singleStep">
                          <double>0.100000000000000</double>
@@ -4200,6 +4311,77 @@
                  </item>
                  <item>
                   <layout class="QGridLayout" name="GetKtConditionsGridLayout">
+                   <item row="0" column="0">
+                    <widget class="QLabel" name="GetKtTestNameCaptionLabel">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Preferred" vsizetype="Maximum">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="text">
+                      <string>Test Name</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="2" column="1">
+                    <widget class="QLabel" name="GetKtConditionsGapLabel">
+                     <property name="text">
+                      <string/>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="1" column="0">
+                    <widget class="QLabel" name="GetKtCommentCaptionLabel">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Preferred" vsizetype="Maximum">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="text">
+                      <string>Comment</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="1" column="1" colspan="2">
+                    <widget class="QLineEdit" name="GetKtCommentLineEdit"/>
+                   </item>
+                   <item row="0" column="1" colspan="2">
+                    <widget class="QLineEdit" name="GetKtTestNameLineEdit"/>
+                   </item>
+                   <item row="5" column="0">
+                    <widget class="QLabel" name="GetKtLastTorqueCaptionLabel">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Preferred" vsizetype="Maximum">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="text">
+                      <string>Last Current</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="6" column="1">
+                    <widget class="QDoubleSpinBox" name="GetKtStepSpinBox">
+                     <property name="suffix">
+                      <string> A</string>
+                     </property>
+                     <property name="decimals">
+                      <number>2</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.010000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>10.000000000000000</double>
+                     </property>
+                     <property name="singleStep">
+                      <double>0.100000000000000</double>
+                     </property>
+                    </widget>
+                   </item>
                    <item row="4" column="0">
                     <widget class="QLabel" name="GetKtFirstTorqueCaptionLabel">
                      <property name="sizePolicy">
@@ -4213,35 +4395,22 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="6" column="1">
-                    <widget class="QDoubleSpinBox" name="GetKtStepSpinBox">
+                   <item row="5" column="1">
+                    <widget class="QDoubleSpinBox" name="GetKtLastTorqueSpinBox">
                      <property name="suffix">
                       <string> A</string>
                      </property>
                      <property name="decimals">
-                      <number>3</number>
+                      <number>2</number>
                      </property>
                      <property name="minimum">
-                      <double>0.001000000000000</double>
+                      <double>0.000000000000000</double>
                      </property>
                      <property name="maximum">
                       <double>10.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>0.050000000000000</double>
-                     </property>
-                    </widget>
-                   </item>
-                   <item row="0" column="0">
-                    <widget class="QLabel" name="GetKtTestNameCaptionLabel">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Preferred" vsizetype="Maximum">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
-                     </property>
-                     <property name="text">
-                      <string>Test Name</string>
+                      <double>0.100000000000000</double>
                      </property>
                     </widget>
                    </item>
@@ -4258,26 +4427,13 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="5" column="0">
-                    <widget class="QLabel" name="GetKtLastTorqueCaptionLabel">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Preferred" vsizetype="Maximum">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
-                     </property>
-                     <property name="text">
-                      <string>Last Current</string>
-                     </property>
-                    </widget>
-                   </item>
                    <item row="4" column="1">
                     <widget class="QDoubleSpinBox" name="GetKtFirstTorqueSpinBox">
                      <property name="suffix">
                       <string> A</string>
                      </property>
                      <property name="decimals">
-                      <number>3</number>
+                      <number>2</number>
                      </property>
                      <property name="minimum">
                       <double>0.000000000000000</double>
@@ -4286,52 +4442,46 @@
                       <double>10.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>0.050000000000000</double>
+                      <double>0.100000000000000</double>
                      </property>
                     </widget>
                    </item>
-                   <item row="5" column="1">
-                    <widget class="QDoubleSpinBox" name="GetKtLastTorqueSpinBox">
-                     <property name="suffix">
-                      <string> A</string>
-                     </property>
-                     <property name="decimals">
-                      <number>3</number>
-                     </property>
-                     <property name="minimum">
-                      <double>0.000000000000000</double>
-                     </property>
-                     <property name="maximum">
-                      <double>10.000000000000000</double>
-                     </property>
-                     <property name="singleStep">
-                      <double>0.050000000000000</double>
-                     </property>
-                    </widget>
-                   </item>
-                   <item row="0" column="1">
-                    <widget class="QLineEdit" name="GetKtTestNameLineEdit"/>
-                   </item>
-                   <item row="1" column="0">
-                    <widget class="QLabel" name="GetKtCommentCaptionLabel">
+                   <item row="4" column="2">
+                    <widget class="QSlider" name="GetKtFirstTorqueSlider">
                      <property name="sizePolicy">
-                      <sizepolicy hsizetype="Preferred" vsizetype="Maximum">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
                        <horstretch>0</horstretch>
                        <verstretch>0</verstretch>
                       </sizepolicy>
                      </property>
-                     <property name="text">
-                      <string>Comment</string>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
                      </property>
                     </widget>
                    </item>
-                   <item row="1" column="1">
-                    <widget class="QLineEdit" name="GetKtCommentLineEdit"/>
+                   <item row="5" column="2">
+                    <widget class="QSlider" name="GetKtLastTorqueSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                    </widget>
                    </item>
-                   <item row="2" column="1">
-                    <widget class="QLabel" name="GetKtConditionsGapLabel">
-                     <property name="text">
-                      <string/>
+                   <item row="6" column="2">
+                    <widget class="QSlider" name="GetKtStepSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
                      </property>
                     </widget>
                    </item>
@@ -4735,16 +4885,6 @@
                  </item>
                  <item>
                   <layout class="QGridLayout" name="PerfConditionsGridLayout">
-                   <item row="5" column="0">
-                    <widget class="QLabel" name="PerfStepCaptionLabel">
-                     <property name="text">
-                      <string>Step</string>
-                     </property>
-                    </widget>
-                   </item>
-                   <item row="0" column="1">
-                    <widget class="QLineEdit" name="PerfTestNameLineEdit"/>
-                   </item>
                    <item row="6" column="1">
                     <widget class="QDoubleSpinBox" name="PerfRefVelocitySpinBox">
                      <property name="suffix">
@@ -4764,88 +4904,27 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="3" column="1">
-                    <widget class="QDoubleSpinBox" name="PerfFirstExtCurrentSpinBox">
-                     <property name="suffix">
-                      <string> A</string>
-                     </property>
-                     <property name="decimals">
-                      <number>2</number>
-                     </property>
-                     <property name="minimum">
-                      <double>0.000000000000000</double>
-                     </property>
-                     <property name="maximum">
-                      <double>10.000000000000000</double>
-                     </property>
-                     <property name="singleStep">
-                      <double>0.100000000000000</double>
-                     </property>
-                    </widget>
-                   </item>
-                   <item row="4" column="0">
-                    <widget class="QLabel" name="PerfLastExtCurrentCaptionLabel">
+                   <item row="7" column="0">
+                    <widget class="QLabel" name="PerfKdCaptionLabel">
                      <property name="text">
-                      <string>Last Ext Current</string>
+                      <string>Kd</string>
                      </property>
                     </widget>
                    </item>
-                   <item row="1" column="1">
-                    <widget class="QLineEdit" name="PerfCommentLineEdit"/>
-                   </item>
-                   <item row="0" column="0">
-                    <widget class="QLabel" name="PerfTestNameCaptionLabel">
+                   <item row="8" column="0">
+                    <widget class="QLabel" name="PerfStagesCaptionLabel">
                      <property name="text">
-                      <string>Test Name</string>
+                      <string>Stages</string>
                      </property>
                     </widget>
                    </item>
-                   <item row="7" column="1">
-                    <widget class="QDoubleSpinBox" name="PerfKdSpinBox">
-                     <property name="decimals">
-                      <number>3</number>
-                     </property>
-                     <property name="minimum">
-                      <double>0.000000000000000</double>
-                     </property>
-                     <property name="maximum">
-                      <double>50.000000000000000</double>
-                     </property>
-                     <property name="singleStep">
-                      <double>0.100000000000000</double>
-                     </property>
-                    </widget>
+                   <item row="0" column="1" colspan="2">
+                    <widget class="QLineEdit" name="PerfTestNameLineEdit"/>
                    </item>
-                   <item row="3" column="0">
-                    <widget class="QLabel" name="PerfFirstExtCurrentCaptionLabel">
+                   <item row="1" column="0">
+                    <widget class="QLabel" name="PerfCommentCaptionLabel">
                      <property name="text">
-                      <string>First Ext Current</string>
-                     </property>
-                    </widget>
-                   </item>
-                   <item row="6" column="0">
-                    <widget class="QLabel" name="PerfRefVelocityCaptionLabel">
-                     <property name="text">
-                      <string>Ref Velocity</string>
-                     </property>
-                    </widget>
-                   </item>
-                   <item row="5" column="1">
-                    <widget class="QDoubleSpinBox" name="PerfStepSpinBox">
-                     <property name="suffix">
-                      <string> A</string>
-                     </property>
-                     <property name="decimals">
-                      <number>2</number>
-                     </property>
-                     <property name="minimum">
-                      <double>0.010000000000000</double>
-                     </property>
-                     <property name="maximum">
-                      <double>10.000000000000000</double>
-                     </property>
-                     <property name="singleStep">
-                      <double>0.100000000000000</double>
+                      <string>Comment</string>
                      </property>
                     </widget>
                    </item>
@@ -4868,31 +4947,10 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="7" column="0">
-                    <widget class="QLabel" name="PerfKdCaptionLabel">
+                   <item row="0" column="0">
+                    <widget class="QLabel" name="PerfTestNameCaptionLabel">
                      <property name="text">
-                      <string>Kd</string>
-                     </property>
-                    </widget>
-                   </item>
-                   <item row="1" column="0">
-                    <widget class="QLabel" name="PerfCommentCaptionLabel">
-                     <property name="text">
-                      <string>Comment</string>
-                     </property>
-                    </widget>
-                   </item>
-                   <item row="2" column="0">
-                    <widget class="QLabel" name="PerfConditionsGapLabel">
-                     <property name="text">
-                      <string/>
-                     </property>
-                    </widget>
-                   </item>
-                   <item row="8" column="0">
-                    <widget class="QLabel" name="PerfStagesCaptionLabel">
-                     <property name="text">
-                      <string>Stages</string>
+                      <string>Test Name</string>
                      </property>
                     </widget>
                    </item>
@@ -4906,13 +4964,55 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="9" column="1">
-                    <widget class="QCheckBox" name="PerfStageLoadedCheckBox">
+                   <item row="6" column="0">
+                    <widget class="QLabel" name="PerfRefVelocityCaptionLabel">
                      <property name="text">
-                      <string>Loaded</string>
+                      <string>Ref Velocity</string>
                      </property>
-                     <property name="checked">
-                      <bool>true</bool>
+                    </widget>
+                   </item>
+                   <item row="5" column="0">
+                    <widget class="QLabel" name="PerfStepCaptionLabel">
+                     <property name="text">
+                      <string>Step</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="5" column="1">
+                    <widget class="QDoubleSpinBox" name="PerfStepSpinBox">
+                     <property name="suffix">
+                      <string> A</string>
+                     </property>
+                     <property name="decimals">
+                      <number>2</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.010000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>10.000000000000000</double>
+                     </property>
+                     <property name="singleStep">
+                      <double>0.100000000000000</double>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="3" column="1">
+                    <widget class="QDoubleSpinBox" name="PerfFirstExtCurrentSpinBox">
+                     <property name="suffix">
+                      <string> A</string>
+                     </property>
+                     <property name="decimals">
+                      <number>2</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.000000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>10.000000000000000</double>
+                     </property>
+                     <property name="singleStep">
+                      <double>0.100000000000000</double>
                      </property>
                     </widget>
                    </item>
@@ -4923,6 +5023,121 @@
                      </property>
                      <property name="checked">
                       <bool>true</bool>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="1" column="1" colspan="2">
+                    <widget class="QLineEdit" name="PerfCommentLineEdit"/>
+                   </item>
+                   <item row="3" column="0">
+                    <widget class="QLabel" name="PerfFirstExtCurrentCaptionLabel">
+                     <property name="text">
+                      <string>First Ext Current</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="4" column="0">
+                    <widget class="QLabel" name="PerfLastExtCurrentCaptionLabel">
+                     <property name="text">
+                      <string>Last Ext Current</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="2" column="0">
+                    <widget class="QLabel" name="PerfConditionsGapLabel">
+                     <property name="text">
+                      <string/>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="9" column="1">
+                    <widget class="QCheckBox" name="PerfStageLoadedCheckBox">
+                     <property name="text">
+                      <string>Loaded</string>
+                     </property>
+                     <property name="checked">
+                      <bool>true</bool>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="7" column="1">
+                    <widget class="QDoubleSpinBox" name="PerfKdSpinBox">
+                     <property name="decimals">
+                      <number>3</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.000000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>4.000000000000000</double>
+                     </property>
+                     <property name="singleStep">
+                      <double>0.100000000000000</double>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="3" column="2">
+                    <widget class="QSlider" name="PerfFirstExtCurrentSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="4" column="2">
+                    <widget class="QSlider" name="PerfLastExtCurrentSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="5" column="2">
+                    <widget class="QSlider" name="PerfStepSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="6" column="2">
+                    <widget class="QSlider" name="PerfRefVelocitySlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="7" column="2">
+                    <widget class="QSlider" name="PerfKdSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
                      </property>
                     </widget>
                    </item>
@@ -5321,52 +5536,52 @@
                  </item>
                  <item>
                   <layout class="QGridLayout" name="BwConditionsGridLayout">
-                   <item row="1" column="1">
-                    <widget class="QLineEdit" name="BwCommentLineEdit">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Maximum" vsizetype="Fixed">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
+                   <item row="2" column="0">
+                    <widget class="QLabel" name="BwConditionsGapLabel1">
+                     <property name="text">
+                      <string/>
                      </property>
                     </widget>
                    </item>
-                   <item row="16" column="1">
-                    <widget class="QDoubleSpinBox" name="BwStepKdSpinBox">
+                   <item row="1" column="1" colspan="2">
+                    <widget class="QLineEdit" name="BwCommentLineEdit"/>
+                   </item>
+                   <item row="10" column="1">
+                    <widget class="QDoubleSpinBox" name="BwFirstKpSpinBox">
                      <property name="sizePolicy">
-                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                      <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
                        <horstretch>0</horstretch>
                        <verstretch>0</verstretch>
                       </sizepolicy>
                      </property>
                      <property name="decimals">
-                      <number>3</number>
+                      <number>2</number>
                      </property>
                      <property name="minimum">
-                      <double>0.001000000000000</double>
+                      <double>0.000000000000000</double>
                      </property>
                      <property name="maximum">
-                      <double>50.000000000000000</double>
+                      <double>40.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>0.100000000000000</double>
+                      <double>0.500000000000000</double>
                      </property>
                     </widget>
                    </item>
-                   <item row="1" column="0">
-                    <widget class="QLabel" name="BwCommentCaptionLabel">
+                   <item row="4" column="0" colspan="3">
+                    <widget class="QLabel" name="BwSignalSubsectionLabel">
                      <property name="text">
-                      <string>Comment</string>
+                      <string>Signal</string>
+                     </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">subsection</string>
                      </property>
                     </widget>
                    </item>
-                   <item row="0" column="1">
-                    <widget class="QLineEdit" name="BwTestNameLineEdit">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Maximum" vsizetype="Fixed">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
+                   <item row="0" column="0">
+                    <widget class="QLabel" name="BwTestNameCaptionLabel">
+                     <property name="text">
+                      <string>Test Name</string>
                      </property>
                     </widget>
                    </item>
@@ -5377,71 +5592,67 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="8" column="1">
-                    <widget class="QDoubleSpinBox" name="BwStepFreqSpinBox">
+                   <item row="0" column="1" colspan="2">
+                    <widget class="QLineEdit" name="BwTestNameLineEdit"/>
+                   </item>
+                   <item row="16" column="1">
+                    <widget class="QDoubleSpinBox" name="BwStepKdSpinBox">
                      <property name="sizePolicy">
-                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
-                     </property>
-                     <property name="suffix">
-                      <string> Hz</string>
-                     </property>
-                     <property name="decimals">
-                      <number>2</number>
-                     </property>
-                     <property name="minimum">
-                      <double>0.010000000000000</double>
-                     </property>
-                     <property name="maximum">
-                      <double>200.000000000000000</double>
-                     </property>
-                     <property name="singleStep">
-                      <double>0.500000000000000</double>
-                     </property>
-                    </widget>
-                   </item>
-                   <item row="14" column="0">
-                    <widget class="QLabel" name="BwFirstKdCaptionLabel">
-                     <property name="text">
-                      <string>First Kd</string>
-                     </property>
-                    </widget>
-                   </item>
-                   <item row="2" column="0">
-                    <widget class="QLabel" name="BwConditionsGapLabel1">
-                     <property name="text">
-                      <string/>
-                     </property>
-                    </widget>
-                   </item>
-                   <item row="10" column="0">
-                    <widget class="QLabel" name="BwFirstKpCaptionLabel">
-                     <property name="text">
-                      <string>First Kp</string>
-                     </property>
-                    </widget>
-                   </item>
-                   <item row="12" column="1">
-                    <widget class="QDoubleSpinBox" name="BwStepKpSpinBox">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                      <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
                        <horstretch>0</horstretch>
                        <verstretch>0</verstretch>
                       </sizepolicy>
                      </property>
                      <property name="decimals">
-                      <number>2</number>
+                      <number>3</number>
                      </property>
                      <property name="minimum">
-                      <double>0.010000000000000</double>
+                      <double>0.000000000000000</double>
                      </property>
                      <property name="maximum">
-                      <double>500.000000000000000</double>
+                      <double>4.000000000000000</double>
                      </property>
                      <property name="singleStep">
-                      <double>0.500000000000000</double>
+                      <double>0.100000000000000</double>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="6" column="0">
+                    <widget class="QLabel" name="BwFirstFreqCaptionLabel">
+                     <property name="text">
+                      <string>First Frequency</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="9" column="0" colspan="3">
+                    <widget class="QLabel" name="BwKpSubsectionLabel">
+                     <property name="text">
+                      <string>Kp sweep</string>
+                     </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">subsection</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="15" column="1">
+                    <widget class="QDoubleSpinBox" name="BwLastKdSpinBox">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="decimals">
+                      <number>3</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.000000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>4.000000000000000</double>
+                     </property>
+                     <property name="singleStep">
+                      <double>0.100000000000000</double>
                      </property>
                     </widget>
                    </item>
@@ -5452,35 +5663,10 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="7" column="1">
-                    <widget class="QDoubleSpinBox" name="BwLastFreqSpinBox">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
-                     </property>
-                     <property name="suffix">
-                      <string> Hz</string>
-                     </property>
-                     <property name="decimals">
-                      <number>2</number>
-                     </property>
-                     <property name="minimum">
-                      <double>0.100000000000000</double>
-                     </property>
-                     <property name="maximum">
-                      <double>200.000000000000000</double>
-                     </property>
-                     <property name="singleStep">
-                      <double>0.500000000000000</double>
-                     </property>
-                    </widget>
-                   </item>
                    <item row="5" column="1">
                     <widget class="QDoubleSpinBox" name="BwAmplitudeSpinBox">
                      <property name="sizePolicy">
-                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                      <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
                        <horstretch>0</horstretch>
                        <verstretch>0</verstretch>
                       </sizepolicy>
@@ -5502,6 +5688,94 @@
                      </property>
                     </widget>
                    </item>
+                   <item row="13" column="0" colspan="3">
+                    <widget class="QLabel" name="BwKdSubsectionLabel">
+                     <property name="text">
+                      <string>Kd sweep</string>
+                     </property>
+                     <property name="role" stdset="0">
+                      <string notr="true">subsection</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="1" column="0">
+                    <widget class="QLabel" name="BwCommentCaptionLabel">
+                     <property name="text">
+                      <string>Comment</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="7" column="1">
+                    <widget class="QDoubleSpinBox" name="BwLastFreqSpinBox">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="suffix">
+                      <string> Hz</string>
+                     </property>
+                     <property name="decimals">
+                      <number>2</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.000000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>100.000000000000000</double>
+                     </property>
+                     <property name="singleStep">
+                      <double>0.500000000000000</double>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="8" column="0">
+                    <widget class="QLabel" name="BwStepFreqCaptionLabel">
+                     <property name="text">
+                      <string>Step Frequency</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="14" column="0">
+                    <widget class="QLabel" name="BwFirstKdCaptionLabel">
+                     <property name="text">
+                      <string>First Kd</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="8" column="1">
+                    <widget class="QDoubleSpinBox" name="BwStepFreqSpinBox">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="suffix">
+                      <string> Hz</string>
+                     </property>
+                     <property name="decimals">
+                      <number>2</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.000000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>100.000000000000000</double>
+                     </property>
+                     <property name="singleStep">
+                      <double>0.500000000000000</double>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="10" column="0">
+                    <widget class="QLabel" name="BwFirstKpCaptionLabel">
+                     <property name="text">
+                      <string>First Kp</string>
+                     </property>
+                    </widget>
+                   </item>
                    <item row="15" column="0">
                     <widget class="QLabel" name="BwLastKdCaptionLabel">
                      <property name="text">
@@ -5509,14 +5783,75 @@
                      </property>
                     </widget>
                    </item>
-                   <item row="0" column="0">
-                    <widget class="QLabel" name="BwTestNameCaptionLabel">
+                   <item row="11" column="0">
+                    <widget class="QLabel" name="BwLastKpCaptionLabel">
                      <property name="text">
-                      <string>Test Name</string>
+                      <string>Last Kp</string>
                      </property>
                     </widget>
                    </item>
-                   <item row="3" column="0" colspan="2">
+                   <item row="5" column="0">
+                    <widget class="QLabel" name="BwAmplitudeCaptionLabel">
+                     <property name="text">
+                      <string>Amplitude</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="6" column="1">
+                    <widget class="QDoubleSpinBox" name="BwFirstFreqSpinBox">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="suffix">
+                      <string> Hz</string>
+                     </property>
+                     <property name="decimals">
+                      <number>2</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.000000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>100.000000000000000</double>
+                     </property>
+                     <property name="singleStep">
+                      <double>0.500000000000000</double>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="12" column="1">
+                    <widget class="QDoubleSpinBox" name="BwStepKpSpinBox">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="decimals">
+                      <number>2</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.000000000000000</double>
+                     </property>
+                     <property name="maximum">
+                      <double>40.000000000000000</double>
+                     </property>
+                     <property name="singleStep">
+                      <double>0.500000000000000</double>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="16" column="0">
+                    <widget class="QLabel" name="BwStepKdCaptionLabel">
+                     <property name="text">
+                      <string>Step Kd</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="3" column="0" colspan="3">
                     <widget class="QGroupBox" name="BwRefValueGroupBox">
                      <property name="title">
                       <string>Reference Value</string>
@@ -5571,17 +5906,10 @@
                      </layout>
                     </widget>
                    </item>
-                   <item row="11" column="0">
-                    <widget class="QLabel" name="BwLastKpCaptionLabel">
-                     <property name="text">
-                      <string>Last Kp</string>
-                     </property>
-                    </widget>
-                   </item>
                    <item row="14" column="1">
                     <widget class="QDoubleSpinBox" name="BwFirstKdSpinBox">
                      <property name="sizePolicy">
-                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                      <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
                        <horstretch>0</horstretch>
                        <verstretch>0</verstretch>
                       </sizepolicy>
@@ -5593,124 +5921,17 @@
                       <double>0.000000000000000</double>
                      </property>
                      <property name="maximum">
-                      <double>50.000000000000000</double>
+                      <double>4.000000000000000</double>
                      </property>
                      <property name="singleStep">
                       <double>0.100000000000000</double>
-                     </property>
-                    </widget>
-                   </item>
-                   <item row="8" column="0">
-                    <widget class="QLabel" name="BwStepFreqCaptionLabel">
-                     <property name="text">
-                      <string>Step Frequency</string>
-                     </property>
-                    </widget>
-                   </item>
-                   <item row="9" column="0" colspan="2">
-                    <widget class="QLabel" name="BwKpSubsectionLabel">
-                     <property name="text">
-                      <string>Kp sweep</string>
-                     </property>
-                     <property name="role" stdset="0">
-                      <string notr="true">subsection</string>
-                     </property>
-                    </widget>
-                   </item>
-                   <item row="6" column="0">
-                    <widget class="QLabel" name="BwFirstFreqCaptionLabel">
-                     <property name="text">
-                      <string>First Frequency</string>
-                     </property>
-                    </widget>
-                   </item>
-                   <item row="15" column="1">
-                    <widget class="QDoubleSpinBox" name="BwLastKdSpinBox">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
-                     </property>
-                     <property name="decimals">
-                      <number>3</number>
-                     </property>
-                     <property name="minimum">
-                      <double>0.000000000000000</double>
-                     </property>
-                     <property name="maximum">
-                      <double>50.000000000000000</double>
-                     </property>
-                     <property name="singleStep">
-                      <double>0.100000000000000</double>
-                     </property>
-                    </widget>
-                   </item>
-                   <item row="16" column="0">
-                    <widget class="QLabel" name="BwStepKdCaptionLabel">
-                     <property name="text">
-                      <string>Step Kd</string>
-                     </property>
-                    </widget>
-                   </item>
-                   <item row="5" column="0">
-                    <widget class="QLabel" name="BwAmplitudeCaptionLabel">
-                     <property name="text">
-                      <string>Amplitude</string>
-                     </property>
-                    </widget>
-                   </item>
-                   <item row="6" column="1">
-                    <widget class="QDoubleSpinBox" name="BwFirstFreqSpinBox">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
-                     </property>
-                     <property name="suffix">
-                      <string> Hz</string>
-                     </property>
-                     <property name="decimals">
-                      <number>2</number>
-                     </property>
-                     <property name="minimum">
-                      <double>0.100000000000000</double>
-                     </property>
-                     <property name="maximum">
-                      <double>200.000000000000000</double>
-                     </property>
-                     <property name="singleStep">
-                      <double>0.500000000000000</double>
-                     </property>
-                    </widget>
-                   </item>
-                   <item row="10" column="1">
-                    <widget class="QDoubleSpinBox" name="BwFirstKpSpinBox">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
-                     </property>
-                     <property name="decimals">
-                      <number>2</number>
-                     </property>
-                     <property name="minimum">
-                      <double>0.000000000000000</double>
-                     </property>
-                     <property name="maximum">
-                      <double>500.000000000000000</double>
-                     </property>
-                     <property name="singleStep">
-                      <double>0.500000000000000</double>
                      </property>
                     </widget>
                    </item>
                    <item row="11" column="1">
                     <widget class="QDoubleSpinBox" name="BwLastKpSpinBox">
                      <property name="sizePolicy">
-                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                      <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
                        <horstretch>0</horstretch>
                        <verstretch>0</verstretch>
                       </sizepolicy>
@@ -5722,30 +5943,140 @@
                       <double>0.000000000000000</double>
                      </property>
                      <property name="maximum">
-                      <double>500.000000000000000</double>
+                      <double>40.000000000000000</double>
                      </property>
                      <property name="singleStep">
                       <double>0.500000000000000</double>
                      </property>
                     </widget>
                    </item>
-                   <item row="13" column="0" colspan="2">
-                    <widget class="QLabel" name="BwKdSubsectionLabel">
-                     <property name="text">
-                      <string>Kd sweep</string>
+                   <item row="5" column="2">
+                    <widget class="QSlider" name="BwAmplitudeSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
                      </property>
-                     <property name="role" stdset="0">
-                      <string notr="true">subsection</string>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
                      </property>
                     </widget>
                    </item>
-                   <item row="4" column="0" colspan="2">
-                    <widget class="QLabel" name="BwSignalSubsectionLabel">
-                     <property name="text">
-                      <string>Signal</string>
+                   <item row="6" column="2">
+                    <widget class="QSlider" name="BwFirstFreqSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
                      </property>
-                     <property name="role" stdset="0">
-                      <string notr="true">subsection</string>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="7" column="2">
+                    <widget class="QSlider" name="BwLastFreqSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="8" column="2">
+                    <widget class="QSlider" name="BwStepFreqSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="10" column="2">
+                    <widget class="QSlider" name="BwFirstKpSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="11" column="2">
+                    <widget class="QSlider" name="BwLastKpSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="12" column="2">
+                    <widget class="QSlider" name="BwStepKpSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="14" column="2">
+                    <widget class="QSlider" name="BwFirstKdSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="15" column="2">
+                    <widget class="QSlider" name="BwLastKdSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="16" column="2">
+                    <widget class="QSlider" name="BwStepKdSlider">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
                      </property>
                     </widget>
                    </item>
@@ -5801,7 +6132,7 @@
                     <enum>Qt::Vertical</enum>
                    </property>
                    <property name="sizeType">
-                    <enum>QSizePolicy::MinimumExpanding</enum>
+                    <enum>QSizePolicy::Expanding</enum>
                    </property>
                    <property name="sizeHint" stdset="0">
                     <size>
@@ -6227,281 +6558,267 @@
              </spacer>
             </item>
             <item>
-             <widget class="QWidget" name="StartContentWidget">
-              <property name="minimumSize">
-               <size>
-                <width>480</width>
-                <height>0</height>
-               </size>
+             <layout class="QVBoxLayout" name="StartContentLayout">
+              <property name="spacing">
+               <number>4</number>
               </property>
-              <property name="maximumSize">
-               <size>
-                <width>640</width>
-                <height>16777215</height>
-               </size>
+              <property name="leftMargin">
+               <number>0</number>
               </property>
-              <layout class="QVBoxLayout" name="StartContentLayout">
-               <property name="spacing">
-                <number>4</number>
-               </property>
-               <property name="leftMargin">
-                <number>0</number>
-               </property>
-               <property name="topMargin">
-                <number>0</number>
-               </property>
-               <property name="rightMargin">
-                <number>0</number>
-               </property>
-               <property name="bottomMargin">
-                <number>0</number>
-               </property>
-               <item>
-                <widget class="QLabel" name="StartStatusIconLabel">
-                 <property name="alignment">
-                  <set>Qt::AlignCenter</set>
-                 </property>
-                </widget>
-               </item>
-               <item>
-                <spacer name="StartIconGap">
-                 <property name="orientation">
-                  <enum>Qt::Vertical</enum>
-                 </property>
-                 <property name="sizeType">
-                  <enum>QSizePolicy::Fixed</enum>
-                 </property>
-                 <property name="sizeHint" stdset="0">
-                  <size>
-                   <width>20</width>
-                   <height>12</height>
-                  </size>
-                 </property>
-                </spacer>
-               </item>
-               <item>
-                <widget class="QLabel" name="StartTitleLabel">
-                 <property name="text">
-                  <string>No actuator connected</string>
-                 </property>
-                 <property name="alignment">
-                  <set>Qt::AlignCenter</set>
-                 </property>
-                 <property name="role" stdset="0">
-                  <string notr="true">title</string>
-                 </property>
-                </widget>
-               </item>
-               <item>
-                <widget class="QLabel" name="StartSubtitleLabel">
-                 <property name="alignment">
-                  <set>Qt::AlignCenter</set>
-                 </property>
-                 <property name="wordWrap">
-                  <bool>true</bool>
-                 </property>
-                 <property name="role" stdset="0">
-                  <string notr="true">caption</string>
-                 </property>
-                </widget>
-               </item>
-               <item>
-                <spacer name="StartSubtitleGap">
-                 <property name="orientation">
-                  <enum>Qt::Vertical</enum>
-                 </property>
-                 <property name="sizeType">
-                  <enum>QSizePolicy::Fixed</enum>
-                 </property>
-                 <property name="sizeHint" stdset="0">
-                  <size>
-                   <width>20</width>
-                   <height>20</height>
-                  </size>
-                 </property>
-                </spacer>
-               </item>
-               <item>
-                <layout class="QHBoxLayout" name="StartActionsLayout">
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+              <item>
+               <widget class="QLabel" name="StartStatusIconLabel">
+                <property name="alignment">
+                 <set>Qt::AlignCenter</set>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <spacer name="StartIconGap">
+                <property name="orientation">
+                 <enum>Qt::Vertical</enum>
+                </property>
+                <property name="sizeType">
+                 <enum>QSizePolicy::Fixed</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
+                 <size>
+                  <width>20</width>
+                  <height>12</height>
+                 </size>
+                </property>
+               </spacer>
+              </item>
+              <item>
+               <widget class="QLabel" name="StartTitleLabel">
+                <property name="text">
+                 <string>No actuator connected</string>
+                </property>
+                <property name="alignment">
+                 <set>Qt::AlignCenter</set>
+                </property>
+                <property name="role" stdset="0">
+                 <string notr="true">title</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QLabel" name="StartSubtitleLabel">
+                <property name="alignment">
+                 <set>Qt::AlignCenter</set>
+                </property>
+                <property name="wordWrap">
+                 <bool>true</bool>
+                </property>
+                <property name="role" stdset="0">
+                 <string notr="true">caption</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <spacer name="StartSubtitleGap">
+                <property name="orientation">
+                 <enum>Qt::Vertical</enum>
+                </property>
+                <property name="sizeType">
+                 <enum>QSizePolicy::Fixed</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
+                 <size>
+                  <width>20</width>
+                  <height>20</height>
+                 </size>
+                </property>
+               </spacer>
+              </item>
+              <item>
+               <layout class="QHBoxLayout" name="StartActionsLayout">
+                <property name="spacing">
+                 <number>10</number>
+                </property>
+                <item>
+                 <spacer name="StartActionsLeftSpacer">
+                  <property name="orientation">
+                   <enum>Qt::Horizontal</enum>
+                  </property>
+                  <property name="sizeHint" stdset="0">
+                   <size>
+                    <width>40</width>
+                    <height>20</height>
+                   </size>
+                  </property>
+                 </spacer>
+                </item>
+                <item>
+                 <widget class="QPushButton" name="StartConnectPushButton">
+                  <property name="text">
+                   <string>Connect</string>
+                  </property>
+                 </widget>
+                </item>
+                <item>
+                 <widget class="QPushButton" name="StartOpenLastPushButton">
+                  <property name="text">
+                   <string>Open last result</string>
+                  </property>
+                 </widget>
+                </item>
+                <item>
+                 <spacer name="StartActionsRightSpacer">
+                  <property name="orientation">
+                   <enum>Qt::Horizontal</enum>
+                  </property>
+                  <property name="sizeHint" stdset="0">
+                   <size>
+                    <width>40</width>
+                    <height>20</height>
+                   </size>
+                  </property>
+                 </spacer>
+                </item>
+               </layout>
+              </item>
+              <item>
+               <spacer name="StartActionsGap">
+                <property name="orientation">
+                 <enum>Qt::Vertical</enum>
+                </property>
+                <property name="sizeType">
+                 <enum>QSizePolicy::Fixed</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
+                 <size>
+                  <width>20</width>
+                  <height>32</height>
+                 </size>
+                </property>
+               </spacer>
+              </item>
+              <item>
+               <widget class="QGroupBox" name="StartBenchGroupBox">
+                <property name="title">
+                 <string/>
+                </property>
+                <layout class="QVBoxLayout" name="StartBenchLayout">
                  <property name="spacing">
                   <number>10</number>
                  </property>
                  <item>
-                  <spacer name="StartActionsLeftSpacer">
-                   <property name="orientation">
-                    <enum>Qt::Horizontal</enum>
-                   </property>
-                   <property name="sizeHint" stdset="0">
-                    <size>
-                     <width>40</width>
-                     <height>20</height>
-                    </size>
-                   </property>
-                  </spacer>
-                 </item>
-                 <item>
-                  <widget class="QPushButton" name="StartConnectPushButton">
+                  <widget class="QLabel" name="StartBenchCaptionLabel">
                    <property name="text">
-                    <string>Connect</string>
+                    <string>TESTBENCH</string>
+                   </property>
+                   <property name="role" stdset="0">
+                    <string notr="true">overline</string>
                    </property>
                   </widget>
                  </item>
                  <item>
-                  <widget class="QPushButton" name="StartOpenLastPushButton">
-                   <property name="text">
-                    <string>Open last result</string>
+                  <layout class="QGridLayout" name="StartBenchGridLayout" columnstretch="0,0,1,0">
+                   <property name="horizontalSpacing">
+                    <number>12</number>
                    </property>
-                  </widget>
-                 </item>
-                 <item>
-                  <spacer name="StartActionsRightSpacer">
-                   <property name="orientation">
-                    <enum>Qt::Horizontal</enum>
+                   <property name="verticalSpacing">
+                    <number>8</number>
                    </property>
-                   <property name="sizeHint" stdset="0">
-                    <size>
-                     <width>40</width>
-                     <height>20</height>
-                    </size>
-                   </property>
-                  </spacer>
+                   <item row="0" column="0">
+                    <widget class="QLabel" name="StartInterfaceDotLabel">
+                     <property name="role" stdset="0">
+                      <string notr="true">dot</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="0" column="1">
+                    <widget class="QLabel" name="StartInterfaceCaptionLabel">
+                     <property name="text">
+                      <string>CAN interface</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="0" column="2">
+                    <widget class="QLabel" name="StartInterfaceStateLabel">
+                     <property name="role" stdset="0">
+                      <string notr="true">caption</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="0" column="3">
+                    <widget class="QPushButton" name="StartInterfaceConfigurePushButton">
+                     <property name="text">
+                      <string>Configure…</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="1" column="0">
+                    <widget class="QLabel" name="StartActuatorDotLabel">
+                     <property name="role" stdset="0">
+                      <string notr="true">dot</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="1" column="1">
+                    <widget class="QLabel" name="StartActuatorCaptionLabel">
+                     <property name="text">
+                      <string>Actuator</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="1" column="2">
+                    <widget class="QLabel" name="StartActuatorStateLabel">
+                     <property name="role" stdset="0">
+                      <string notr="true">caption</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="1" column="3">
+                    <widget class="QPushButton" name="StartActuatorConfigurePushButton">
+                     <property name="text">
+                      <string>Configure…</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="2" column="0">
+                    <widget class="QLabel" name="StartTestbenchDotLabel">
+                     <property name="role" stdset="0">
+                      <string notr="true">dot</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="2" column="1">
+                    <widget class="QLabel" name="StartTestbenchCaptionLabel">
+                     <property name="text">
+                      <string>Testbench</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="2" column="2">
+                    <widget class="QLabel" name="StartTestbenchStateLabel">
+                     <property name="role" stdset="0">
+                      <string notr="true">caption</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="2" column="3">
+                    <widget class="QPushButton" name="StartTestbenchConfigurePushButton">
+                     <property name="text">
+                      <string>Configure…</string>
+                     </property>
+                    </widget>
+                   </item>
+                  </layout>
                  </item>
                 </layout>
-               </item>
-               <item>
-                <spacer name="StartActionsGap">
-                 <property name="orientation">
-                  <enum>Qt::Vertical</enum>
-                 </property>
-                 <property name="sizeType">
-                  <enum>QSizePolicy::Fixed</enum>
-                 </property>
-                 <property name="sizeHint" stdset="0">
-                  <size>
-                   <width>20</width>
-                   <height>32</height>
-                  </size>
-                 </property>
-                </spacer>
-               </item>
-               <item>
-                <widget class="QGroupBox" name="StartBenchGroupBox">
-                 <property name="title">
-                  <string/>
-                 </property>
-                 <layout class="QVBoxLayout" name="StartBenchLayout">
-                  <property name="spacing">
-                   <number>10</number>
-                  </property>
-                  <item>
-                   <widget class="QLabel" name="StartBenchCaptionLabel">
-                    <property name="text">
-                     <string>TESTBENCH</string>
-                    </property>
-                    <property name="role" stdset="0">
-                     <string notr="true">overline</string>
-                    </property>
-                   </widget>
-                  </item>
-                  <item>
-                   <layout class="QGridLayout" name="StartBenchGridLayout" columnstretch="0,0,1,0">
-                    <property name="horizontalSpacing">
-                     <number>12</number>
-                    </property>
-                    <property name="verticalSpacing">
-                     <number>8</number>
-                    </property>
-                    <item row="0" column="0">
-                     <widget class="QLabel" name="StartInterfaceDotLabel">
-                      <property name="role" stdset="0">
-                       <string notr="true">dot</string>
-                      </property>
-                     </widget>
-                    </item>
-                    <item row="0" column="1">
-                     <widget class="QLabel" name="StartInterfaceCaptionLabel">
-                      <property name="text">
-                       <string>CAN interface</string>
-                      </property>
-                     </widget>
-                    </item>
-                    <item row="0" column="2">
-                     <widget class="QLabel" name="StartInterfaceStateLabel">
-                      <property name="role" stdset="0">
-                       <string notr="true">caption</string>
-                      </property>
-                     </widget>
-                    </item>
-                    <item row="0" column="3">
-                     <widget class="QPushButton" name="StartInterfaceConfigurePushButton">
-                      <property name="text">
-                       <string>Configure…</string>
-                      </property>
-                     </widget>
-                    </item>
-                    <item row="1" column="0">
-                     <widget class="QLabel" name="StartActuatorDotLabel">
-                      <property name="role" stdset="0">
-                       <string notr="true">dot</string>
-                      </property>
-                     </widget>
-                    </item>
-                    <item row="1" column="1">
-                     <widget class="QLabel" name="StartActuatorCaptionLabel">
-                      <property name="text">
-                       <string>Actuator</string>
-                      </property>
-                     </widget>
-                    </item>
-                    <item row="1" column="2">
-                     <widget class="QLabel" name="StartActuatorStateLabel">
-                      <property name="role" stdset="0">
-                       <string notr="true">caption</string>
-                      </property>
-                     </widget>
-                    </item>
-                    <item row="1" column="3">
-                     <widget class="QPushButton" name="StartActuatorConfigurePushButton">
-                      <property name="text">
-                       <string>Configure…</string>
-                      </property>
-                     </widget>
-                    </item>
-                    <item row="2" column="0">
-                     <widget class="QLabel" name="StartTestbenchDotLabel">
-                      <property name="role" stdset="0">
-                       <string notr="true">dot</string>
-                      </property>
-                     </widget>
-                    </item>
-                    <item row="2" column="1">
-                     <widget class="QLabel" name="StartTestbenchCaptionLabel">
-                      <property name="text">
-                       <string>Testbench</string>
-                      </property>
-                     </widget>
-                    </item>
-                    <item row="2" column="2">
-                     <widget class="QLabel" name="StartTestbenchStateLabel">
-                      <property name="role" stdset="0">
-                       <string notr="true">caption</string>
-                      </property>
-                     </widget>
-                    </item>
-                    <item row="2" column="3">
-                     <widget class="QPushButton" name="StartTestbenchConfigurePushButton">
-                      <property name="text">
-                       <string>Configure…</string>
-                      </property>
-                     </widget>
-                    </item>
-                   </layout>
-                  </item>
-                 </layout>
-                </widget>
-               </item>
-              </layout>
-             </widget>
+               </widget>
+              </item>
+             </layout>
             </item>
             <item>
              <spacer name="StartRightSpacer">

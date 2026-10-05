@@ -55,12 +55,14 @@ double commanded(RefValue ref, const TestSample &sample);
 /// Fills position, velocity and torque of every row from `stream`, each State sample
 /// the drive sent during the recording, taken at the instant of the row.
 ///
-/// Both are on the host's steady clock: row i was recorded `samples[i].t` seconds
-/// after `startUs`, and each sample carries the instant the kernel received it
-/// (TelemetrySample::host_us). The drive's own timestamp is not used: while the drive
-/// follows MIT commands it runs about 1.6 % fast, and unevenly. State between two
-/// samples is interpolated; where the stream has a gap longer than the drive's longest
-/// pauses the row is left NaN rather than bridged.
+/// Row i was recorded `samples[i].t` seconds after `startUs` on the host's steady
+/// clock. The samples are spaced by the drive's own timestamp (TelemetrySample::t_us),
+/// since they reach the host in bursts and the instants the kernel received them
+/// (TelemetrySample::host_us) bunch up. The drive's clock runs about 1.6 % fast while
+/// it follows MIT commands, so it is mapped onto the host's by the smallest delivery
+/// delay of every tenth of a second. State between two samples is interpolated; where
+/// the stream has a gap longer than the drive's longest pauses the row is left NaN
+/// rather than bridged.
 ///
 /// Returns false and leaves the rows as they are when there is nothing to align.
 bool fillState(TestSamples &samples, qint64 startUs, const TelemetryBatch &stream);

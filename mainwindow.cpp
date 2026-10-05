@@ -32,6 +32,8 @@
 #include "ui/translation_controller.h"
 #include "version.h"
 
+#include <QAbstractSpinBox>
+#include <QApplication>
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QComboBox>
@@ -65,16 +67,11 @@
 
 namespace {
 
-/// Entries of NewTestComboBox, in the order mainwindow.ui declares them. Index 0 is
-/// the placeholder, which is why selecting the first real test always fires
-/// currentIndexChanged.
-constexpr int kNewTestPlaceholder = 0;
-constexpr int kNewTestLiveTest = 1;
-constexpr int kNewTestGetKt = 2;
-constexpr int kNewTestPerformance = 3;
-constexpr int kNewTestBandwidth = 4;
-constexpr int kNewTestFreqResp = 5;
-constexpr int kNewTestTrajResp = 6;
+/// How often a start waiting for the connection looks whether the actuator is ready.
+constexpr int kPendingStartTickMs = 100;
+/// How long an actuator that was found is given to answer its registers and send
+/// telemetry before a waiting start gives up.
+constexpr int kPendingStartReadyMs = 5000;
 
 /// Pages of MitTargetsStack, in the order mainwindow.ui declares them.
 constexpr int kMitStepPage = 0;
@@ -86,9 +83,9 @@ constexpr int kMitTrajectoryPage = 1;
 constexpr double kLivePositionSpan = 6.28;  // rad
 constexpr double kLiveVelocitySpan = 60.0;  // rad/s
 constexpr double kLiveTorqueSpan = 20.0;    // as MIT.torq takes it
-constexpr double kLiveKpSpan = 30.0;
-constexpr double kLiveKdSpan = 10.0;
-constexpr double kLiveFrequencySpan = 10.0; // Hz
+constexpr double kLiveKpSpan = 40.0;
+constexpr double kLiveKdSpan = 4.0;
+constexpr double kLiveFrequencySpan = 100.0; // Hz
 constexpr double kLiveAmplitudeStep = 0.1;
 /// Live Test shows every value to hundredths, whatever the unit, matching the
 /// sliders' resolution.
@@ -168,6 +165,15 @@ QStringList statusRegisters()
     return {QString::fromLatin1(registers::kBusVoltage), QString::fromLatin1(registers::kTempStator),
             QString::fromLatin1(registers::kTempMcu),    QString::fromLatin1(registers::kIsFault),
             QString::fromLatin1(registers::kBusCurrent)};
+}
+
+/// What every field of `page` shows, to notice that something has changed them.
+QStringList fieldValues(const QWidget *page)
+{
+    QStringList values;
+    for (const QAbstractSpinBox *box : page->findChildren<QAbstractSpinBox *>())
+        values << box->text();
+    return values;
 }
 
 /// Sets a dynamic property only when it changes: the restyle it forces is not free,
@@ -354,8 +360,33 @@ MainWindow::~MainWindow()
 
 void MainWindow::setupNavigationUi()
 {
-    connect(ui->NewTestComboBox, &QComboBox::currentIndexChanged, this,
-            &MainWindow::onNewTestSelected);
+    // The NEW TEST list, in the order of a session on the bench: setting up, then
+    // characterising. Created here, so retranslateNewTestButtons() names them.
+    m_newTestButtons = {
+        {nullptr, ui->page9_newLiveTest, QT_TRANSLATE_NOOP("MainWindow", "Live Test")},
+        {nullptr, ui->page4_newGetKt, QT_TRANSLATE_NOOP("MainWindow", "Get k_t")},
+        {nullptr, ui->page5_newPerformance, QT_TRANSLATE_NOOP("MainWindow", "Performance")},
+        {nullptr, ui->page6_newBandwidth, QT_TRANSLATE_NOOP("MainWindow", "Bandwidth")},
+        {nullptr, ui->page7_newFreqResp, QT_TRANSLATE_NOOP("MainWindow", "Frequency Response")},
+        {nullptr, ui->page8_newTrajResp, QT_TRANSLATE_NOOP("MainWindow", "Trajectory Response")},
+    };
+    for (int i = 0; i < m_newTestButtons.size(); ++i) {
+        // Checked while its page is open; ThemeManager styles role="testNav".
+        auto *button = new QPushButton(ui->NewTestGroupBox);
+        button->setCheckable(true);
+        button->setProperty("role", "testNav");
+        m_newTestButtons[i].button = button;
+        ui->NewTestButtonsLayout->addWidget(button);
+        connect(button, &QPushButton::clicked, this, [this, i] { onNewTestClicked(i); });
+        // Ctrl+1 opens the first test of the list; a disabled entry ignores it.
+        auto *shortcut = new QShortcut(QKeySequence(Qt::CTRL | Qt::Key(Qt::Key_1 + i)), this);
+        connect(shortcut, &QShortcut::activated, button, &QPushButton::click);
+    }
+    retranslateNewTestButtons();
+
+    m_pendingStartTimer = new QTimer(this);
+    m_pendingStartTimer->setInterval(kPendingStartTickMs);
+    connect(m_pendingStartTimer, &QTimer::timeout, this, &MainWindow::onPendingStartTick);
 
     // Both close buttons lead back to the start page, which is the neutral state; the
     // results card's is wired with the card.
@@ -376,7 +407,6 @@ void MainWindow::setupNavigationUi()
         connect(button, &QPushButton::clicked, this, [this] { openPreferences(true); });
     }
 
-    ui->NewTestComboBox->setCurrentIndex(kNewTestPlaceholder);
     showPage(ui->page1_start);
 }
 
@@ -530,6 +560,10 @@ void MainWindow::setupSpinBoxesUi()
     // units and is configured once.
     spinbox_setup::configureAngularVelocity(ui->PerfRefVelocitySpinBox, angleUnit(),
                                             m_driveLimits, false);
+
+    for (const auto &[slider, box] : conditionSliders())
+        spinbox_setup::pairWithSlider(slider, box);
+    spinbox_setup::pairWithSlider(ui->TrajRespNPerSlider, ui->TrajRespNPerSpinBox);
 }
 
 void MainWindow::setupLiveTestUi()
@@ -826,6 +860,52 @@ QVector<QDoubleSpinBox *> MainWindow::angularEditors() const
     return boxes;
 }
 
+QVector<QPair<QSlider *, QDoubleSpinBox *>> MainWindow::conditionSliders() const
+{
+    return {
+        {ui->GetKtFirstTorqueSlider, ui->GetKtFirstTorqueSpinBox},
+        {ui->GetKtLastTorqueSlider, ui->GetKtLastTorqueSpinBox},
+        {ui->GetKtStepSlider, ui->GetKtStepSpinBox},
+        {ui->PerfFirstExtCurrentSlider, ui->PerfFirstExtCurrentSpinBox},
+        {ui->PerfLastExtCurrentSlider, ui->PerfLastExtCurrentSpinBox},
+        {ui->PerfStepSlider, ui->PerfStepSpinBox},
+        {ui->PerfRefVelocitySlider, ui->PerfRefVelocitySpinBox},
+        {ui->PerfKdSlider, ui->PerfKdSpinBox},
+        {ui->BwAmplitudeSlider, ui->BwAmplitudeSpinBox},
+        {ui->BwFirstFreqSlider, ui->BwFirstFreqSpinBox},
+        {ui->BwLastFreqSlider, ui->BwLastFreqSpinBox},
+        {ui->BwStepFreqSlider, ui->BwStepFreqSpinBox},
+        {ui->BwFirstKpSlider, ui->BwFirstKpSpinBox},
+        {ui->BwLastKpSlider, ui->BwLastKpSpinBox},
+        {ui->BwStepKpSlider, ui->BwStepKpSpinBox},
+        {ui->BwFirstKdSlider, ui->BwFirstKdSpinBox},
+        {ui->BwLastKdSlider, ui->BwLastKdSpinBox},
+        {ui->BwStepKdSlider, ui->BwStepKdSpinBox},
+        {ui->FreqRespAmplitudeSlider, ui->FreqRespAmplitudeSpinBox},
+        {ui->FreqRespFirstFreqSlider, ui->FreqRespFirstFreqSpinBox},
+        {ui->FreqRespLastFreqSlider, ui->FreqRespLastFreqSpinBox},
+        {ui->FreqRespStepSlider, ui->FreqRespStepSpinBox},
+        {ui->FreqRespKpSlider, ui->FreqRespKpSpinBox},
+        {ui->FreqRespKdSlider, ui->FreqRespKdSpinBox},
+        {ui->TrajRespAmplitudeSlider, ui->TrajRespAmplitudeSpinBox},
+        {ui->TrajRespFreqSlider, ui->TrajRespFreqSpinBox},
+        {ui->TrajRespKpSlider, ui->TrajRespKpSpinBox},
+        {ui->TrajRespKdSlider, ui->TrajRespKdSpinBox},
+    };
+}
+
+void MainWindow::syncConditionSliders()
+{
+    // A spin box has no signal for a new range or enabled state, and the units code
+    // writes ranges and zeroed gains with the signals blocked.
+    for (const auto &[slider, box] : conditionSliders()) {
+        spinbox_setup::syncSliderRange(slider, box);
+        slider->setEnabled(box->isEnabled());
+    }
+    spinbox_setup::syncSliderRange(ui->TrajRespNPerSlider, ui->TrajRespNPerSpinBox);
+    ui->TrajRespNPerSlider->setEnabled(ui->TrajRespNPerSpinBox->isEnabled());
+}
+
 void MainWindow::refreshDriveDependentRanges()
 {
     refreshFreqRespUnits();
@@ -835,6 +915,7 @@ void MainWindow::refreshDriveDependentRanges()
     refreshGetKtRanges();
     spinbox_setup::configureAngularVelocity(ui->PerfRefVelocitySpinBox, angleUnit(),
                                             m_driveLimits, false);
+    syncConditionSliders();
 }
 
 AngleUnit MainWindow::angleUnit() const
@@ -856,6 +937,7 @@ void MainWindow::retranslateDynamicTexts()
     // page3_compare.
     m_resultsCard->retranslate();
     m_compare->retranslate();
+    retranslateNewTestButtons();
 
     // The signal combos are filled from code, so QEvent::LanguageChange does not
     // reach their entries. Rewriting the text keeps the selection and the item data.
@@ -955,50 +1037,39 @@ void MainWindow::showPage(QWidget *page)
         showRunSide(ui->BwRunLayout, ui->BwPreviewHeaderLayout,
                     ui->BwPreviewPlotLabel, false);
     }
+    syncNewTestButtons();
+}
+
+void MainWindow::syncNewTestButtons()
+{
+    QWidget *current = ui->MainStackedWidget->currentWidget();
+    for (const NewTestButton &entry : std::as_const(m_newTestButtons))
+        entry.button->setChecked(entry.page == current);
 }
 
 void MainWindow::showStartPage()
 {
-    // Leaving a mode always returns the selector to the placeholder, so picking the
-    // same test again still opens its panel.
-    const QSignalBlocker blocker(ui->NewTestComboBox);
-    ui->NewTestComboBox->setCurrentIndex(kNewTestPlaceholder);
     showPage(ui->page1_start);
     updateUiState();
 }
 
-void MainWindow::onNewTestSelected(int index)
+void MainWindow::retranslateNewTestButtons()
 {
-    switch (index) {
-    case kNewTestLiveTest:
-        // The entry is disabled without a drive; this also covers a keyboard pick.
-        if (!m_connected || m_currentNode < 0) {
-            showStatusMessage(tr("Connect an actuator to open Live Test."));
-            showStartPage();
-            return;
-        }
-        showPage(ui->page9_newLiveTest);
-        break;
-    case kNewTestGetKt:
-        showPage(ui->page4_newGetKt);
-        break;
-    case kNewTestPerformance:
-        showPage(ui->page5_newPerformance);
-        break;
-    case kNewTestBandwidth:
-        showPage(ui->page6_newBandwidth);
-        break;
-    case kNewTestFreqResp:
-        showPage(ui->page7_newFreqResp);
-        break;
-    case kNewTestTrajResp:
-        showPage(ui->page8_newTrajResp);
-        break;
-    case kNewTestPlaceholder:
-    default:
-        showPage(ui->page1_start);
-        break;
+    for (const NewTestButton &entry : std::as_const(m_newTestButtons))
+        entry.button->setText(QCoreApplication::translate("MainWindow", entry.title));
+}
+
+void MainWindow::onNewTestClicked(int index)
+{
+    const NewTestButton &entry = m_newTestButtons.at(index);
+    // Live Test is nothing without a drive; it is opened once one is connected.
+    if (entry.page == ui->page9_newLiveTest && !m_connected) {
+        // The click has checked the entry; the page on screen has not changed.
+        syncNewTestButtons();
+        offerConnection(tr("Live Test"), entry.page, nullptr);
+        return;
     }
+    showPage(entry.page);
     updateUiState();
 }
 
@@ -1199,6 +1270,7 @@ void MainWindow::refreshFreqRespUnits()
         ui->FreqRespKpSpinBox->setEnabled(false);
         ui->FreqRespKdSpinBox->setEnabled(false);
     }
+    syncConditionSliders();
 }
 
 void MainWindow::refreshBandwidthUnits()
@@ -1216,6 +1288,7 @@ void MainWindow::refreshBandwidthUnits()
         box->setEnabled(kpActive);
     for (QDoubleSpinBox *box : {ui->BwFirstKdSpinBox, ui->BwLastKdSpinBox, ui->BwStepKdSpinBox})
         box->setEnabled(!running);
+    syncConditionSliders();
     updateBandwidthEstimate();
 }
 
@@ -1251,6 +1324,7 @@ void MainWindow::refreshTrajRespUnits()
         ui->TrajRespKpSpinBox->setEnabled(false);
         ui->TrajRespKdSpinBox->setEnabled(false);
     }
+    syncConditionSliders();
 }
 
 void MainWindow::refreshLiveTestUnits()
@@ -1762,6 +1836,11 @@ void MainWindow::onTrajRespRunClicked()
         m_trajSession->stop();
         return;
     }
+    if (!m_connected) {
+        offerConnection(tr("Trajectory Response"), ui->page8_newTrajResp,
+                        ui->TrajRespRunTestPushButton);
+        return;
+    }
     if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart
         || m_liveSession->isActive() || m_freqSession->isActive() || m_bwSession->isActive()
         || m_getKtSession->isActive() || testSaving() || !validateTrajRespConditions()) {
@@ -2099,6 +2178,8 @@ void MainWindow::setTrajRespConditionsEnabled(bool enabled)
     // Which gains the Reference Value leaves usable is decided in one place.
     if (enabled)
         refreshTrajRespUnits();
+    else
+        syncConditionSliders();
 }
 
 void MainWindow::setTrajRespStatus(const QString &text)
@@ -2258,6 +2339,11 @@ void MainWindow::onFreqRespRunClicked()
 {
     if (m_freqSession->isActive()) {
         m_freqSession->stop();
+        return;
+    }
+    if (!m_connected) {
+        offerConnection(tr("Frequency Response"), ui->page7_newFreqResp,
+                        ui->FreqRespRunTestPushButton);
         return;
     }
     if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart
@@ -2484,6 +2570,8 @@ void MainWindow::setFreqRespConditionsEnabled(bool enabled)
     // Which gains the Reference Value leaves usable is decided in one place.
     if (enabled)
         refreshFreqRespUnits();
+    else
+        syncConditionSliders();
 }
 
 void MainWindow::setFreqRespStatus(const QString &text)
@@ -2691,6 +2779,10 @@ void MainWindow::onBandwidthRunClicked()
 {
     if (m_bwSession->isActive()) {
         m_bwSession->stop();
+        return;
+    }
+    if (!m_connected) {
+        offerConnection(tr("Bandwidth"), ui->page6_newBandwidth, ui->BwRunTestPushButton);
         return;
     }
     if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart
@@ -2956,6 +3048,8 @@ void MainWindow::setBandwidthConditionsEnabled(bool enabled)
     // Which gains the Reference Value leaves usable is decided in one place.
     if (enabled)
         refreshBandwidthUnits();
+    else
+        syncConditionSliders();
 }
 
 void MainWindow::setBandwidthStatus(const QString &text)
@@ -3083,12 +3177,17 @@ void MainWindow::refreshGetKtRanges()
                                 ui->GetKtStepSpinBox}) {
         box->setMaximum(m_driveLimits.max_current);
     }
+    syncConditionSliders();
 }
 
 void MainWindow::onGetKtRunClicked()
 {
     if (m_getKtSession->isActive()) {
         m_getKtSession->stop();
+        return;
+    }
+    if (!m_connected) {
+        offerConnection(tr("Get k_t"), ui->page4_newGetKt, ui->GetKtRunTestPushButton);
         return;
     }
     if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart
@@ -3335,6 +3434,7 @@ void MainWindow::setGetKtConditionsEnabled(bool enabled)
                                      ui->GetKtStepSpinBox};
     for (QWidget *field : fields)
         field->setEnabled(enabled);
+    syncConditionSliders();
 }
 
 void MainWindow::setGetKtStatus(const QString &text)
@@ -3488,6 +3588,7 @@ void MainWindow::refreshPerfRanges()
                                 ui->PerfStepSpinBox}) {
         box->setMaximum(m_config.bench.max_brake_current);
     }
+    syncConditionSliders();
 }
 
 int MainWindow::perfStageUnits(PerfStage stage) const
@@ -3517,6 +3618,10 @@ void MainWindow::onPerfRunClicked()
 {
     if (m_perf.inProgress) {
         m_perfSession->stop();
+        return;
+    }
+    if (!m_connected) {
+        offerConnection(tr("Performance"), ui->page5_newPerformance, ui->PerfRunTestPushButton);
         return;
     }
     if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart
@@ -3961,6 +4066,7 @@ void MainWindow::setPerfConditionsEnabled(bool enabled)
             ui->PerfStageLoadedCheckBox,    ui->PerfStageStallCheckBox};
     for (QWidget *field : fields)
         field->setEnabled(enabled);
+    syncConditionSliders();
 }
 
 void MainWindow::setPerfStatus(const QString &text)
@@ -4218,12 +4324,6 @@ void MainWindow::openResultsCard(const storage::TestEntry &entry)
     // The list is locked during a test; this also covers a card opened from code.
     if (testActive())
         return;
-    // Opening a card leaves any test page, so the selector goes back to its
-    // placeholder, as for every other exit from a mode.
-    {
-        const QSignalBlocker blocker(ui->NewTestComboBox);
-        ui->NewTestComboBox->setCurrentIndex(kNewTestPlaceholder);
-    }
     showPage(ui->page2_results);
     m_resultsCard->open(entry);
     populateTestList(entry.folder);
@@ -4459,10 +4559,6 @@ void MainWindow::onRunAgainClicked()
 
 void MainWindow::runAgainTrajResp(const storage::TestParams &params, QStringList *adjusted)
 {
-    {
-        const QSignalBlocker blocker(ui->NewTestComboBox);
-        ui->NewTestComboBox->setCurrentIndex(kNewTestTrajResp);
-    }
     showPage(ui->page8_newTrajResp);
     // Opening the panel has just asked the drive for k_t and the current-loop gains;
     // the stored test's values win, so those answers must not land in the fields.
@@ -4522,10 +4618,6 @@ void MainWindow::runAgainTrajResp(const storage::TestParams &params, QStringList
 
 void MainWindow::runAgainFreqResp(const storage::TestParams &params, QStringList *adjusted)
 {
-    {
-        const QSignalBlocker blocker(ui->NewTestComboBox);
-        ui->NewTestComboBox->setCurrentIndex(kNewTestFreqResp);
-    }
     showPage(ui->page7_newFreqResp);
 
     const auto number = [&params](const char *key) {
@@ -4566,10 +4658,6 @@ void MainWindow::runAgainFreqResp(const storage::TestParams &params, QStringList
 
 void MainWindow::runAgainBandwidth(const storage::TestParams &params, QStringList *adjusted)
 {
-    {
-        const QSignalBlocker blocker(ui->NewTestComboBox);
-        ui->NewTestComboBox->setCurrentIndex(kNewTestBandwidth);
-    }
     showPage(ui->page6_newBandwidth);
 
     const auto number = [&params](const char *key) {
@@ -4624,10 +4712,6 @@ void MainWindow::runAgainBandwidth(const storage::TestParams &params, QStringLis
 
 void MainWindow::runAgainGetKt(const storage::TestParams &params, QStringList *adjusted)
 {
-    {
-        const QSignalBlocker blocker(ui->NewTestComboBox);
-        ui->NewTestComboBox->setCurrentIndex(kNewTestGetKt);
-    }
     showPage(ui->page4_newGetKt);
 
     const auto number = [&params](const char *key) {
@@ -4647,10 +4731,6 @@ void MainWindow::runAgainGetKt(const storage::TestParams &params, QStringList *a
 
 void MainWindow::runAgainPerformance(const storage::TestParams &params, QStringList *adjusted)
 {
-    {
-        const QSignalBlocker blocker(ui->NewTestComboBox);
-        ui->NewTestComboBox->setCurrentIndex(kNewTestPerformance);
-    }
     showPage(ui->page5_newPerformance);
 
     const auto number = [&params](const char *key) {
@@ -5101,6 +5181,105 @@ void MainWindow::startConnection(bool silent)
     // onDiscoveryFinished(). Neither blocks the GUI: the bus is served by
     // libcxxcanard's own threads.
     m_link->connectToInterface(interfaceName, static_cast<quint8>(m_config.can.local_node_id));
+}
+
+void MainWindow::offerConnection(const QString &title, QWidget *page, QPushButton *run)
+{
+    if (m_connecting || m_connected || m_pendingStart)
+        return;
+    const QString question =
+            run ? tr("The connection to the actuator is not active.\n\nConnect now? The test "
+                     "starts as soon as the actuator is ready.")
+                : tr("The connection to the actuator is not active.\n\nConnect now? %1 opens "
+                     "as soon as the actuator is ready.")
+                          .arg(title);
+    if (QMessageBox::question(this, title, question) != QMessageBox::Yes)
+        return;
+    m_pendingStart = PendingStart{title, ui->MainStackedWidget->currentWidget(), page, run,
+                                  fieldValues(page)};
+    m_pendingSinceConnected.invalidate();
+    m_pendingStartTimer->start();
+    startConnection(false);
+    updateUiState();
+}
+
+bool MainWindow::driveReady() const
+{
+    if (!m_connected || m_currentNode < 0)
+        return false;
+    for (const QStringList &names : {identityRegisters(), statusRegisters()}) {
+        for (const QString &name : names) {
+            if (currentValue(name.toLatin1().constData()).isEmpty())
+                return false;
+        }
+    }
+    // Trajectory Response takes k_t and the current-loop gains from the drive.
+    if (!m_trajRegistersToRefresh.isEmpty())
+        return false;
+    TelemetrySample state;
+    return m_link->latestTelemetry(static_cast<quint8>(m_currentNode), &state);
+}
+
+void MainWindow::cancelPendingStart()
+{
+    if (!m_pendingStart)
+        return;
+    m_pendingStart.reset();
+    m_pendingStartTimer->stop();
+    updateUiState();
+}
+
+void MainWindow::onPendingStartTick()
+{
+    if (!m_pendingStart) {
+        m_pendingStartTimer->stop();
+        return;
+    }
+    // A message of the connection (a fault, a missing device) is answered first.
+    if (QApplication::activeModalWidget() || m_connecting)
+        return;
+    // A failed connection has been reported already, and a user who has gone to
+    // another page or started a test meanwhile has changed their mind.
+    if (!m_connected || testActive()
+        || ui->MainStackedWidget->currentWidget() != m_pendingStart->origin) {
+        cancelPendingStart();
+        return;
+    }
+    if (m_currentNode < 0) {
+        cancelPendingStart();
+        showStatusMessage(tr("No actuator found."));
+        return;
+    }
+    if (!m_pendingSinceConnected.isValid())
+        m_pendingSinceConnected.start();
+    if (!driveReady()) {
+        if (m_pendingSinceConnected.elapsed() < kPendingStartReadyMs)
+            return;
+        const QString title = m_pendingStart->title;
+        cancelPendingStart();
+        QMessageBox::warning(this, title,
+                             tr("The actuator has not reported its state in time. Try again "
+                                "once its readings appear in the header."));
+        return;
+    }
+
+    const PendingStart pending = *m_pendingStart;
+    cancelPendingStart();
+    if (!pending.run) {
+        showPage(pending.page);
+        updateUiState();
+        return;
+    }
+    // The actuator's limits, or the registers a page takes from it, may have changed
+    // what the user set up offline, or made it invalid; such a test is not started
+    // without a look.
+    if (fieldValues(pending.page) != pending.conditions || !pending.run->isEnabled()) {
+        QMessageBox::information(this, pending.title,
+                                 tr("Connected. The actuator's limits and registers changed "
+                                    "some of the conditions: check them and press Run Test."));
+        return;
+    }
+    pending.run->click();
 }
 
 void MainWindow::requestDisconnect()
@@ -5891,33 +6070,36 @@ void MainWindow::updateUiState()
     ui->NodeIdComboBox->setEnabled(connected && !anyTest && !driveBusy);
 
     // Run Test doubles as Stop Test; only the finishing sequence leaves nothing to
-    // press. Invalid conditions keep it blocked (REQ-TEST-05).
+    // press. Invalid conditions keep it blocked (REQ-TEST-05). Without the link it
+    // stays usable and offers to connect; a start already waiting for the connection
+    // is not asked for twice.
+    const bool canStart = (connected ? haveDrive && !driveBusy : !m_connecting) && !m_pendingStart;
     m_trajConditionsValid = validateTrajRespConditions();
     ui->TrajRespRunTestPushButton->setEnabled(
             trajActive ? m_trajSession->state() != TrajRespSession::State::Finishing
-                       : haveDrive && !driveBusy && !liveActive && !freqActive && !bwActive
+                       : canStart && !liveActive && !freqActive && !bwActive
                                && !getKtActive && !perfActive && !saving && m_trajConditionsValid);
     m_freqConditionsValid = validateFreqRespConditions();
     ui->FreqRespRunTestPushButton->setEnabled(
             freqActive ? m_freqSession->state() != FreqRespSession::State::Finishing
-                       : haveDrive && !driveBusy && !liveActive && !trajActive && !bwActive
+                       : canStart && !liveActive && !trajActive && !bwActive
                                && !getKtActive && !perfActive && !saving && m_freqConditionsValid);
     m_bwConditionsValid = validateBandwidthConditions();
     ui->BwRunTestPushButton->setEnabled(
             bwActive ? m_bwSession->state() != FreqRespSession::State::Finishing
-                     : haveDrive && !driveBusy && !liveActive && !trajActive && !freqActive
+                     : canStart && !liveActive && !trajActive && !freqActive
                                && !getKtActive && !perfActive && !saving && m_bwConditionsValid);
     m_getKtConditionsValid = validateGetKtConditions();
     ui->GetKtRunTestPushButton->setEnabled(
             getKtActive ? m_getKtSession->state() != GetKtSession::State::Finishing
-                        : haveDrive && !driveBusy && !liveActive && !trajActive && !freqActive
+                        : canStart && !liveActive && !trajActive && !freqActive
                                 && !bwActive && !perfActive && !saving && m_getKtConditionsValid);
     m_perfConditionsValid = validatePerfConditions();
     // Between stages the session is idle while the instruction is open; the button is
     // Stop Test all the same.
     ui->PerfRunTestPushButton->setEnabled(
             perfActive ? m_perfSession->state() != PerformanceSession::State::Finishing
-                       : haveDrive && !driveBusy && !liveActive && !trajActive && !freqActive
+                       : canStart && !liveActive && !trajActive && !freqActive
                                && !bwActive && !getKtActive && !saving && m_perfConditionsValid);
     // Why Run Test cannot be pressed, under the button itself.
     const auto showRunHint = [](QLabel *label, const QString &reason) {
@@ -5961,9 +6143,6 @@ void MainWindow::updateUiState()
             haveDrive && !anyTest && !driveBusy && m_registerPanel
             && m_registerPanel->isLoaded() && m_liveRegistersToRefresh.isEmpty());
 
-    // Live Test cannot be opened without a drive.
-    setComboItemEnabled(ui->NewTestComboBox, kNewTestLiveTest, haveDrive,
-                        tr("Connect an actuator to open Live Test."));
     updateBenchAvailability();
 
     // The results card acts on the stored test it shows.
@@ -6001,10 +6180,25 @@ void MainWindow::updateUiState()
                             tr("Viewing results of this test type is not available yet."));
     }
 
-    // A new test is only started with the link up.
-    ui->NewTestComboBox->setEnabled(connected && !anyTest);
-    ui->NewTestComboBox->setToolTip(
-            connected ? QString() : tr("Connect to the actuator to start a new test."));
+    // A test page opens without the link: its conditions are edited offline and Run
+    // Test offers to connect. Live Test needs the drive itself, so without the link
+    // its entry offers to connect; with a link but no actuator there is nothing to
+    // connect to.
+    for (const NewTestButton &entry : std::as_const(m_newTestButtons)) {
+        if (entry.page != ui->page9_newLiveTest) {
+            entry.button->setEnabled(!anyTest);
+            continue;
+        }
+        QString reason;
+        if (m_connecting)
+            reason = tr("Connecting...");
+        else if (connected && !haveDrive)
+            reason = tr("No actuator found.");
+        else if (m_pendingStart)
+            reason = tr("Waiting for the actuator.");
+        entry.button->setEnabled(!anyTest && reason.isEmpty());
+        entry.button->setToolTip(reason);
+    }
     // Only tests of one type are compared (REQ-UI-CMP-08).
     ui->CTestTypeComboBox->setEnabled(!anyTest && !comparing);
     ui->CTestTypeComboBox->setToolTip(
@@ -6019,8 +6213,15 @@ void MainWindow::updateUiState()
 QString MainWindow::runBlockedReason(bool conditionsValid, bool otherTestActive) const
 {
     // In the order they would have to be dealt with.
-    if (!m_connected)
-        return tr("Connect to the actuator to run the test.");
+    if (m_pendingStart)
+        return tr("The test starts once the actuator is ready.");
+    if (m_connecting)
+        return tr("Connecting...");
+    if (!m_connected) {
+        // Not a block: Run Test offers to connect.
+        return conditionsValid ? tr("Not connected: Run Test connects to the actuator first.")
+                               : tr("Correct the conditions marked in red.");
+    }
     if (m_currentNode < 0)
         return tr("No actuator found.");
     if (m_registerWriteBatch >= 0 || m_waitingForRestart)

@@ -62,6 +62,13 @@ bool anyFinite(const QVector<double> &values)
     return false;
 }
 
+QVector<double> negated(QVector<double> values)
+{
+    for (double &value : values)
+        value = -value;
+    return values;
+}
+
 /// Points of `values` over `keys`, sorted by key; empty when there are none.
 std::optional<Series> points(const QVector<double> &keys, const QVector<double> &values)
 {
@@ -120,8 +127,6 @@ public:
             QStringLiteral("Torque_vs_Current"), summary);
         add(kKtCurrentId, translated(QT_TRANSLATE_NOOP("get_kt_view", "k_t vs Current")),
             QStringLiteral("kt_vs_Current"), summary);
-        add(kDeviationId, translated(QT_TRANSLATE_NOOP("get_kt_view", "Torque Deviation")),
-            QStringLiteral("Torque_Deviation"), QString::fromLatin1(storage::kGetKtDeviationFile));
 
         // The steps are numbered in the order the currents were run; a test cut short
         // has recordings of the steps it reached.
@@ -182,8 +187,10 @@ private:
     }
 
     /// The DYN-200 torque over the measured current, a point per step and direction,
-    /// with the line k_t * I of each direction's fit (REQ-UI-RESULTS-07). Tests saved
-    /// before get_kt.csv had the backward columns show the forward direction alone.
+    /// with the line k_t * I of each direction's fit (REQ-UI-RESULTS-07). The backward
+    /// direction is mirrored, current and torque both, to lie over the forward one.
+    /// Tests saved before get_kt.csv had the backward columns show the forward
+    /// direction alone.
     static PlotPicture torqueCurrent(const storage::CsvTable &table,
                                      const storage::TestParams &params)
     {
@@ -198,30 +205,35 @@ private:
             QString tag;
             Role role;
             QString csvSuffix;
+            bool mirrored;
         };
         const Direction directions[] = {
                 {QStringLiteral("current"), QStringLiteral("torque_dyno"),
                  QStringLiteral("k_t.plus"), forwardTag(), Role::Measured,
-                 QStringLiteral("plus")},
+                 QStringLiteral("plus"), false},
                 {QStringLiteral("current_minus"), QStringLiteral("torque_minus"),
                  QStringLiteral("k_t.minus"), backwardTag(), Role::Auxiliary,
-                 QStringLiteral("minus")},
+                 QStringLiteral("minus"), true},
         };
         bool fitListed = false;
         for (const Direction &direction : directions) {
-            const QVector<double> current = table.column(direction.currentColumn);
-            std::optional<Series> measured =
-                    points(current, table.column(direction.torqueColumn));
+            QVector<double> current = table.column(direction.currentColumn);
+            QVector<double> torque = table.column(direction.torqueColumn);
+            if (direction.mirrored) {
+                current = negated(current);
+                torque = negated(torque);
+            }
+            std::optional<Series> measured = points(current, torque);
             if (!measured)
                 continue;
             measured->name = direction.tag;
             measured->tag = direction.tag;
             measured->csvColumn = QStringLiteral("torque_%1_nm").arg(direction.csvSuffix);
             measured->role = direction.role;
-            measured->line = false;
             picture.series << *measured;
 
-            // Through the origin out to the step furthest from it, as fitted.
+            // Through the origin out to the step furthest from it, as fitted; mirroring
+            // both axes leaves the slope as it is.
             const std::optional<double> kt = numResult(params, direction.ktPath);
             const std::optional<double> end = furthest(current);
             if (!kt || !std::isfinite(*kt) || !end)
@@ -242,7 +254,7 @@ private:
     }
 
     /// The k_t of each step over its measured current, each direction over its own
-    /// current when the file has it.
+    /// current when the file has it, the backward current mirrored.
     static PlotPicture ktCurrent(const storage::CsvTable &table)
     {
         PlotPicture picture = currentPicture(
@@ -256,7 +268,7 @@ private:
             picture.series << *plus;
         }
         if (std::optional<Series> minus =
-                    points(anyFinite(backward) ? backward : forward,
+                    points(anyFinite(backward) ? negated(backward) : forward,
                            table.column(QStringLiteral("kt_minus")))) {
             minus->name = backwardTag();
             minus->tag = backwardTag();
@@ -267,13 +279,27 @@ private:
         return picture;
     }
 
-    /// The torque of each direction over the current set-point (REQ-KT-11).
+    /// The torque of each direction over the current set-point (REQ-KT-11), with the
+    /// commanded torque to read them against, as deviation.py draws it.
     static PlotPicture deviation(const storage::CsvTable &table)
     {
         PlotPicture picture = currentPicture(torqueLabel());
         picture.xLabel = translated(QT_TRANSLATE_NOOP("get_kt_view", "Current set-point, A"));
         picture.keyColumn = QStringLiteral("ref_current_a");
         const QVector<double> reference = table.column(QStringLiteral("ref_current"));
+        if (anyFinite(reference)) {
+            // The run holds kt at 1.0 in the drive, so the torque it is asked for is the
+            // set-point itself.
+            Series command;
+            command.name = translated(QT_TRANSLATE_NOOP("get_kt_view", "Command"));
+            command.tag = command.name;
+            command.csvColumn = QStringLiteral("torque_command_nm");
+            command.keys = view::pickRows(reference, view::sortedRows(reference));
+            for (double key : command.keys)
+                command.values << GetKtSpec::kRunKt * key;
+            command.role = Role::Reference;
+            picture.series << command;
+        }
         if (std::optional<Series> plus =
                     points(reference, table.column(QStringLiteral("torque_plus")))) {
             plus->name = forwardTag();

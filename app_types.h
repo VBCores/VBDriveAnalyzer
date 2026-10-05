@@ -49,12 +49,13 @@ enum class PlotSignal {
 
 struct TelemetrySample
 {
-    /// Microseconds, taken from the drive's own clock in voltbro.foc.State.1.0. That
-    /// clock runs unevenly while the drive follows MIT commands: fine for plotting,
-    /// not for aligning a recording.
+    /// Microseconds, taken from the drive's own clock in voltbro.foc.State.1.0. It
+    /// spaces the samples truly, but runs fast while the drive follows MIT commands, so
+    /// a recording maps it onto host_us (test_recording::fillState()).
     qint64 t_us = 0;
     /// Microseconds on the host's steady clock at which the kernel received the
-    /// sample; 0 when unknown.
+    /// sample; 0 when unknown. Samples arrive in bursts, so this is the delivery
+    /// instant, not the sampling one.
     qint64 host_us = 0;
     double position = 0.0;
     double velocity = 0.0;

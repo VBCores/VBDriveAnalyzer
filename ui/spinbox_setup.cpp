@@ -6,8 +6,10 @@
 #include <QLocale>
 #include <QSignalBlocker>
 #include <QSlider>
+#include <QSpinBox>
 #include <QWidget>
 
+#include <algorithm>
 #include <cmath>
 
 namespace {
@@ -16,6 +18,9 @@ namespace {
 /// Two decimals of slider resolution is plenty for dragging; the exact value is
 /// typed into the spin box.
 constexpr double kSliderScale = 100.0;
+
+/// An angle amplitude never goes beyond one turn, whatever max_ang allows.
+constexpr double kMaxAngleAmplitude = 6.28; // rad
 
 void applyRange(QDoubleSpinBox *box, double minimum, double maximum, double step, int decimals,
                 const QString &suffix)
@@ -51,7 +56,7 @@ void configureAngle(QDoubleSpinBox *box, AngleUnit unit, const DriveLimits &limi
     const bool degrees = (unit == AngleUnit::Degrees);
     // Degrees are ~57x larger than radians, so a step and a precision that suit
     // radians would make the field unusable in degrees.
-    applyRange(box, signedRange ? -limit : 0.001, limit, degrees ? 1.0 : 0.050,
+    applyRange(box, signedRange ? -limit : 0.0, limit, degrees ? 1.0 : 0.050,
                degrees ? 2 : 3,
                QLatin1Char(' ') + QString::fromLatin1(units::angleSuffix(unit)));
 }
@@ -78,9 +83,12 @@ void configureAmplitude(QDoubleSpinBox *box, RefValue ref, AngleUnit unit,
 {
     switch (ref) {
     case RefValue::Position:
-    case RefValue::PositionVelocity:
-        configureAngle(box, unit, limits, false);
+    case RefValue::PositionVelocity: {
+        DriveLimits capped = limits;
+        capped.max_angle = std::min(limits.max_angle, kMaxAngleAmplitude);
+        configureAngle(box, unit, capped, false);
         break;
+    }
     case RefValue::Velocity:
         configureAngularVelocity(box, unit, limits, false);
         break;
@@ -153,6 +161,32 @@ void pairWithSlider(QSlider *slider, QDoubleSpinBox *box)
         // A spin box accepts values outside the slider's span; the handle then just
         // sits at the nearer end.
         slider->setValue(qRound(value * kSliderScale));
+    });
+}
+
+void syncSliderRange(QSlider *slider, const QSpinBox *box)
+{
+    if (!slider || !box)
+        return;
+    const QSignalBlocker blocker(slider);
+    slider->setRange(box->minimum(), box->maximum());
+    slider->setValue(box->value());
+}
+
+void pairWithSlider(QSlider *slider, QSpinBox *box)
+{
+    if (!slider || !box)
+        return;
+
+    slider->setSingleStep(1);
+    slider->setPageStep(10);
+    syncSliderRange(slider, box);
+
+    // Blocked in one direction only, as for the QDoubleSpinBox pairing.
+    QObject::connect(slider, &QSlider::valueChanged, box, &QSpinBox::setValue);
+    QObject::connect(box, &QSpinBox::valueChanged, slider, [slider](int value) {
+        const QSignalBlocker blocker(slider);
+        slider->setValue(value);
     });
 }
 

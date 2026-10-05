@@ -26,6 +26,16 @@ void selectData(QComboBox *combo, const QVariant &data)
     combo->setCurrentIndex(index >= 0 ? index : 0);
 }
 
+/// Flag shown next to a language in LanguageComboBox; `language` is an effective code.
+QIcon languageFlag(const QString &language)
+{
+    if (language == QLatin1String("ru_RU"))
+        return QIcon(QStringLiteral(":/icons/flag_russia.png"));
+    if (language == QLatin1String("zh_CN"))
+        return QIcon(QStringLiteral(":/icons/flag_china.png"));
+    return QIcon(QStringLiteral(":/icons/flag_uk.png"));
+}
+
 } // namespace
 
 PreferencesDialog::PreferencesDialog(QWidget *parent)
@@ -37,11 +47,17 @@ PreferencesDialog::PreferencesDialog(QWidget *parent)
     spinbox_setup::applyCLocale(this);
 
     // The language names are written in their own language and never translated;
-    // only "System" follows the interface.
-    ui->LanguageComboBox->addItem(QString(), QStringLiteral("system"));
-    ui->LanguageComboBox->addItem(QStringLiteral("English"), QStringLiteral("en_US"));
-    ui->LanguageComboBox->addItem(QStringLiteral("Русский"), QStringLiteral("ru_RU"));
-    ui->LanguageComboBox->addItem(QStringLiteral("中文"), QStringLiteral("zh_CN"));
+    // only "System" follows the interface. "System" carries the flag of the language
+    // it resolves to; the host locale does not change while the application runs.
+    ui->LanguageComboBox->addItem(
+        languageFlag(LanguageManager::effectiveLanguage(QStringLiteral("system"))),
+        QString(), QStringLiteral("system"));
+    ui->LanguageComboBox->addItem(languageFlag(QStringLiteral("en_US")),
+                                  QStringLiteral("English"), QStringLiteral("en_US"));
+    ui->LanguageComboBox->addItem(languageFlag(QStringLiteral("ru_RU")),
+                                  QStringLiteral("Русский"), QStringLiteral("ru_RU"));
+    ui->LanguageComboBox->addItem(languageFlag(QStringLiteral("zh_CN")),
+                                  QStringLiteral("中文"), QStringLiteral("zh_CN"));
 
     ui->ThemeComboBox->setItemData(0, QStringLiteral("dark"));
     ui->ThemeComboBox->setItemData(1, QStringLiteral("light"));

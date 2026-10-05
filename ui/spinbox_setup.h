@@ -6,6 +6,7 @@
 QT_BEGIN_NAMESPACE
 class QDoubleSpinBox;
 class QSlider;
+class QSpinBox;
 class QWidget;
 QT_END_NAMESPACE
 
@@ -62,8 +63,12 @@ void setGainActive(QDoubleSpinBox *gain, bool active);
 /// value, and its range follows the spin box's.
 void pairWithSlider(QSlider *slider, QDoubleSpinBox *box);
 
+/// The same for an integer spin box: one slider position is one unit.
+void pairWithSlider(QSlider *slider, QSpinBox *box);
+
 /// Re-seats a slider after its spin box's range changed.
 void syncSliderRange(QSlider *slider, const QDoubleSpinBox *box);
+void syncSliderRange(QSlider *slider, const QSpinBox *box);
 
 /// Gives a paired slider its own span, in the spin box's units, instead of the spin
 /// box's range, and re-seats the handle from the spin box.

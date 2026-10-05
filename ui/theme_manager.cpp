@@ -274,6 +274,24 @@ QString buttonStyle()
             " color: @buttonDisabledText; }");
 }
 
+/// The NEW TEST list of the sidebar: ordinary secondary buttons from buttonStyle(),
+/// so they read as clickable, with the label on the left. The open test is filled
+/// in the accent like a checked segment, and greyed out the same way while a
+/// running test locks the list.
+QString navStyle()
+{
+    return QStringLiteral(
+            "QPushButton[role=\"testNav\"] { text-align: left; padding: 6px 12px; }"
+            "QPushButton[role=\"testNav\"]:checked { background-color: @accent;"
+            " border-color: @accent; color: @onAccent; }"
+            "QPushButton[role=\"testNav\"]:checked:hover { background-color: @accentHover;"
+            " border-color: @accentHoverBorder; }"
+            "QPushButton[role=\"testNav\"]:checked:pressed { background-color: @accentPressed;"
+            " border-color: @accentPressed; }"
+            "QPushButton[role=\"testNav\"]:checked:disabled { background-color: @inputBorder;"
+            " border-color: @inputBorder; color: @card; }");
+}
+
 /// Up/down buttons for the spin boxes. Giving QSpinBox a padding or border-radius
 /// hands its whole rendering to the stylesheet engine, which then draws the arrows
 /// only from an explicit ::up-arrow / ::down-arrow image; without one the buttons
@@ -651,7 +669,7 @@ void ThemeManager::applyApplicationTheme(QApplication &app, const UiSettings &se
                     .arg(settings.font_size + 6)
             + buttonStyle() + cardStyle() + inputStyle() + spinBoxStyle() + checkBoxStyle()
             + radioStyle() + segmentStyle() + sliderStyle() + tabStyle() + itemViewStyle() + scrollAreaStyle()
-            + statusStyle() + typographyStyle(settings.font_size);
+            + statusStyle() + typographyStyle(settings.font_size) + navStyle();
 
     app.setPalette(paletteFor(t));
     app.setStyleSheet(fill(styleSheet, t));

@@ -11,6 +11,20 @@ namespace {
 /// interpolate over. The drive pauses for up to ~10 ms while it follows MIT commands.
 constexpr double kMaxGapS = 0.015;
 
+/// The drive's clock is mapped onto the host's one stretch of this length at a time,
+/// which keeps the drift between two stretches under a row.
+constexpr qint64 kAnchorBlockUs = 100'000;
+
+/// The drive's microsecond counter wraps at 32 bits, about every 71.6 minutes.
+constexpr qint64 kDriveClockWrapUs = qint64(1) << 32;
+
+/// A drive timestamp paired with the smallest delivery delay seen around it.
+struct Anchor
+{
+    qint64 driveUs = 0;
+    qint64 delayUs = 0; ///< host_us minus drive time
+};
+
 } // namespace
 
 TrajectoryOutput command(RefValue ref, double kp, double kd, const Reference &reference)
@@ -74,20 +88,72 @@ double commanded(RefValue ref, const TestSample &sample)
 
 bool fillState(TestSamples &samples, qint64 startUs, const TelemetryBatch &stream)
 {
-    // The stream in seconds since startUs, strictly increasing: a repeated or late
-    // sample adds nothing to interpolate from.
-    std::vector<double> d;
-    std::vector<const TelemetrySample *> state;
-    d.reserve(static_cast<size_t>(stream.size()));
-    state.reserve(static_cast<size_t>(stream.size()));
+    // The drive's clock, unwrapped and strictly increasing: a repeated or late sample
+    // adds nothing to interpolate from.
+    std::vector<qint64> drive;
+    std::vector<const TelemetrySample *> received;
+    drive.reserve(static_cast<size_t>(stream.size()));
+    received.reserve(static_cast<size_t>(stream.size()));
+    qint64 wrapUs = 0;
     for (const TelemetrySample &sample : stream) {
         if (sample.host_us == 0)
             continue;
-        const double seconds = static_cast<double>(sample.host_us - startUs) * 1e-6;
+        qint64 t = sample.t_us + wrapUs;
+        if (!drive.empty() && drive.back() - t > kDriveClockWrapUs / 2) {
+            wrapUs += kDriveClockWrapUs;
+            t += kDriveClockWrapUs;
+        }
+        if (!drive.empty() && t <= drive.back())
+            continue;
+        drive.push_back(t);
+        received.push_back(&sample);
+    }
+    if (samples.empty() || drive.empty())
+        return false;
+
+    // The samples are spaced by the drive's clock: behind the CAN gateway they reach
+    // the host in bursts, and the kernel stamps a whole burst within microseconds
+    // however far apart its samples were taken. That clock runs fast, and unevenly,
+    // while the drive follows MIT commands, so it is mapped onto the host's by the
+    // smallest delivery delay of each stretch: delivery never comes before sampling,
+    // and the least delayed sample is the one stamped closest to its instant. Between
+    // stretches the delay is interpolated, which takes the drift out.
+    std::vector<Anchor> anchors;
+    qint64 block = -1;
+    for (size_t i = 0; i < drive.size(); ++i) {
+        const Anchor here{drive[i], received[i]->host_us - drive[i]};
+        const qint64 hereBlock = (drive[i] - drive.front()) / kAnchorBlockUs;
+        if (hereBlock != block) {
+            anchors.push_back(here);
+            block = hereBlock;
+        } else if (here.delayUs < anchors.back().delayUs) {
+            anchors.back() = here;
+        }
+    }
+
+    // The stream in seconds since startUs on the host's clock, strictly increasing.
+    std::vector<double> d;
+    std::vector<const TelemetrySample *> state;
+    d.reserve(drive.size());
+    state.reserve(drive.size());
+    size_t k = 0;
+    for (size_t i = 0; i < drive.size(); ++i) {
+        while (k + 1 < anchors.size() && anchors[k + 1].driveUs <= drive[i])
+            ++k;
+        const Anchor &lo = anchors[k];
+        double delayStepUs = 0.0; // beyond the delay of `lo`
+        if (k + 1 < anchors.size() && drive[i] > lo.driveUs) {
+            const Anchor &hi = anchors[k + 1];
+            delayStepUs = static_cast<double>(hi.delayUs - lo.delayUs)
+                    * static_cast<double>(drive[i] - lo.driveUs)
+                    / static_cast<double>(hi.driveUs - lo.driveUs);
+        }
+        const double seconds =
+                (static_cast<double>(drive[i] + lo.delayUs - startUs) + delayStepUs) * 1e-6;
         if (!d.empty() && seconds <= d.back())
             continue;
         d.push_back(seconds);
-        state.push_back(&sample);
+        state.push_back(received[i]);
     }
     if (samples.empty() || d.empty())
         return false;
