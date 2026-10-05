@@ -203,16 +203,16 @@ QString LivePlotController::yAxisLabel() const
 {
     switch (m_signal) {
     case PlotSignal::Position:
-        return tr("Position, %1").arg(QString::fromLatin1(units::angleSuffix(m_angleUnit)));
+        return tr("Position, %1").arg(units::angleUnitText(m_angleUnit));
     case PlotSignal::Velocity:
         return tr("Velocity, %1")
-                .arg(QString::fromLatin1(units::angularVelocitySuffix(m_angleUnit)));
+                .arg(units::angularVelocityUnitText(m_angleUnit));
     case PlotSignal::Torque:
     case PlotSignal::ExtTorque:
         return tr("Torque, N%1m").arg(QChar(0x00B7));
     case PlotSignal::ExtVelocity:
         return tr("Velocity, %1")
-                .arg(QString::fromLatin1(units::angularVelocitySuffix(m_angleUnit)));
+                .arg(units::angularVelocityUnitText(m_angleUnit));
     case PlotSignal::Current:
         return tr("Current, A");
     case PlotSignal::Temperature:

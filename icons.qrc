@@ -1,6 +1,8 @@
 <RCC>
     <qresource prefix="/icons">
         <file alias="check_white.svg">icons/check_white.svg</file>
+        <file alias="chevron_down_white.svg">icons/chevron_down_white.svg</file>
+        <file alias="chevron_right_white.svg">icons/chevron_right_white.svg</file>
         <file alias="close_white.svg">icons/close_white.svg</file>
         <file alias="flag_china.png">icons/flag_china.png</file>
         <file alias="flag_russia.png">icons/flag_russia.png</file>

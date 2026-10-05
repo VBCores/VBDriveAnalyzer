@@ -27,9 +27,11 @@
 #include "ui/results_card_controller.h"
 #include "ui/spinbox_setup.h"
 #include "ui/test_result_view.h"
+#include "ui/perf_preview.h"
 #include "ui/signal_preview.h"
 #include "ui/theme_manager.h"
 #include "ui/translation_controller.h"
+#include "ui/vertical_scroll_area.h"
 #include "version.h"
 
 #include <QAbstractSpinBox>
@@ -363,12 +365,18 @@ void MainWindow::setupNavigationUi()
     // The NEW TEST list, in the order of a session on the bench: setting up, then
     // characterising. Created here, so retranslateNewTestButtons() names them.
     m_newTestButtons = {
-        {nullptr, ui->page9_newLiveTest, QT_TRANSLATE_NOOP("MainWindow", "Live Test")},
-        {nullptr, ui->page4_newGetKt, QT_TRANSLATE_NOOP("MainWindow", "Get k_t")},
-        {nullptr, ui->page5_newPerformance, QT_TRANSLATE_NOOP("MainWindow", "Performance")},
-        {nullptr, ui->page6_newBandwidth, QT_TRANSLATE_NOOP("MainWindow", "Bandwidth")},
-        {nullptr, ui->page7_newFreqResp, QT_TRANSLATE_NOOP("MainWindow", "Frequency Response")},
-        {nullptr, ui->page8_newTrajResp, QT_TRANSLATE_NOOP("MainWindow", "Trajectory Response")},
+        {nullptr, ui->page9_newLiveTest, ui->closeLiveTestPushButton,
+         QT_TRANSLATE_NOOP("MainWindow", "Live Test")},
+        {nullptr, ui->page4_newGetKt, ui->closeGetKtPushButton,
+         QT_TRANSLATE_NOOP("MainWindow", "Get k_t")},
+        {nullptr, ui->page5_newPerformance, ui->closePerfPushButton,
+         QT_TRANSLATE_NOOP("MainWindow", "Performance")},
+        {nullptr, ui->page6_newBandwidth, ui->closeBwPushButton,
+         QT_TRANSLATE_NOOP("MainWindow", "Bandwidth")},
+        {nullptr, ui->page7_newFreqResp, ui->closeFreqRespPushButton,
+         QT_TRANSLATE_NOOP("MainWindow", "Frequency Response")},
+        {nullptr, ui->page8_newTrajResp, ui->closeTrajRespPushButton,
+         QT_TRANSLATE_NOOP("MainWindow", "Trajectory Response")},
     };
     for (int i = 0; i < m_newTestButtons.size(); ++i) {
         // Checked while its page is open; ThemeManager styles role="testNav".
@@ -381,15 +389,24 @@ void MainWindow::setupNavigationUi()
         // Ctrl+1 opens the first test of the list; a disabled entry ignores it.
         auto *shortcut = new QShortcut(QKeySequence(Qt::CTRL | Qt::Key(Qt::Key_1 + i)), this);
         connect(shortcut, &QShortcut::activated, button, &QPushButton::click);
+
+        QPushButton *close = m_newTestButtons[i].close;
+        close->setProperty("variant", "ghost");
+        connect(close, &QPushButton::clicked, this, &MainWindow::showStartPage);
     }
     retranslateNewTestButtons();
+    // Switching between the test pages leaves the column of conditions in place.
+    VerticalScrollArea::shareWidth({ui->LiveTestControlsScrollArea, ui->GetKtConditionsScrollArea,
+                                    ui->PerfConditionsScrollArea, ui->BwConditionsScrollArea,
+                                    ui->FreqRespConditionsScrollArea,
+                                    ui->TrajRespConditionsScrollArea});
 
     m_pendingStartTimer = new QTimer(this);
     m_pendingStartTimer->setInterval(kPendingStartTickMs);
     connect(m_pendingStartTimer, &QTimer::timeout, this, &MainWindow::onPendingStartTick);
 
-    // Both close buttons lead back to the start page, which is the neutral state; the
-    // results card's is wired with the card.
+    // The close buttons lead back to the start page, which is the neutral state; the
+    // results card's is wired with the card, the test pages' with the NEW TEST list.
     connect(ui->closeComparePushButton, &QPushButton::clicked, this, &MainWindow::showStartPage);
 
     // The start page repeats the header's Connect and the newest test of the list, and
@@ -463,9 +480,11 @@ void MainWindow::setupPlotUi()
     m_trajPreview = new SignalPreview(this);
     m_freqPreview = new SignalPreview(this);
     m_bwPreview = new SignalPreview(this);
+    m_getKtPreview = new SignalPreview(this);
     m_trajPreview->setupPlot(ui->TrajRespPreviewPlotLabel);
     m_freqPreview->setupPlot(ui->FreqRespPreviewPlotLabel);
     m_bwPreview->setupPlot(ui->BwPreviewPlotLabel);
+    m_getKtPreview->setupPlot(ui->GetKtPreviewPlotLabel);
 
     // The previews follow the conditions as they are typed. A burst of changes (a
     // held arrow key, conditions restored from the config) is drawn once.
@@ -473,7 +492,8 @@ void MainWindow::setupPlotUi()
     m_previewTimer->setSingleShot(true);
     m_previewTimer->setInterval(50);
     connect(m_previewTimer, &QTimer::timeout, this, &MainWindow::updateSignalPreviews);
-    for (QGroupBox *page : {ui->TrajRespGroupBox, ui->FreqRespGroupBox, ui->BwGroupBox}) {
+    for (QGroupBox *page : {ui->TrajRespGroupBox, ui->FreqRespGroupBox, ui->BwGroupBox,
+                            ui->GetKtGroupBox, ui->PerfGroupBox}) {
         for (QSpinBox *box : page->findChildren<QSpinBox *>())
             connect(box, &QSpinBox::valueChanged, m_previewTimer, qOverload<>(&QTimer::start));
         for (QDoubleSpinBox *box : page->findChildren<QDoubleSpinBox *>()) {
@@ -482,6 +502,8 @@ void MainWindow::setupPlotUi()
         }
         for (QRadioButton *button : page->findChildren<QRadioButton *>())
             connect(button, &QRadioButton::toggled, m_previewTimer, qOverload<>(&QTimer::start));
+        for (QCheckBox *box : page->findChildren<QCheckBox *>())
+            connect(box, &QCheckBox::toggled, m_previewTimer, qOverload<>(&QTimer::start));
     }
 }
 
@@ -528,6 +550,37 @@ void MainWindow::updateSignalPreviews()
     } else {
         m_bwPreview->clear();
         ui->BwPreviewSummaryLabel->clear();
+    }
+
+    const GetKtSpec getKt = collectGetKtSpec();
+    if (validateGetKtConditions() && getKt.stepCount() > 0) {
+        m_getKtPreview->setCurve(SignalPreview::getKtCurve(getKt), SignalPreview::currentLabel(),
+                                 SignalPreview::getKtWindows(getKt));
+        ui->GetKtPreviewSummaryLabel->setText(tr("Steps: %1 · Duration: %2")
+                                                      .arg(getKt.stepCount())
+                                                      .arg(durationText(getKt.duration())));
+        ui->GetKtPreviewNoteLabel->setText(
+                tr("Shaded: the averaged part of each half-wave. kt is set to 1.0 for the test "
+                   "and restored afterwards."));
+    } else {
+        m_getKtPreview->clear();
+        ui->GetKtPreviewSummaryLabel->clear();
+        ui->GetKtPreviewNoteLabel->clear();
+    }
+
+    // The time the bench is rebuilt by hand before each stage cannot be known.
+    if (validatePerfConditions()) {
+        const PerfConditions perf = collectPerfConditions();
+        const perf_preview::Preview preview = perf_preview::build(
+                perf, unit, perf.stallMaxCurrent < m_config.safety.stall_max_current,
+                m_config.ui.theme);
+        ui->PerfPreviewStagesLabel->setText(preview.html);
+        ui->PerfPreviewSummaryLabel->setText(tr("Stages: %1 · Duration: %2 + bench setup")
+                                                     .arg(preview.stageCount)
+                                                     .arg(durationText(preview.duration)));
+    } else {
+        ui->PerfPreviewStagesLabel->clear();
+        ui->PerfPreviewSummaryLabel->clear();
     }
 }
 
@@ -733,17 +786,27 @@ void MainWindow::loadSettings()
     // position saved on a monitor that is now unplugged would open off-screen.
     const QRect stored(m_config.window.x, m_config.window.y, m_config.window.width,
                        m_config.window.height);
-    bool visible = false;
+    const QScreen *target = nullptr;
     for (const QScreen *screen : QGuiApplication::screens()) {
         if (screen->availableGeometry().intersects(stored)) {
-            visible = true;
+            target = screen;
             break;
         }
     }
-    if (visible)
-        setGeometry(stored);
-    else
-        resize(m_config.window.width, m_config.window.height);
+    // A size saved on a larger monitor, or the default on a small one, is cut to the
+    // screen: otherwise the bottom of the window, Run Test with it, is out of reach.
+    const QRect available = (target ? target : QGuiApplication::primaryScreen())
+                                    ->availableGeometry();
+    QRect bounds(stored.topLeft(), stored.size().boundedTo(available.size()));
+    if (target) {
+        bounds.moveRight(qMin(bounds.right(), available.right()));
+        bounds.moveBottom(qMin(bounds.bottom(), available.bottom()));
+        bounds.moveTopLeft({qMax(bounds.left(), available.left()),
+                            qMax(bounds.top(), available.top())});
+        setGeometry(bounds);
+    } else {
+        resize(bounds.size());
+    }
     if (m_config.window.maximized)
         showMaximized();
 
@@ -797,13 +860,25 @@ void MainWindow::applyUiSettings()
     for (RestoreLabel *label : findChildren<RestoreLabel *>())
         label->applyColors(restoreNormal, restoreHover);
 
-    for (SignalPreview *preview : {m_trajPreview, m_freqPreview, m_bwPreview})
+    for (SignalPreview *preview : {m_trajPreview, m_freqPreview, m_bwPreview, m_getKtPreview})
         preview->applySettings(m_config.ui);
     updatePauseButton();
+    const QIcon closeIcon = ThemeManager::icon(QStringLiteral("close_white"), m_config.ui.theme, 14);
     for (QPushButton *button : {ui->closePage2PushButton, ui->closeComparePushButton})
-        button->setIcon(ThemeManager::icon(QStringLiteral("close_white"), m_config.ui.theme, 14));
+        button->setIcon(closeIcon);
+    for (const NewTestButton &entry : std::as_const(m_newTestButtons))
+        entry.close->setIcon(closeIcon);
     ui->PreferencesPushButton->setIcon(
             ThemeManager::icon(QStringLiteral("settings_white"), m_config.ui.theme, 18));
+    // The fold arrow of Drive registers points down while the section is open.
+    QIcon foldArrow;
+    foldArrow.addPixmap(ThemeManager::icon(QStringLiteral("chevron_right_white"),
+                                           m_config.ui.theme, 12).pixmap(12),
+                        QIcon::Normal, QIcon::Off);
+    foldArrow.addPixmap(ThemeManager::icon(QStringLiteral("chevron_down_white"),
+                                           m_config.ui.theme, 12).pixmap(12),
+                        QIcon::Normal, QIcon::On);
+    ui->TrajRespRegistersToggleButton->setIcon(foldArrow);
     ui->LogoLabel->setPixmap(ThemeManager::logo(m_config.ui.theme, kLogoHeight,
                                                 ui->LogoLabel->devicePixelRatioF()));
     // The dates in the recent-results list carry the theme's secondary text colour.
@@ -916,6 +991,8 @@ void MainWindow::refreshDriveDependentRanges()
     spinbox_setup::configureAngularVelocity(ui->PerfRefVelocitySpinBox, angleUnit(),
                                             m_driveLimits, false);
     syncConditionSliders();
+    // The Stall stage of Performance follows max_i.
+    m_previewTimer->start();
 }
 
 AngleUnit MainWindow::angleUnit() const
@@ -1037,6 +1114,16 @@ void MainWindow::showPage(QWidget *page)
         showRunSide(ui->BwRunLayout, ui->BwPreviewHeaderLayout,
                     ui->BwPreviewPlotLabel, false);
     }
+    if (page == ui->page4_newGetKt && previous != page && !m_getKtSession->isActive()
+        && !m_getKtSaveWatcher->isRunning()) {
+        showRunSide(ui->GetKtRunLayout, ui->GetKtPreviewHeaderLayout,
+                    ui->GetKtPreviewPlotLabel, false);
+    }
+    if (page == ui->page5_newPerformance && previous != page && !perfActive()
+        && !m_perfSaveWatcher->isRunning()) {
+        showRunSide(ui->PerfRunLayout, ui->PerfPreviewHeaderLayout,
+                    ui->PerfPreviewStagesLabel, false);
+    }
     syncNewTestButtons();
 }
 
@@ -1140,6 +1227,7 @@ void MainWindow::restoreConditions()
     ui->TrajRespIKpSpinBox->setValue(c.traj_resp.i_kp);
     ui->TrajRespIKiSpinBox->setValue(c.traj_resp.i_ki);
     ui->TrajRespIKdSpinBox->setValue(c.traj_resp.i_kd);
+    ui->TrajRespRegistersToggleButton->setChecked(c.traj_resp.registers_expanded);
 
     // Live Test restores the shape of the session but never a set-point: opening the
     // panel must not arm a target the user has forgotten about.
@@ -1224,6 +1312,7 @@ void MainWindow::storeConditions()
     c.traj_resp.i_kp = ui->TrajRespIKpSpinBox->value();
     c.traj_resp.i_ki = ui->TrajRespIKiSpinBox->value();
     c.traj_resp.i_kd = ui->TrajRespIKdSpinBox->value();
+    c.traj_resp.registers_expanded = ui->TrajRespRegistersToggleButton->isChecked();
 
     const QVector<QRadioButton *> liveForms = {ui->MitStepRadioBtn, ui->MitSinRadioBtn,
                                                ui->MitMeanderRadioBtn, ui->MitTriangleRadioBtn};
@@ -1677,9 +1766,10 @@ void MainWindow::onWriteBatchFinished(quint8 nodeId, int batchId, bool ok, const
 void MainWindow::onMeasurementChanged(const PlotMeasurement &measurement)
 {
     m_measurement = measurement;
+    const QString seconds = metric_names::unitText(metric_names::Quantity::Time);
     PlotMeasurementTool::showInLabels(measurement, ui->PlotXPosLabel, ui->PlotYPosLabel,
                                       ui->PlotDistLabel, ui->PlotDistLabel_2,
-                                      QStringLiteral(" s"));
+                                      QLatin1Char(' ') + seconds);
 }
 
 void MainWindow::updateBenchAvailability()
@@ -1725,6 +1815,20 @@ void MainWindow::setupTrajRespUi()
     ui->TrajRespTestNameLineEdit->setPlaceholderText(storage::defaultTestName());
     ui->TrajRespProgressBar->setRange(0, 100);
     ui->TrajRespProgressBar->setValue(0);
+
+    // The drive registers fold away under their title; restoreConditions() opens them
+    // again if they were left open.
+    const QList<QWidget *> registerFields = {
+            ui->TrajRespKtCaptionLabel,  ui->TrajRespKtSpinBox,
+            ui->TrajRespIKpCaptionLabel, ui->TrajRespIKpSpinBox,
+            ui->TrajRespIKdCaptionLabel, ui->TrajRespIKdSpinBox,
+            ui->TrajRespIKiCaptionLabel, ui->TrajRespIKiSpinBox};
+    const auto showRegisters = [registerFields](bool expanded) {
+        for (QWidget *field : registerFields)
+            field->setVisible(expanded);
+    };
+    connect(ui->TrajRespRegistersToggleButton, &QToolButton::toggled, this, showRegisters);
+    showRegisters(ui->TrajRespRegistersToggleButton->isChecked());
 
     // Run Test follows the validity of the conditions as they are typed.
     for (QDoubleSpinBox *box : {ui->TrajRespAmplitudeSpinBox, ui->TrajRespFreqSpinBox}) {
@@ -1925,7 +2029,7 @@ bool MainWindow::checkReadyToStart(const QString &title, quint8 nodeId, bool pos
                    "actuator will move the shaft to zero as the test starts.\n\nStart the "
                    "test?")
                         .arg(units::fromRadians(state.position, unit), 0, 'f', 3)
-                        .arg(QString::fromLatin1(units::angleSuffix(unit))));
+                        .arg(units::angleUnitText(unit)));
         if (answer != QMessageBox::Yes)
             return false;
     }
@@ -2199,8 +2303,8 @@ void MainWindow::updateTrajRespTexts()
     ui->TrajRespStatusLabel->setText(m_trajStatusText.isEmpty() ? tr("Ready") : m_trajStatusText);
 
     const AngleUnit unit = angleUnit();
-    ui->TrajRespPositionUnitLabel->setText(QString::fromLatin1(units::angleSuffix(unit)));
-    ui->TrajRespVelocityUnitLabel->setText(QString::fromLatin1(units::angularVelocitySuffix(unit)));
+    ui->TrajRespPositionUnitLabel->setText(units::angleUnitText(unit));
+    ui->TrajRespVelocityUnitLabel->setText(units::angularVelocityUnitText(unit));
     m_trajLiveDirty = true;
     updateTrajRespLiveValues();
 }
@@ -2594,8 +2698,8 @@ void MainWindow::updateFreqRespTexts()
                                                    : kNoValue);
 
     const AngleUnit unit = angleUnit();
-    ui->FreqRespPositionUnitLabel->setText(QString::fromLatin1(units::angleSuffix(unit)));
-    ui->FreqRespVelocityUnitLabel->setText(QString::fromLatin1(units::angularVelocitySuffix(unit)));
+    ui->FreqRespPositionUnitLabel->setText(units::angleUnitText(unit));
+    ui->FreqRespVelocityUnitLabel->setText(units::angularVelocityUnitText(unit));
     m_freqLiveDirty = true;
     updateFreqRespLiveValues();
 }
@@ -2766,7 +2870,7 @@ void MainWindow::updateBandwidthEstimate()
     }
     // Every pair is counted at full length; one that drops below -3 dB early is
     // shorter, so this is an upper bound (REQ-BW-05).
-    ui->BwEstimateLabel->setText(tr("Runs: %1 (%2 Kp × %3 Kd)\nFrequencies per run: %4\n"
+    ui->BwEstimateLabel->setText(tr("Runs: %1 (%2 Kp × %3 Kd) · Frequencies per run: %4 · "
                                     "Duration: up to %5")
                                          .arg(spec.pairCount())
                                          .arg(spec.kps.size())
@@ -3075,8 +3179,8 @@ void MainWindow::updateBandwidthTexts()
     ui->BwCurKdValueLabel->setText(value(m_bwCurrentKd, 'g', 6));
 
     const AngleUnit unit = angleUnit();
-    ui->BwPositionUnitLabel->setText(QString::fromLatin1(units::angleSuffix(unit)));
-    ui->BwVelocityUnitLabel->setText(QString::fromLatin1(units::angularVelocitySuffix(unit)));
+    ui->BwPositionUnitLabel->setText(units::angleUnitText(unit));
+    ui->BwVelocityUnitLabel->setText(units::angularVelocityUnitText(unit));
     m_bwLiveDirty = true;
     updateBandwidthLiveValues();
     updateBandwidthEstimate();
@@ -3135,7 +3239,10 @@ void MainWindow::setupGetKtUi()
     // The live readings are redrawn with the header, at 30 Hz.
     connect(m_headerTimer, &QTimer::timeout, this, &MainWindow::updateGetKtLiveValues);
 
+    // Nothing has run yet: the progress side of the panel stays hidden until Run Test.
     m_getKtPlot->setLiveMode(false);
+    showRunSide(ui->GetKtRunLayout, ui->GetKtPreviewHeaderLayout, ui->GetKtPreviewPlotLabel,
+                false);
     updateGetKtTexts();
 }
 
@@ -3240,6 +3347,8 @@ void MainWindow::onGetKtRunClicked()
     ui->GetKtProgressBar->setValue(0);
     m_getKtPlot->clear();
     m_getKtPlot->setLiveMode(true);
+    showRunSide(ui->GetKtRunLayout, ui->GetKtPreviewHeaderLayout, ui->GetKtPreviewPlotLabel,
+                true);
     updateGetKtTexts();
 
     m_getKtSession->setSafetyLimits(m_config.safety);
@@ -3457,8 +3566,8 @@ void MainWindow::updateGetKtTexts()
                                                   : kNoValue);
 
     const AngleUnit unit = angleUnit();
-    ui->GetKtPositionUnitLabel->setText(QString::fromLatin1(units::angleSuffix(unit)));
-    ui->GetKtVelocityUnitLabel->setText(QString::fromLatin1(units::angularVelocitySuffix(unit)));
+    ui->GetKtPositionUnitLabel->setText(units::angleUnitText(unit));
+    ui->GetKtVelocityUnitLabel->setText(units::angularVelocityUnitText(unit));
     m_getKtLiveDirty = true;
     updateGetKtLiveValues();
 }
@@ -3527,7 +3636,10 @@ void MainWindow::setupPerformanceUi()
     // The live readings are redrawn with the header, at 30 Hz.
     connect(m_headerTimer, &QTimer::timeout, this, &MainWindow::updatePerfLiveValues);
 
+    // Nothing has run yet: the progress side of the panel stays hidden until Run Test.
     m_perfPlot->setLiveMode(false);
+    showRunSide(ui->PerfRunLayout, ui->PerfPreviewHeaderLayout, ui->PerfPreviewStagesLabel,
+                false);
     updatePerfTexts();
 }
 
@@ -3707,6 +3819,8 @@ void MainWindow::onPerfRunClicked()
     m_perfLiveDirty = true;
     ui->PerfProgressBar->setValue(0);
     m_perfPlot->clear();
+    showRunSide(ui->PerfRunLayout, ui->PerfPreviewHeaderLayout, ui->PerfPreviewStagesLabel,
+                true);
     setPerfStatus(QString());
     // The conditions describe the test, so they are locked for as long as it lasts,
     // stages and pauses between them included (REQ-UI-RUN-03).
@@ -3870,7 +3984,7 @@ void MainWindow::onPerfStep(int index, int total, double value)
     if (stage == PerfStage::NoLoad) {
         setPerfStatus(perfStagePrefix());
     } else {
-        setPerfStageStatus(QStringLiteral("%1 A (%2/%3)")
+        setPerfStageStatus(tr("%1 A (%2/%3)")
                                    .arg(QString::number(value, 'f', 2))
                                    .arg(index + 1)
                                    .arg(total));
@@ -4021,7 +4135,7 @@ void MainWindow::onPerfSaved()
         return number(value ? std::optional<double>(units::fromRadians(*value, unit))
                             : std::nullopt);
     };
-    const QString velocityUnit = QString::fromLatin1(units::angularVelocitySuffix(unit));
+    const QString velocityUnit = units::angularVelocityUnitText(unit);
     QString status = tr("Done: %1").arg(QFileInfo(result.folder).fileName());
     if (r.noLoad.available) {
         status += QLatin1Char('\n')
@@ -4115,8 +4229,8 @@ void MainWindow::updatePerfTexts()
                                                      : kNoValue);
 
     const AngleUnit unit = angleUnit();
-    ui->PerfPositionUnitLabel->setText(QString::fromLatin1(units::angleSuffix(unit)));
-    ui->PerfVelocityUnitLabel->setText(QString::fromLatin1(units::angularVelocitySuffix(unit)));
+    ui->PerfPositionUnitLabel->setText(units::angleUnitText(unit));
+    ui->PerfVelocityUnitLabel->setText(units::angularVelocityUnitText(unit));
     m_perfLiveDirty = true;
     updatePerfLiveValues();
 }
@@ -4778,7 +4892,8 @@ void MainWindow::onWriteKtClicked()
 
     // REQ-UI-RESULTS-12: the value in the drive and the one about to replace it.
     const double current = currentValue(registers::kTorqueConstant).toDouble();
-    const QString unit = QStringLiteral(" N·m/A");
+    const QString unit =
+            QLatin1Char(' ') + metric_names::unitText(metric_names::Quantity::TorqueConstant);
     const auto answer = QMessageBox::question(
             this, tr("Write k_t"),
             tr("Write the mean torque constant of this test into the kt register of the "
@@ -6185,6 +6300,8 @@ void MainWindow::updateUiState()
     // its entry offers to connect; with a link but no actuator there is nothing to
     // connect to.
     for (const NewTestButton &entry : std::as_const(m_newTestButtons)) {
+        // A running test is left with Stop Test, not by closing its page.
+        entry.close->setEnabled(!anyTest);
         if (entry.page != ui->page9_newLiveTest) {
             entry.button->setEnabled(!anyTest);
             continue;

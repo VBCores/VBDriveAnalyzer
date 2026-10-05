@@ -2,6 +2,7 @@
 
 #include "core/units.h"
 
+#include <QCoreApplication>
 #include <QDoubleSpinBox>
 #include <QLocale>
 #include <QSignalBlocker>
@@ -58,7 +59,7 @@ void configureAngle(QDoubleSpinBox *box, AngleUnit unit, const DriveLimits &limi
     // radians would make the field unusable in degrees.
     applyRange(box, signedRange ? -limit : 0.0, limit, degrees ? 1.0 : 0.050,
                degrees ? 2 : 3,
-               QLatin1Char(' ') + QString::fromLatin1(units::angleSuffix(unit)));
+               QLatin1Char(' ') + units::angleUnitText(unit));
 }
 
 void configureAngularVelocity(QDoubleSpinBox *box, AngleUnit unit, const DriveLimits &limits,
@@ -68,12 +69,13 @@ void configureAngularVelocity(QDoubleSpinBox *box, AngleUnit unit, const DriveLi
     const bool degrees = (unit == AngleUnit::Degrees);
     applyRange(box, signedRange ? -limit : 0.01, limit, degrees ? 5.0 : 0.50,
                degrees ? 1 : 2,
-               QLatin1Char(' ') + QString::fromLatin1(units::angularVelocitySuffix(unit)));
+               QLatin1Char(' ') + units::angularVelocityUnitText(unit));
 }
 
 void configureTorque(QDoubleSpinBox *box, const DriveLimits &limits, bool signedRange)
 {
-    const QString suffix = QStringLiteral(" N%1m").arg(QChar(0x00B7));
+    const QString suffix =
+            QLatin1Char(' ') + QCoreApplication::translate("units", "N%1m").arg(QChar(0x00B7));
     applyRange(box, signedRange ? -limits.max_torque : 0.001, limits.max_torque, 0.050, 3,
                suffix);
 }

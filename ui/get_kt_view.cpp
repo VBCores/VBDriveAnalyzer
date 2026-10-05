@@ -2,6 +2,7 @@
 
 #include "control/get_kt.h"
 #include "storage/get_kt_files.h"
+#include "ui/metric_names.h"
 #include "ui/test_result_view.h"
 #include "ui/traj_resp_view.h"
 
@@ -170,7 +171,7 @@ public:
         picture.xLabel = plot.xLabel;
         picture.yLabels = {plot.yLabel};
         picture.keyColumn = plot.keyColumn;
-        picture.xSuffix = QStringLiteral(" s");
+        picture.xSuffix = QLatin1Char(' ') + metric_names::unitText(metric_names::Quantity::Time);
         picture.series = plot.series;
         return picture;
     }
@@ -182,7 +183,8 @@ private:
         picture.xLabel = translated(QT_TRANSLATE_NOOP("get_kt_view", "Current, A"));
         picture.yLabels = {yLabel};
         picture.keyColumn = QStringLiteral("current_a");
-        picture.xSuffix = QStringLiteral(" A");
+        picture.xSuffix =
+                QLatin1Char(' ') + metric_names::unitText(metric_names::Quantity::Current);
         return picture;
     }
 

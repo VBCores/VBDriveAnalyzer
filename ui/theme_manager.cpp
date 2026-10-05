@@ -440,7 +440,10 @@ QString cardStyle()
             " margin-top: 22px; padding: 0; }"
             // Qt does not merge two rules for the same subcontrol the way CSS
             // cascades, so the nested title repeats the colour it wants.
-            "QGroupBox QGroupBox::title { left: 0px; padding: 0 4px 0 0; color: @textSecondary; }");
+            "QGroupBox QGroupBox::title { left: 0px; padding: 0 4px 0 0; color: @textSecondary; }"
+            // The header is the first card and has no title to clear: the band above
+            // it only needs to match the window's side margin.
+            "QGroupBox#HeaderGroupBox { margin-top: 8px; }");
 }
 
 /// Input fields: one height for every control on a row, a visible focus ring (Fusion
@@ -583,6 +586,10 @@ QString typographyStyle(int fontSize)
                    "QLabel[role=\"header\"] { font-size: %4pt; font-weight: 600; color: @text; }"
                    "QLabel[role=\"subsection\"] { font-weight: 600; color: @textSecondary;"
                    " padding: 6px 0px 0px 0px; qproperty-indent: 0; }"
+                   // A subsection that folds its fields away: the same title, with the
+                   // fold arrow MainWindow sets as its icon.
+                   "QToolButton[role=\"subsection\"] { font-weight: 600; color: @textSecondary;"
+                   " border: none; background-color: transparent; padding: 6px 0px 0px 0px; }"
                    "QLabel[role=\"statCaption\"] { font-size: %1pt; color: @textSecondary; }"
                    "QLabel[role=\"statValue\"] { font-size: %3pt; font-weight: 600; color: @text; }"
                    // The link state beside Connect.

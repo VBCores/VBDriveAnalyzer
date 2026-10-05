@@ -164,6 +164,8 @@ set(PROJECT_SOURCES
     ui/resizable_columns.h
     ui/restore_label.cpp
     ui/restore_label.h
+    ui/vertical_scroll_area.cpp
+    ui/vertical_scroll_area.h
     ui/result_plot_controller.cpp
     ui/result_plot_controller.h
     ui/results_card_controller.cpp
@@ -178,6 +180,8 @@ set(PROJECT_SOURCES
     ui/get_kt_view.h
     ui/performance_view.cpp
     ui/performance_view.h
+    ui/perf_preview.cpp
+    ui/perf_preview.h
     ui/traj_resp_view.cpp
     ui/traj_resp_view.h
     ui/transient_loader.cpp

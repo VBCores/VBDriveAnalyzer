@@ -3,6 +3,7 @@
 
 #include "app_types.h"
 
+#include <QCoreApplication>
 #include <QString>
 
 #include <cmath>
@@ -30,14 +31,30 @@ inline double kelvinToCelsius(double kelvin)
     return kelvin - 273.15;
 }
 
+/// Latin spelling; marked for lupdate so that spin boxes can translate it in the
+/// "units" context.
 inline const char *angleSuffix(AngleUnit unit)
 {
-    return unit == AngleUnit::Degrees ? "deg" : "rad";
+    return unit == AngleUnit::Degrees ? QT_TRANSLATE_NOOP("units", "deg")
+                                      : QT_TRANSLATE_NOOP("units", "rad");
 }
 
 inline const char *angularVelocitySuffix(AngleUnit unit)
 {
-    return unit == AngleUnit::Degrees ? "deg/s" : "rad/s";
+    return unit == AngleUnit::Degrees ? QT_TRANSLATE_NOOP("units", "deg/s")
+                                      : QT_TRANSLATE_NOOP("units", "rad/s");
+}
+
+/// angleSuffix() in the interface language, for what the window shows.
+inline QString angleUnitText(AngleUnit unit)
+{
+    return QCoreApplication::translate("units", angleSuffix(unit));
+}
+
+/// angularVelocitySuffix() in the interface language.
+inline QString angularVelocityUnitText(AngleUnit unit)
+{
+    return QCoreApplication::translate("units", angularVelocitySuffix(unit));
 }
 
 /// Config spelling ("radians" / "degrees") -> AngleUnit. Anything else is radians,

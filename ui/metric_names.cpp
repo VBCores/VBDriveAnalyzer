@@ -257,26 +257,26 @@ double toDisplay(double value, Quantity quantity, AngleUnit unit)
 
 QString unitText(Quantity quantity, AngleUnit unit)
 {
-    const QString dot(QChar(0x00B7));
+    const QChar dot(0x00B7);
     switch (quantity) {
     case Quantity::Angle:
-        return QString::fromLatin1(units::angleSuffix(unit));
+        return units::angleUnitText(unit);
     case Quantity::AngularVelocity:
-        return QString::fromLatin1(units::angularVelocitySuffix(unit));
+        return units::angularVelocityUnitText(unit);
     case Quantity::Torque:
-        return QStringLiteral("N") + dot + QStringLiteral("m");
+        return QCoreApplication::translate("units", "N%1m").arg(dot);
     case Quantity::TorqueConstant:
-        return QStringLiteral("N") + dot + QStringLiteral("m/A");
+        return QCoreApplication::translate("units", "N%1m/A").arg(dot);
     case Quantity::Current:
-        return QStringLiteral("A");
+        return QCoreApplication::translate("units", "A");
     case Quantity::Voltage:
-        return QStringLiteral("V");
+        return QCoreApplication::translate("units", "V");
     case Quantity::Power:
-        return QStringLiteral("W");
+        return QCoreApplication::translate("units", "W");
     case Quantity::Time:
-        return QStringLiteral("s");
+        return QCoreApplication::translate("units", "s");
     case Quantity::Frequency:
-        return QStringLiteral("Hz");
+        return QCoreApplication::translate("units", "Hz");
     case Quantity::Percent:
         return QStringLiteral("%");
     case Quantity::Temperature:

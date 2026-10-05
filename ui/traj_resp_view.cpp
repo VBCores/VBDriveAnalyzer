@@ -327,7 +327,7 @@ SignalPlot signalPlot(const storage::CsvTable &table, const storage::TestParams 
         name = translated(QT_TRANSLATE_NOOP("traj_resp_view", "Position"));
         csvName = degrees ? QStringLiteral("position_deg") : QStringLiteral("position_rad");
         plot.yLabel = translated(QT_TRANSLATE_NOOP("traj_resp_view", "Position, %1"))
-                              .arg(QString::fromLatin1(units::angleSuffix(unit)));
+                              .arg(units::angleUnitText(unit));
         scale = units::fromRadians(1.0, unit);
         break;
     case PlotSignal::Velocity:
@@ -337,7 +337,7 @@ SignalPlot signalPlot(const storage::CsvTable &table, const storage::TestParams 
         name = translated(QT_TRANSLATE_NOOP("traj_resp_view", "Velocity"));
         csvName = degrees ? QStringLiteral("velocity_deg_s") : QStringLiteral("velocity_rad_s");
         plot.yLabel = translated(QT_TRANSLATE_NOOP("traj_resp_view", "Velocity, %1"))
-                              .arg(QString::fromLatin1(units::angularVelocitySuffix(unit)));
+                              .arg(units::angularVelocityUnitText(unit));
         scale = units::fromRadians(1.0, unit);
         break;
     case PlotSignal::Torque:
@@ -453,7 +453,7 @@ public:
         picture.xLabel = plot.xLabel;
         picture.yLabels = {plot.yLabel};
         picture.keyColumn = plot.keyColumn;
-        picture.xSuffix = QStringLiteral(" s");
+        picture.xSuffix = QLatin1Char(' ') + metric_names::unitText(metric_names::Quantity::Time);
         picture.series = plot.series;
         return picture;
     }

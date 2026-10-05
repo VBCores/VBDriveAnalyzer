@@ -14,6 +14,7 @@ QT_END_NAMESPACE
 class QCPGraph;
 class QCustomPlot;
 struct FreqRespSpec;
+struct GetKtSpec;
 struct TrajRespSpec;
 
 /// The reference a test page is about to send, drawn before Run Test so the
@@ -38,7 +39,8 @@ public:
     void setupPlot(QWidget *hostWidget);
     void applySettings(const UiSettings &settings);
 
-    void setCurve(const Curve &curve, const QString &valueLabel);
+    /// `highlight` is shaded down to zero under the curve, a NaN closing each patch.
+    void setCurve(const Curve &curve, const QString &valueLabel, const Curve &highlight = {});
     void clear();
 
     /// Axis title for the quantity a Reference Value drives.
@@ -51,12 +53,18 @@ public:
     /// a gap for the pause before it. Drawn against frequencyLabel().
     static Curve sweepCurve(const FreqRespSpec &spec);
     static QString frequencyLabel();
+    /// The current set-point of a whole Get k_t run, drawn against currentLabel().
+    static Curve getKtCurve(const GetKtSpec &spec);
+    /// The averaging windows of a Get k_t run, as a highlight for getKtCurve().
+    static Curve getKtWindows(const GetKtSpec &spec);
+    static QString currentLabel();
 
 private:
     void applyTheme();
 
     QCustomPlot *m_plot = nullptr;
     QCPGraph *m_graph = nullptr;
+    QCPGraph *m_highlight = nullptr;
     UiSettings m_settings;
 };
 

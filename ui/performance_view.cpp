@@ -2,6 +2,7 @@
 
 #include "core/units.h"
 #include "storage/performance_files.h"
+#include "ui/metric_names.h"
 #include "ui/test_result_view.h"
 #include "ui/traj_resp_view.h"
 
@@ -139,7 +140,7 @@ public:
         picture.xLabel = plot.xLabel;
         picture.yLabels = {plot.yLabel};
         picture.keyColumn = plot.keyColumn;
-        picture.xSuffix = QStringLiteral(" s");
+        picture.xSuffix = QLatin1Char(' ') + metric_names::unitText(metric_names::Quantity::Time);
         picture.series = plot.series;
         return picture;
     }
@@ -154,7 +155,7 @@ private:
         const QChar dot(0x00B7);
         picture.xLabel = translated(QT_TRANSLATE_NOOP("performance_view", "Torque, N%1m")).arg(dot);
         picture.keyColumn = QStringLiteral("torque_nm");
-        picture.xSuffix = QStringLiteral(" N") + dot + QStringLiteral("m");
+        picture.xSuffix = QLatin1Char(' ') + metric_names::unitText(metric_names::Quantity::Torque);
 
         struct Quantity
         {
@@ -169,7 +170,7 @@ private:
                 {QStringLiteral("velocity"),
                  translated(QT_TRANSLATE_NOOP("performance_view", "Velocity")),
                  translated(QT_TRANSLATE_NOOP("performance_view", "Velocity, %1"))
-                         .arg(QString::fromLatin1(units::angularVelocitySuffix(unit))),
+                         .arg(units::angularVelocityUnitText(unit)),
                  degrees ? QStringLiteral("velocity_deg_s") : QStringLiteral("velocity_rad_s"),
                  units::fromRadians(1.0, unit)},
                 {QStringLiteral("current"),

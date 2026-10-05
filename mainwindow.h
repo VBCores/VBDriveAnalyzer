@@ -480,7 +480,7 @@ private:
     void setLivePlotPaused(bool paused);
     /// Icon and caption of the Live Test pause button, for its current state.
     void updatePauseButton();
-    /// Redraws the signal previews of the three test pages from their conditions.
+    /// Redraws the previews of the test pages from their conditions.
     void updateSignalPreviews();
     /// Why a test page's Run Test cannot be pressed, or nothing when it can.
     /// `otherTestActive` is any other test running on the actuator.
@@ -698,6 +698,7 @@ private:
     SignalPreview *m_trajPreview = nullptr;
     SignalPreview *m_freqPreview = nullptr;
     SignalPreview *m_bwPreview = nullptr;
+    SignalPreview *m_getKtPreview = nullptr;
     QTimer *m_previewTimer = nullptr;
     ResultsCardController *m_resultsCard = nullptr;
     CompareController *m_compare = nullptr;
@@ -726,6 +727,8 @@ private:
     {
         QPushButton *button = nullptr;
         QWidget *page = nullptr;
+        /// The close button in the header of the page.
+        QPushButton *close = nullptr;
         /// Untranslated, in the MainWindow context.
         const char *title = nullptr;
     };

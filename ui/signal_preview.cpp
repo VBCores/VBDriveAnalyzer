@@ -1,6 +1,7 @@
 #include "ui/signal_preview.h"
 
 #include "control/freq_response.h"
+#include "control/get_kt.h"
 #include "control/traj_response.h"
 #include "core/units.h"
 #include "third_party/qcustomplot/qcustomplot.h"
@@ -20,6 +21,8 @@ constexpr int kMaxTrajRespPoints = 50000;
 /// Points per period: enough for a square wave's edges to look vertical and a
 /// sine to look round.
 constexpr int kTrajRespPointsPerPeriod = 200;
+/// Opacity of the highlight under the curve.
+constexpr int kHighlightAlpha = 110;
 
 } // namespace
 
@@ -40,6 +43,9 @@ void SignalPreview::setupPlot(QWidget *hostWidget)
     m_plot->setSelectionRectMode(QCP::srmNone);
     m_plot->setInteractions(QCP::Interactions());
     m_plot->xAxis->setLabel(tr("t, s"));
+    // Added first, so the curve is drawn over it.
+    m_highlight = m_plot->addGraph();
+    m_highlight->setPen(Qt::NoPen);
     m_graph = m_plot->addGraph();
     m_graph->setAdaptiveSampling(true);
     layout->addWidget(m_plot);
@@ -58,12 +64,16 @@ void SignalPreview::applyTheme()
         return;
     ThemeManager::applyPlotTheme(m_plot, m_settings.theme, m_settings.plot_font_size);
     // The reference is what the live plot draws dashed as the set-point.
-    QPen pen(ThemeManager::setpointColor(m_settings.theme), m_settings.plot_line_width);
-    m_graph->setPen(pen);
+    const QColor color = ThemeManager::setpointColor(m_settings.theme);
+    m_graph->setPen(QPen(color, m_settings.plot_line_width));
+    QColor fill = color;
+    fill.setAlpha(kHighlightAlpha);
+    m_highlight->setBrush(fill);
     m_plot->replot(QCustomPlot::rpQueuedReplot);
 }
 
-void SignalPreview::setCurve(const Curve &curve, const QString &valueLabel)
+void SignalPreview::setCurve(const Curve &curve, const QString &valueLabel,
+                             const Curve &highlight)
 {
     if (!m_plot)
         return;
@@ -72,6 +82,7 @@ void SignalPreview::setCurve(const Curve &curve, const QString &valueLabel)
     m_plot->xAxis->setLabel(tr("t, s"));
     m_plot->yAxis->setLabel(valueLabel);
     m_graph->setData(curve.t, curve.value, true);
+    m_highlight->setData(highlight.t, highlight.value, true);
     m_plot->rescaleAxes();
     // Time is counted from Run Test, pause included.
     m_plot->xAxis->setRange(std::min(0.0, m_plot->xAxis->range().lower),
@@ -88,6 +99,7 @@ void SignalPreview::clear()
     if (!m_plot)
         return;
     m_graph->data()->clear();
+    m_highlight->data()->clear();
     m_plot->replot(QCustomPlot::rpQueuedReplot);
 }
 
@@ -96,9 +108,9 @@ QString SignalPreview::valueLabel(RefValue ref, AngleUnit unit)
     switch (ref) {
     case RefValue::Position:
     case RefValue::PositionVelocity:
-        return tr("Position, %1").arg(QString::fromLatin1(units::angleSuffix(unit)));
+        return tr("Position, %1").arg(units::angleUnitText(unit));
     case RefValue::Velocity:
-        return tr("Velocity, %1").arg(QString::fromLatin1(units::angularVelocitySuffix(unit)));
+        return tr("Velocity, %1").arg(units::angularVelocityUnitText(unit));
     case RefValue::Torque:
         return tr("Torque, N%1m").arg(QChar(0x00B7));
     }
@@ -108,6 +120,11 @@ QString SignalPreview::valueLabel(RefValue ref, AngleUnit unit)
 QString SignalPreview::frequencyLabel()
 {
     return tr("f, Hz");
+}
+
+QString SignalPreview::currentLabel()
+{
+    return tr("Current, A");
 }
 
 SignalPreview::Curve SignalPreview::trajRespCurve(const TrajRespSpec &spec)
@@ -143,6 +160,40 @@ SignalPreview::Curve SignalPreview::sweepCurve(const FreqRespSpec &spec)
         out.t << start + FreqRespSpec::kIdleS << end << end;
         out.value << f << f << qQNaN();
         start = end;
+    }
+    return out;
+}
+
+SignalPreview::Curve SignalPreview::getKtCurve(const GetKtSpec &spec)
+{
+    // Only the corners: the set-point is a square wave of steps.
+    Curve out;
+    const double forwardStart = GetKtSpec::kIdleS;
+    const double backwardStart = forwardStart + GetKtSpec::kHalfWaveS;
+    const double backwardEnd = backwardStart + GetKtSpec::kHalfWaveS;
+    for (int k = 0; k < spec.stepCount(); ++k) {
+        const double s = k * GetKtSpec::stepDuration();
+        const double current = spec.currents[static_cast<size_t>(k)];
+        out.t << s << s + forwardStart << s + forwardStart << s + backwardStart
+              << s + backwardStart << s + backwardEnd << s + backwardEnd
+              << s + GetKtSpec::stepDuration();
+        out.value << 0.0 << 0.0 << current << current << -current << -current << 0.0 << 0.0;
+    }
+    return out;
+}
+
+SignalPreview::Curve SignalPreview::getKtWindows(const GetKtSpec &spec)
+{
+    Curve out;
+    for (int k = 0; k < spec.stepCount(); ++k) {
+        const double s = k * GetKtSpec::stepDuration();
+        const double current = spec.currents[static_cast<size_t>(k)];
+        for (const bool forward : {true, false}) {
+            const double value = forward ? current : -current;
+            const double end = s + get_kt::windowEnd(forward);
+            out.t << s + get_kt::windowStart(forward) << end << end;
+            out.value << value << value << qQNaN();
+        }
     }
     return out;
 }

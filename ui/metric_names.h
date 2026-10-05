@@ -39,7 +39,8 @@ Quantity quantityOf(const QString &path, RefValue ref);
 
 /// A stored value in the unit it is shown in, e.g. rad -> deg.
 double toDisplay(double value, Quantity quantity, AngleUnit unit);
-QString unitText(Quantity quantity, AngleUnit unit);
+/// The unit in the interface language; `unit` matters for angles only.
+QString unitText(Quantity quantity, AngleUnit unit = AngleUnit::Radians);
 
 /// Keys whose value is a count or an identifier and is shown without decimals.
 bool isInteger(const QString &path);

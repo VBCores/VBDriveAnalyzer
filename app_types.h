@@ -261,6 +261,7 @@ struct TrajRespConditions
     double i_kp = 0.25;
     double i_ki = 0.01;
     double i_kd = 0.005;
+    bool registers_expanded = false; ///< the Drive registers section is unfolded
 };
 
 /// Live Test restores only the shape of the session, never a set-point: targets and

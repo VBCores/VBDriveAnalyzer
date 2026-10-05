@@ -4,6 +4,7 @@
 #include "control/freq_response.h"
 #include "core/units.h"
 #include "storage/freq_resp_files.h"
+#include "ui/metric_names.h"
 #include "ui/test_result_view.h"
 #include "ui/traj_resp_view.h"
 
@@ -108,7 +109,8 @@ public:
             picture.xLabel = plot.xLabel;
             picture.yLabels = {plot.yLabel};
             picture.keyColumn = plot.keyColumn;
-            picture.xSuffix = QStringLiteral(" s");
+            picture.xSuffix =
+                    QLatin1Char(' ') + metric_names::unitText(metric_names::Quantity::Time);
             picture.series = plot.series;
             return picture;
         }
@@ -131,9 +133,9 @@ PlotPicture bodePicture(const storage::CsvTable &table, AngleUnit unit,
     picture.xLabel = translated(QT_TRANSLATE_NOOP("freq_resp_view", "f, Hz"));
     picture.yLabels = {translated(QT_TRANSLATE_NOOP("freq_resp_view", "Amplitude ratio")),
                        translated(QT_TRANSLATE_NOOP("freq_resp_view", "Phase, %1"))
-                               .arg(QString::fromLatin1(units::angleSuffix(unit)))};
+                               .arg(units::angleUnitText(unit))};
     picture.keyColumn = QStringLiteral("freq_hz");
-    picture.xSuffix = QStringLiteral(" Hz");
+    picture.xSuffix = QLatin1Char(' ') + metric_names::unitText(metric_names::Quantity::Frequency);
 
     const QVector<double> frequency = table.column(QStringLiteral("freq"));
     const QVector<double> amplitude = table.column(amplitudeColumn);

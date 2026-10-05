@@ -357,6 +357,8 @@ AppConfig ConfigManager::loadConfig(const QString &path, QString *message, LoadS
                 c.traj_resp.i_kp = readDouble(trNode, "i_kp", c.traj_resp.i_kp);
                 c.traj_resp.i_ki = readDouble(trNode, "i_ki", c.traj_resp.i_ki);
                 c.traj_resp.i_kd = readDouble(trNode, "i_kd", c.traj_resp.i_kd);
+                c.traj_resp.registers_expanded =
+                        readBool(trNode, "registers_expanded", c.traj_resp.registers_expanded);
 
                 const YAML::Node liveNode = condNode ? condNode["live_test"] : YAML::Node();
                 c.live_test.traj_form = readInt(liveNode, "traj_form", c.live_test.traj_form);
@@ -517,6 +519,8 @@ bool ConfigManager::saveConfig(const QString &path, const AppConfig &config, QSt
         << "    i_kp: " << c.traj_resp.i_kp << '\n'
         << "    i_ki: " << c.traj_resp.i_ki << '\n'
         << "    i_kd: " << c.traj_resp.i_kd << '\n'
+        << "    registers_expanded: " << (c.traj_resp.registers_expanded ? "true" : "false")
+        << '\n'
         << "  live_test:\n"
         << "    traj_form: " << c.live_test.traj_form << '\n'
         << "    kp: " << c.live_test.kp << '\n'
