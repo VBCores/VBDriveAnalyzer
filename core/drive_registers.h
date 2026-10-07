@@ -13,9 +13,15 @@
 /// is the one VBDriveWizard uses, cut down to what the analyzer needs.
 namespace registers {
 
-// Identity; a node is a VBDrive exactly when vbdrive_model reads back.
-inline constexpr auto kModel = "vbdrive_model";
+// Identity; a node is a VBDrive exactly when device reads back as kDeviceType. name is
+// the user-writable label shown as the actuator model.
+inline constexpr auto kDevice = "device";
+inline constexpr auto kName = "name";
+inline constexpr auto kFirmwareRev = "firmware_rev";
 inline constexpr auto kGear = "gear";
+
+/// What device holds on every VBDrive, whatever its name.
+inline constexpr auto kDeviceType = "vbdrive";
 
 // Limits that set the ranges of the set-point spin boxes.
 inline constexpr auto kMinAngle = "min_ang";
@@ -23,8 +29,13 @@ inline constexpr auto kMaxAngle = "max_ang";
 inline constexpr auto kMaxSpeed = "max_spd";
 inline constexpr auto kMaxTorque = "max_tq";
 inline constexpr auto kMaxCurrent = "max_i";
+// The rated limits; the drive applies the lower of a rated and a user limit, and the
+// rated one alone while the user limit is NaN.
+inline constexpr auto kRatedMaxTorque = "rated_max_torque";
+inline constexpr auto kRatedMaxCurrent = "rated_max_current";
 
-// Torque constant and the current-loop gains.
+// Output-shaft torque per ampere (tau = Iq * kt, gear is not part of it) and the
+// current-loop gains.
 inline constexpr auto kTorqueConstant = "kt";
 inline constexpr auto kCurrentKp = "kp";
 inline constexpr auto kCurrentKi = "ki";
@@ -49,19 +60,25 @@ inline constexpr auto kIsFault = "is_fault";
 inline RegisterType expectedType(const QString &name)
 {
     const auto is = [&name](const char *candidate) { return name == QLatin1String(candidate); };
-    if (is(kModel))
+    if (is(kDevice) || is(kName) || is(kFirmwareRev))
         return RegisterType::String;
     if (is(kGear))
         return RegisterType::UInt32;
     if (is(kIsOn) || is(kIsFault))
         return RegisterType::Bool;
     for (const char *real : {kMinAngle, kMaxAngle, kMaxSpeed, kMaxTorque, kMaxCurrent,
-                             kTorqueConstant, kCurrentKp, kCurrentKi, kCurrentKd, kBusVoltage,
+                             kRatedMaxTorque, kRatedMaxCurrent, kTorqueConstant, kCurrentKp, kCurrentKi, kCurrentKd, kBusVoltage,
                              kBusCurrent, kTempMcu, kTempStator}) {
         if (is(real))
             return RegisterType::Real32;
     }
     return RegisterType::Empty;
+}
+
+/// Whether a read of kDevice says the node is a VBDrive.
+inline bool isVbDrive(const RegisterValue &device)
+{
+    return device.toString().trimmed() == QLatin1String(kDeviceType);
 }
 
 } // namespace registers

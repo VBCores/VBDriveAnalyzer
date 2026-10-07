@@ -46,6 +46,7 @@ void emitHeaderConditions(YAML::Emitter &out, const TestRecordHeader &header)
     emitString(out, "date", header.started.toString(QStringLiteral("yyyy-MM-dd")));
     emitString(out, "time", header.started.toString(QStringLiteral("HH:mm:ss")));
     emitString(out, "device_model", header.deviceModel);
+    emitString(out, "firmware_rev", header.firmwareRev);
     out << YAML::Key << "node_id" << YAML::Value << header.nodeId;
     out << YAML::Key << "gear" << YAML::Value;
     if (header.gear && std::isfinite(*header.gear))

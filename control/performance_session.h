@@ -39,7 +39,7 @@ struct PerfStageRun
 /// as it is: the drive must be on already.
 ///
 /// No-load and Loaded change no register. Stall sets kt to 1.0 so that MIT.torq =
-/// current * gear commands that current, and RegisterTestSession puts the original
+/// current commands that current, and RegisterTestSession puts the original
 /// value back on every way out.
 ///
 /// Loaded sets the brake current at the start of each step, during its pause, so the

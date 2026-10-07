@@ -43,10 +43,10 @@ Preview build(const PerfConditions &conditions, AngleUnit unit, bool stallLimite
 
     Preview out;
     QString rows;
-    // gear and kt only scale the command, not the timing.
+    // kt only scales the command, not the timing.
     const auto addRow = [&](PerfStage stage, const QString &name, const QString &bench,
                             const QStringList &setpoints) {
-        const PerfStageSpec spec = performance::stageSpec(conditions, stage, 1.0, 1.0);
+        const PerfStageSpec spec = performance::stageSpec(conditions, stage, 1.0);
         ++out.stageCount;
         out.duration += spec.duration();
         QStringList lines;
@@ -80,7 +80,7 @@ Preview build(const PerfConditions &conditions, AngleUnit unit, bool stallLimite
                 velocity});
     }
     if (conditions.stageStall) {
-        const PerfStageSpec stall = performance::stageSpec(conditions, PerfStage::Stall, 1.0, 1.0);
+        const PerfStageSpec stall = performance::stageSpec(conditions, PerfStage::Stall, 1.0);
         QStringList setpoints = {PerfPreview::tr("Motor current %1 → %2 A, %3 each")
                                          .arg(current(stall.stallCurrents.front()),
                                               current(stall.stallCurrents.back()),

@@ -23,7 +23,7 @@ using RegisterWrites = QVector<RegisterWrite>;
 struct DriveProbe
 {
     quint8 nodeId = 0;
-    QString model;           ///< vbdrive_model
+    QString model;           ///< name
     bool faultKnown = false; ///< is_fault could be read
     bool fault = false;
 };
@@ -39,9 +39,9 @@ struct DriveProbe
 /// with nothing else in flight, so a batch reaches the drive strictly in order.
 ///
 /// Connecting opens the interface and listens for heartbeats for five seconds. Every
-/// node heard is probed by reading vbdrive_model: a node counts as an actuator only
-/// when that read succeeds, which is how the torque sensor board and any other node
-/// on the bus are kept out of the actuator list. Unlike the Wizard, nothing is
+/// node heard is probed by reading device: a node counts as an actuator only when
+/// that read says "vbdrive", which is how the torque sensor board and any other node
+/// on the bus are kept out of the actuator list. Its name is read next, as the model. Unlike the Wizard, nothing is
 /// enabled here: is_on is written only when a test starts, and only with
 /// SafetySettings::use_is_on on.
 class DriveLink : public QObject
@@ -158,7 +158,8 @@ private:
 
     struct Probe
     {
-        bool modelDone = false;
+        bool deviceDone = false;
+        bool nameDone = false;
         bool faultDone = false;
         bool isDrive = false;
         DriveProbe result;

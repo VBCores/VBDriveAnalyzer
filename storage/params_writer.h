@@ -23,6 +23,9 @@ struct TestRecordHeader
     QString comment;
     QDateTime started;
     QString deviceModel;
+    /// firmware_rev of the drive; since it folded gear into kt, tells which torque
+    /// convention the test ran under.
+    QString firmwareRev;
     int nodeId = 0;
     std::optional<double> gear;
     /// kt in the drive when the test started, before a test that writes it did so.
@@ -39,8 +42,8 @@ void emitString(YAML::Emitter &out, const char *key, const QString &value);
 /// caller closes the map. Numbers keep nine significant digits, so a value typed into
 /// a spin box stays as it was typed instead of its full binary expansion.
 void beginParams(YAML::Emitter &out, TestType type, const TestRecordHeader &header);
-/// test_name, comment, date, time, device_model, node_id, gear and kt_register, inside
-/// an open conditions map.
+/// test_name, comment, date, time, device_model, firmware_rev, node_id, gear and
+/// kt_register, inside an open conditions map.
 void emitHeaderConditions(YAML::Emitter &out, const TestRecordHeader &header);
 /// The finished document, ending with a line break.
 std::string finishParams(const YAML::Emitter &out);

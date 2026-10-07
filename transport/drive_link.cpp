@@ -110,11 +110,11 @@ void DriveLink::onHeartbeat(quint8 nodeId, quint8 health, quint8 mode)
 
 void DriveLink::startProbe(quint8 nodeId)
 {
-    // is_fault is only asked of a node that has already proven to be a drive, so a
-    // node that does not serve registers costs one timeout, not two.
+    // name and is_fault are only asked of a node that has already proven to be a drive,
+    // so a node that does not serve registers costs one timeout, not three.
     PendingAccess request;
     request.nodeId = nodeId;
-    request.name = QString::fromLatin1(registers::kModel);
+    request.name = QString::fromLatin1(registers::kDevice);
     request.isProbe = true;
     enqueue(request);
 }
@@ -125,18 +125,27 @@ void DriveLink::finishProbeStep(quint8 nodeId, const QString &name, bool ok,
     Probe &probe = m_nodes[nodeId].probe;
     probe.result.nodeId = nodeId;
 
-    if (name == QLatin1String(registers::kModel)) {
-        probe.modelDone = true;
-        probe.isDrive = ok && !value.isEmpty();
-        if (!probe.isDrive)
-            return;
-        probe.result.model = value.toString().trimmed();
-
+    const auto probeNext = [this, nodeId](const char *next) {
         PendingAccess request;
         request.nodeId = nodeId;
-        request.name = QString::fromLatin1(registers::kIsFault);
+        request.name = QString::fromLatin1(next);
         request.isProbe = true;
         enqueue(request);
+    };
+
+    if (name == QLatin1String(registers::kDevice)) {
+        probe.deviceDone = true;
+        probe.isDrive = ok && registers::isVbDrive(value);
+        if (probe.isDrive)
+            probeNext(registers::kName);
+        return;
+    }
+    if (name == QLatin1String(registers::kName)) {
+        // A drive whose name cannot be read is still a drive, just without a model.
+        probe.nameDone = true;
+        if (ok)
+            probe.result.model = value.toString().trimmed();
+        probeNext(registers::kIsFault);
         return;
     }
 
@@ -156,7 +165,8 @@ bool DriveLink::probesPending() const
         // A node we only addressed, never heard, is not being probed.
         if (node.lastHeartbeatMs == 0)
             continue;
-        if (!node.probe.modelDone || (node.probe.isDrive && !node.probe.faultDone))
+        if (!node.probe.deviceDone
+            || (node.probe.isDrive && (!node.probe.nameDone || !node.probe.faultDone)))
             return true;
     }
     return false;
@@ -172,7 +182,7 @@ void DriveLink::tryFinishDiscovery()
 {
     // A probe that started near the end of the window is allowed to finish, so a
     // drive whose heartbeat came in late is not reported missing. Each probe is
-    // bounded by the access timeout, so this adds at most two seconds.
+    // bounded by the access timeout, so this adds at most three seconds.
     if (!m_discovering || !m_windowElapsed || probesPending())
         return;
     m_discovering = false;
@@ -346,7 +356,7 @@ void DriveLink::onAccessResponse(quint8 nodeId, int transferId, const RegisterVa
     // be paired with the wrong one anyway, its type gives it away in most cases, and it
     // is dropped instead of being reported as the value of another register.
     // Discovery is left out: it runs before anything else is on the wire, and a
-    // firmware that serves vbdrive_model differently must not hide the drive.
+    // firmware that serves device or name differently must not hide the drive.
     const RegisterType expected = registers::expectedType(request.name);
     if (!request.isProbe && !value.isEmpty() && expected != RegisterType::Empty
         && value.type() != expected) {

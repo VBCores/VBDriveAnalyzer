@@ -39,9 +39,9 @@ std::optional<double> slopeThroughOrigin(const std::vector<GetKtStep> &steps, bo
 
 } // namespace
 
-double measuredCurrent(const GetKtSpec &spec, const TestSample &sample)
+double measuredCurrent(const TestSample &sample)
 {
-    return spec.gear != 0.0 ? sample.torque / spec.gear : TestSample::kNaN;
+    return sample.torque;
 }
 
 GetKtAnalysis analyzeGetKt(const GetKtSpec &spec, const TestSamples &samples)
@@ -58,7 +58,7 @@ GetKtAnalysis analyzeGetKt(const GetKtSpec &spec, const TestSamples &samples)
         step.index = i;
         step.refCurrent = spec.currents[static_cast<size_t>(i)];
         step.start = start;
-        const auto current = [&spec](const TestSample &s) { return measuredCurrent(spec, s); };
+        const auto current = [](const TestSample &s) { return measuredCurrent(s); };
         const auto torque = [](const TestSample &s) { return s.torqueDyno; };
         for (const bool forward : {true, false}) {
             const double from = start + get_kt::windowStart(forward);

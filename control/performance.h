@@ -47,7 +47,7 @@ struct PerfConditions
 ///
 /// Stall drives current against a locked shaft: a pause, then the current rises in
 /// equal steps up to the limit (REQ-PERF-09). The kt register holds 1.0 for the stage,
-/// so MIT.torq = current * gear asks for exactly that current, as in Get k_t.
+/// so MIT.torq = current asks for exactly that current, as in Get k_t.
 struct PerfStageSpec
 {
     static constexpr double kIdleS = 0.5;
@@ -72,10 +72,8 @@ struct PerfStageSpec
     double holdTime = 1.0;          ///< s
     double positionTolerance = 0.2; ///< rad, from where the stall began
 
-    /// From the gear register.
-    double gear = 1.0;
-    /// The kt register the drive runs No-load and Loaded with: State.torq / (kt * gear)
-    /// is the motor current.
+    /// The kt register the drive runs No-load and Loaded with: State.torq / kt is the
+    /// motor current.
     double kt = 1.0;
 
     int stepCount() const;
@@ -94,8 +92,7 @@ namespace performance {
 std::vector<double> brakeCurrents(double first, double last, double step);
 
 /// The spec of `stage` under `conditions`.
-PerfStageSpec stageSpec(const PerfConditions &conditions, PerfStage stage, double gear,
-                        double kt);
+PerfStageSpec stageSpec(const PerfConditions &conditions, PerfStage stage, double kt);
 
 /// The step running `t` seconds into the recording, from 0; stepCount() once the stage
 /// is over.
@@ -114,8 +111,7 @@ double stepValue(const PerfStageSpec &spec, int index);
 /// The MIT command `t` seconds into the recording.
 TrajectoryOutput command(const PerfStageSpec &spec, double t);
 
-/// The motor current of a row, A: State.torq / (kt * gear), with the kt the stage
-/// runs with.
+/// The motor current of a row, A: State.torq / kt, with the kt the stage runs with.
 double measuredCurrent(const PerfStageSpec &spec, const TestSample &sample);
 
 /// The averaging window of step `index`, seconds from the start of the recording.

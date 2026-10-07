@@ -50,12 +50,10 @@ std::vector<double> brakeCurrents(double first, double last, double step)
     return out;
 }
 
-PerfStageSpec stageSpec(const PerfConditions &conditions, PerfStage stage, double gear,
-                        double kt)
+PerfStageSpec stageSpec(const PerfConditions &conditions, PerfStage stage, double kt)
 {
     PerfStageSpec spec;
     spec.stage = stage;
-    spec.gear = gear;
     spec.kt = kt;
     spec.refVelocity = conditions.refVelocity;
     spec.kd = conditions.kd;
@@ -125,7 +123,7 @@ TrajectoryOutput command(const PerfStageSpec &spec, double t)
 {
     TrajectoryOutput out;
     if (spec.stage == PerfStage::Stall) {
-        out.torque = currentRef(spec, t) * PerfStageSpec::kStallKt * spec.gear;
+        out.torque = currentRef(spec, t) * PerfStageSpec::kStallKt;
         out.torqueCommanded = true;
         return out;
     }
@@ -138,8 +136,7 @@ TrajectoryOutput command(const PerfStageSpec &spec, double t)
 double measuredCurrent(const PerfStageSpec &spec, const TestSample &sample)
 {
     const double kt = spec.stage == PerfStage::Stall ? PerfStageSpec::kStallKt : spec.kt;
-    const double scale = kt * spec.gear;
-    return scale != 0.0 ? sample.torque / scale : TestSample::kNaN;
+    return kt != 0.0 ? sample.torque / kt : TestSample::kNaN;
 }
 
 double windowStart(const PerfStageSpec &spec, int index)

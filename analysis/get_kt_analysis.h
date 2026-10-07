@@ -46,9 +46,9 @@ namespace analysis {
 /// out, as in get_kt.py.
 inline constexpr double kMinKtCurrent = 0.002;
 
-/// The measured current of a row: State.torq / gear, which with kt = 1.0 in the drive is
-/// the current itself, as get_kt.py reads it.
-double measuredCurrent(const GetKtSpec &spec, const TestSample &sample);
+/// The measured current of a row: State.torq, which with kt = 1.0 in the drive is the
+/// current itself.
+double measuredCurrent(const TestSample &sample);
 
 /// The steps of a run and its torque constants. Each direction's kt is the regression
 /// of the DYN-200 torque on the measured current without an intercept, over the steps

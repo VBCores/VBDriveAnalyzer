@@ -17,7 +17,7 @@ struct PerfPoint
     double start = 0.0;        ///< s, where the step begins in its recording
     std::optional<double> torque;     ///< N*m, DYN-200
     std::optional<double> velocity;   ///< rad/s, State.vel
-    std::optional<double> current;    ///< A, State.torq / (kt * gear)
+    std::optional<double> current;    ///< A, State.torq / kt
     std::optional<double> busVoltage; ///< V
     std::optional<double> mechPower;      ///< W, torque * velocity
     std::optional<double> electricPower;  ///< W, bus_voltage * current

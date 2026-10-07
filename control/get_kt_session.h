@@ -38,8 +38,8 @@ struct GetKtRun
 
 /// One Get k_t run, from Run Test to the drive being switched off again.
 ///
-/// The run sets the kt register to 1.0, so that MIT.torq = current * gear commands
-/// that current, and puts the original value back on every way out (REQ-KT-02,
+/// The run sets the kt register to 1.0, so that MIT.torq = current commands that
+/// current, and puts the original value back on every way out (REQ-KT-02,
 /// REQ-KT-03); RegisterTestSession takes care of both. The brake is left alone: the
 /// shaft is held by the user.
 ///

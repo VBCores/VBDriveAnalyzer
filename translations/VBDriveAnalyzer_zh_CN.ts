@@ -191,47 +191,47 @@ VBDrive 通过 CAN FD 使用 Cyphal，因此需要支持 FD 的适配器。</tra
         <translation>CAN 连接已关闭。</translation>
     </message>
     <message>
-        <location filename="../transport/drive_link.cpp" line="219"/>
+        <location filename="../transport/drive_link.cpp" line="229"/>
         <source>The node stopped answering.</source>
         <translation>节点停止响应。</translation>
     </message>
     <message>
-        <location filename="../transport/drive_link.cpp" line="229"/>
+        <location filename="../transport/drive_link.cpp" line="239"/>
         <source>The actuator did not answer register &apos;%1&apos; in time.</source>
         <translation>驱动器未及时响应寄存器“%1”。</translation>
     </message>
     <message>
-        <location filename="../transport/drive_link.cpp" line="315"/>
+        <location filename="../transport/drive_link.cpp" line="325"/>
         <source>Could not send the request.</source>
         <translation>无法发送请求。</translation>
     </message>
     <message>
-        <location filename="../transport/drive_link.cpp" line="354"/>
+        <location filename="../transport/drive_link.cpp" line="364"/>
         <source>The answer for register &apos;%1&apos; is of the wrong type and was ignored.</source>
         <translation>寄存器“%1”的应答类型不正确，已被忽略。</translation>
     </message>
     <message>
-        <location filename="../transport/drive_link.cpp" line="364"/>
+        <location filename="../transport/drive_link.cpp" line="374"/>
         <source>The actuator did not accept the value.</source>
         <translation>驱动器未接受该值。</translation>
     </message>
     <message>
-        <location filename="../transport/drive_link.cpp" line="365"/>
+        <location filename="../transport/drive_link.cpp" line="375"/>
         <source>Register &apos;%1&apos; is read-only.</source>
         <translation>寄存器“%1”为只读。</translation>
     </message>
     <message>
-        <location filename="../transport/drive_link.cpp" line="372"/>
+        <location filename="../transport/drive_link.cpp" line="382"/>
         <source>The actuator kept &apos;%1&apos; at %2.</source>
         <translation>执行器将“%1”保持为 %2。</translation>
     </message>
     <message>
-        <location filename="../transport/drive_link.cpp" line="383"/>
+        <location filename="../transport/drive_link.cpp" line="393"/>
         <source>Register &apos;%1&apos; is not available on this actuator.</source>
         <translation>此驱动器不提供寄存器“%1”。</translation>
     </message>
     <message>
-        <location filename="../transport/drive_link.cpp" line="433"/>
+        <location filename="../transport/drive_link.cpp" line="443"/>
         <source>These registers were not written: %1</source>
         <translation>以下寄存器未写入：%1</translation>
     </message>
@@ -240,7 +240,7 @@ VBDrive 通过 CAN FD 使用 Cyphal，因此需要支持 FD 的适配器。</tra
         <translation type="vanished">驱动器拒绝了以下寄存器：%1</translation>
     </message>
     <message>
-        <location filename="../transport/drive_link.cpp" line="515"/>
+        <location filename="../transport/drive_link.cpp" line="525"/>
         <source>These values were not sent because they do not fit the register: %1</source>
         <translation>以下值与寄存器不匹配，未发送：%1</translation>
     </message>
@@ -438,8 +438,8 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
     <message>
         <location filename="../mainwindow.ui" line="78"/>
         <location filename="../mainwindow.ui" line="7209"/>
-        <location filename="../mainwindow.cpp" line="5249"/>
-        <location filename="../mainwindow.cpp" line="6182"/>
+        <location filename="../mainwindow.cpp" line="5242"/>
+        <location filename="../mainwindow.cpp" line="6190"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5340"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5736"/>
         <source>Connect</source>
@@ -459,10 +459,10 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3394"/>
-        <location filename="../mainwindow.cpp" line="369"/>
-        <location filename="../mainwindow.cpp" line="710"/>
-        <location filename="../mainwindow.cpp" line="1156"/>
-        <location filename="../mainwindow.cpp" line="1579"/>
+        <location filename="../mainwindow.cpp" line="370"/>
+        <location filename="../mainwindow.cpp" line="711"/>
+        <location filename="../mainwindow.cpp" line="1157"/>
+        <location filename="../mainwindow.cpp" line="1580"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5526"/>
         <source>Live Test</source>
         <translation type="unfinished"></translation>
@@ -470,14 +470,14 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
     <message>
         <location filename="../mainwindow.ui" line="352"/>
         <location filename="../mainwindow.ui" line="4522"/>
-        <location filename="../mainwindow.cpp" line="371"/>
-        <location filename="../mainwindow.cpp" line="3297"/>
-        <location filename="../mainwindow.cpp" line="3304"/>
-        <location filename="../mainwindow.cpp" line="3435"/>
-        <location filename="../mainwindow.cpp" line="3452"/>
-        <location filename="../mainwindow.cpp" line="3458"/>
-        <location filename="../mainwindow.cpp" line="3506"/>
-        <location filename="../mainwindow.cpp" line="6403"/>
+        <location filename="../mainwindow.cpp" line="372"/>
+        <location filename="../mainwindow.cpp" line="3299"/>
+        <location filename="../mainwindow.cpp" line="3306"/>
+        <location filename="../mainwindow.cpp" line="3433"/>
+        <location filename="../mainwindow.cpp" line="3450"/>
+        <location filename="../mainwindow.cpp" line="3456"/>
+        <location filename="../mainwindow.cpp" line="3504"/>
+        <location filename="../mainwindow.cpp" line="6411"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5354"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5593"/>
         <source>Get k_t</source>
@@ -486,15 +486,15 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
     <message>
         <location filename="../mainwindow.ui" line="357"/>
         <location filename="../mainwindow.ui" line="5218"/>
-        <location filename="../mainwindow.cpp" line="373"/>
-        <location filename="../mainwindow.cpp" line="3736"/>
-        <location filename="../mainwindow.cpp" line="3743"/>
-        <location filename="../mainwindow.cpp" line="3843"/>
-        <location filename="../mainwindow.cpp" line="4003"/>
-        <location filename="../mainwindow.cpp" line="4020"/>
-        <location filename="../mainwindow.cpp" line="4026"/>
-        <location filename="../mainwindow.cpp" line="4123"/>
-        <location filename="../mainwindow.cpp" line="6412"/>
+        <location filename="../mainwindow.cpp" line="374"/>
+        <location filename="../mainwindow.cpp" line="3734"/>
+        <location filename="../mainwindow.cpp" line="3741"/>
+        <location filename="../mainwindow.cpp" line="3836"/>
+        <location filename="../mainwindow.cpp" line="3996"/>
+        <location filename="../mainwindow.cpp" line="4013"/>
+        <location filename="../mainwindow.cpp" line="4019"/>
+        <location filename="../mainwindow.cpp" line="4116"/>
+        <location filename="../mainwindow.cpp" line="6420"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5355"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5633"/>
         <source>Performance</source>
@@ -503,13 +503,13 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
     <message>
         <location filename="../mainwindow.ui" line="362"/>
         <location filename="../mainwindow.ui" line="5984"/>
-        <location filename="../mainwindow.cpp" line="375"/>
-        <location filename="../mainwindow.cpp" line="2889"/>
-        <location filename="../mainwindow.cpp" line="2904"/>
-        <location filename="../mainwindow.cpp" line="3019"/>
-        <location filename="../mainwindow.cpp" line="3036"/>
-        <location filename="../mainwindow.cpp" line="3106"/>
-        <location filename="../mainwindow.cpp" line="6394"/>
+        <location filename="../mainwindow.cpp" line="376"/>
+        <location filename="../mainwindow.cpp" line="2892"/>
+        <location filename="../mainwindow.cpp" line="2907"/>
+        <location filename="../mainwindow.cpp" line="3023"/>
+        <location filename="../mainwindow.cpp" line="3040"/>
+        <location filename="../mainwindow.cpp" line="3110"/>
+        <location filename="../mainwindow.cpp" line="6402"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5356"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5679"/>
         <source>Bandwidth</source>
@@ -519,13 +519,13 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="367"/>
         <location filename="../mainwindow.ui" line="923"/>
         <location filename="../mainwindow.ui" line="1597"/>
-        <location filename="../mainwindow.cpp" line="377"/>
-        <location filename="../mainwindow.cpp" line="2449"/>
-        <location filename="../mainwindow.cpp" line="2464"/>
-        <location filename="../mainwindow.cpp" line="2557"/>
-        <location filename="../mainwindow.cpp" line="2573"/>
-        <location filename="../mainwindow.cpp" line="2629"/>
-        <location filename="../mainwindow.cpp" line="6385"/>
+        <location filename="../mainwindow.cpp" line="378"/>
+        <location filename="../mainwindow.cpp" line="2451"/>
+        <location filename="../mainwindow.cpp" line="2466"/>
+        <location filename="../mainwindow.cpp" line="2560"/>
+        <location filename="../mainwindow.cpp" line="2576"/>
+        <location filename="../mainwindow.cpp" line="2632"/>
+        <location filename="../mainwindow.cpp" line="6393"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5357"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5395"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5425"/>
@@ -535,16 +535,16 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
     <message>
         <location filename="../mainwindow.ui" line="372"/>
         <location filename="../mainwindow.ui" line="2463"/>
-        <location filename="../mainwindow.cpp" line="379"/>
-        <location filename="../mainwindow.cpp" line="1944"/>
-        <location filename="../mainwindow.cpp" line="1957"/>
-        <location filename="../mainwindow.cpp" line="1961"/>
-        <location filename="../mainwindow.cpp" line="2165"/>
-        <location filename="../mainwindow.cpp" line="2181"/>
-        <location filename="../mainwindow.cpp" line="2188"/>
-        <location filename="../mainwindow.cpp" line="2194"/>
-        <location filename="../mainwindow.cpp" line="2245"/>
-        <location filename="../mainwindow.cpp" line="6376"/>
+        <location filename="../mainwindow.cpp" line="380"/>
+        <location filename="../mainwindow.cpp" line="1945"/>
+        <location filename="../mainwindow.cpp" line="1958"/>
+        <location filename="../mainwindow.cpp" line="1962"/>
+        <location filename="../mainwindow.cpp" line="2167"/>
+        <location filename="../mainwindow.cpp" line="2183"/>
+        <location filename="../mainwindow.cpp" line="2190"/>
+        <location filename="../mainwindow.cpp" line="2196"/>
+        <location filename="../mainwindow.cpp" line="2247"/>
+        <location filename="../mainwindow.cpp" line="6384"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5358"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5473"/>
         <source>Trajectory Response</source>
@@ -718,7 +718,7 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="5895"/>
         <location filename="../mainwindow.ui" line="6403"/>
         <location filename="../mainwindow.ui" line="7018"/>
-        <location filename="../mainwindow.cpp" line="212"/>
+        <location filename="../mainwindow.cpp" line="213"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5435"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5467"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5496"/>
@@ -745,7 +745,7 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="5900"/>
         <location filename="../mainwindow.ui" line="6423"/>
         <location filename="../mainwindow.ui" line="7023"/>
-        <location filename="../mainwindow.cpp" line="214"/>
+        <location filename="../mainwindow.cpp" line="215"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5437"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5468"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5497"/>
@@ -771,7 +771,7 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="5134"/>
         <location filename="../mainwindow.ui" line="5905"/>
         <location filename="../mainwindow.ui" line="7028"/>
-        <location filename="../mainwindow.cpp" line="216"/>
+        <location filename="../mainwindow.cpp" line="217"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5438"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5469"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5498"/>
@@ -791,21 +791,21 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="155"/>
-        <location filename="../mainwindow.cpp" line="226"/>
+        <location filename="../mainwindow.cpp" line="227"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5343"/>
         <source>Bus Voltage</source>
         <translation type="unfinished">母线电压</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="663"/>
-        <location filename="../mainwindow.cpp" line="4666"/>
+        <location filename="../mainwindow.cpp" line="4659"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5378"/>
         <source>Run Again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="670"/>
-        <location filename="../mainwindow.cpp" line="4994"/>
+        <location filename="../mainwindow.cpp" line="4987"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5379"/>
         <source>Compare</source>
         <translation type="unfinished">比较</translation>
@@ -820,7 +820,7 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="690"/>
-        <location filename="../mainwindow.cpp" line="4898"/>
+        <location filename="../mainwindow.cpp" line="4891"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5380"/>
         <source>Write k_t</source>
         <translation>写入 k_t</translation>
@@ -1291,11 +1291,11 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="4820"/>
         <location filename="../mainwindow.ui" line="5598"/>
         <location filename="../mainwindow.ui" line="6652"/>
-        <location filename="../mainwindow.cpp" line="2297"/>
-        <location filename="../mainwindow.cpp" line="2689"/>
-        <location filename="../mainwindow.cpp" line="3167"/>
-        <location filename="../mainwindow.cpp" line="3557"/>
-        <location filename="../mainwindow.cpp" line="4219"/>
+        <location filename="../mainwindow.cpp" line="2299"/>
+        <location filename="../mainwindow.cpp" line="2692"/>
+        <location filename="../mainwindow.cpp" line="3171"/>
+        <location filename="../mainwindow.cpp" line="3555"/>
+        <location filename="../mainwindow.cpp" line="4212"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5449"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5504"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5607"/>
@@ -1442,7 +1442,7 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="4060"/>
-        <location filename="../mainwindow.cpp" line="1597"/>
+        <location filename="../mainwindow.cpp" line="1598"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5558"/>
         <source>Run</source>
         <translation type="unfinished"></translation>
@@ -1511,7 +1511,7 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <location filename="../mainwindow.ui" line="189"/>
         <location filename="../mainwindow.ui" line="4331"/>
         <location filename="../mainwindow.ui" line="5139"/>
-        <location filename="../mainwindow.cpp" line="224"/>
+        <location filename="../mainwindow.cpp" line="225"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5344"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5576"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5629"/>
@@ -1740,54 +1740,54 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="7149"/>
-        <location filename="../mainwindow.cpp" line="6030"/>
+        <location filename="../mainwindow.cpp" line="6038"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5735"/>
         <source>No actuator connected</source>
         <translation>未连接执行器</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="218"/>
+        <location filename="../mainwindow.cpp" line="219"/>
         <source>Torque (DYN-200)</source>
         <translation type="unfinished">转矩（DYN-200）</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="220"/>
+        <location filename="../mainwindow.cpp" line="221"/>
         <source>Velocity (DYN-200)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3993"/>
-        <location filename="../mainwindow.cpp" line="222"/>
+        <location filename="../mainwindow.cpp" line="223"/>
         <location filename="../build/VBDriveAnalyzer_autogen/include/ui_mainwindow.h" line="5556"/>
         <source>Current</source>
         <translation type="unfinished">电流</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="713"/>
+        <location filename="../mainwindow.cpp" line="714"/>
         <source>Live Test was stopped: %1</source>
         <translation>Live Test 已停止：%1</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="717"/>
+        <location filename="../mainwindow.cpp" line="718"/>
         <source>Live Test stopped</source>
         <translation>Live Test 已停止</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="743"/>
-        <location filename="../mainwindow.cpp" line="4945"/>
+        <location filename="../mainwindow.cpp" line="744"/>
+        <location filename="../mainwindow.cpp" line="4938"/>
         <source>No file was selected.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="767"/>
-        <location filename="../mainwindow.cpp" line="4952"/>
+        <location filename="../mainwindow.cpp" line="768"/>
+        <location filename="../mainwindow.cpp" line="4945"/>
         <source>Saved to %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="769"/>
-        <location filename="../mainwindow.cpp" line="4930"/>
-        <location filename="../mainwindow.cpp" line="4954"/>
+        <location filename="../mainwindow.cpp" line="770"/>
+        <location filename="../mainwindow.cpp" line="4923"/>
+        <location filename="../mainwindow.cpp" line="4947"/>
         <source>Save plot</source>
         <translation>保存图表</translation>
     </message>
@@ -1812,83 +1812,83 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <translation type="vanished">微控制器</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1600"/>
+        <location filename="../mainwindow.cpp" line="1601"/>
         <source>Starting...</source>
         <translation>正在启动……</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1603"/>
+        <location filename="../mainwindow.cpp" line="1604"/>
         <source>Stop</source>
         <translation>停止</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1606"/>
-        <location filename="../mainwindow.cpp" line="2299"/>
-        <location filename="../mainwindow.cpp" line="2691"/>
-        <location filename="../mainwindow.cpp" line="3169"/>
-        <location filename="../mainwindow.cpp" line="3559"/>
-        <location filename="../mainwindow.cpp" line="4222"/>
+        <location filename="../mainwindow.cpp" line="1607"/>
+        <location filename="../mainwindow.cpp" line="2301"/>
+        <location filename="../mainwindow.cpp" line="2694"/>
+        <location filename="../mainwindow.cpp" line="3173"/>
+        <location filename="../mainwindow.cpp" line="3557"/>
+        <location filename="../mainwindow.cpp" line="4215"/>
         <source>Stopping...</source>
         <translation>正在停止……</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1727"/>
+        <location filename="../mainwindow.cpp" line="1728"/>
         <source>No changes to write.</source>
         <translation>没有需要写入的更改。</translation>
     </message>
     <message numerus="yes">
-        <location filename="../mainwindow.cpp" line="1732"/>
+        <location filename="../mainwindow.cpp" line="1733"/>
         <source>Writing %n register(s); Run is unavailable until the actuator has confirmed them.</source>
         <translation>
             <numerusform>正在写入 %n 个寄存器；在执行器确认之前 Run 不可用。</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1750"/>
+        <location filename="../mainwindow.cpp" line="1751"/>
         <source>Some registers were not written</source>
         <translation>部分寄存器未写入</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1763"/>
+        <location filename="../mainwindow.cpp" line="1764"/>
         <source>Registers written.</source>
         <translation>寄存器已写入。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1782"/>
+        <location filename="../mainwindow.cpp" line="1783"/>
         <source>The brake is not connected: the testbench board does not answer.</source>
         <translation>制动器未连接：测试台板无响应。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1790"/>
+        <location filename="../mainwindow.cpp" line="1791"/>
         <source>The DYN-200 torque sensor is not connected: the testbench board does not answer.</source>
         <translation>DYN-200 扭矩传感器未连接：测试台板无响应。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1882"/>
-        <location filename="../mainwindow.cpp" line="2405"/>
-        <location filename="../mainwindow.cpp" line="2790"/>
+        <location filename="../mainwindow.cpp" line="1883"/>
+        <location filename="../mainwindow.cpp" line="2407"/>
+        <location filename="../mainwindow.cpp" line="2793"/>
         <source>The amplitude must be greater than zero.</source>
         <translation>幅值必须大于零。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1884"/>
-        <location filename="../mainwindow.cpp" line="2408"/>
-        <location filename="../mainwindow.cpp" line="2792"/>
+        <location filename="../mainwindow.cpp" line="1885"/>
+        <location filename="../mainwindow.cpp" line="2410"/>
+        <location filename="../mainwindow.cpp" line="2795"/>
         <source>The frequency must be greater than zero.</source>
         <translation>频率必须大于零。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2008"/>
+        <location filename="../mainwindow.cpp" line="2010"/>
         <source>The actuator sends no telemetry (voltbro.foc.State), so the test would record nothing.</source>
         <translation>执行器没有发送遥测数据（voltbro.foc.State），测试将无法记录任何数据。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2014"/>
+        <location filename="../mainwindow.cpp" line="2016"/>
         <source>The shaft is turning at %1 rad/s. Wait until it stops before starting the test.</source>
         <translation>轴正在以 %1 rad/s 的速度旋转。请等待轴停止后再开始测试。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2028"/>
+        <location filename="../mainwindow.cpp" line="2030"/>
         <source>The shaft is at %1 %2. The position reference starts from zero, so the actuator will move the shaft to zero as the test starts.
 
 Start the test?</source>
@@ -1897,87 +1897,87 @@ Start the test?</source>
 是否开始测试？</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2067"/>
+        <location filename="../mainwindow.cpp" line="2069"/>
         <source>%1 h %2 min</source>
         <translation>%1 小时 %2 分钟</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2068"/>
+        <location filename="../mainwindow.cpp" line="2070"/>
         <source>%1 min %2 s</source>
         <translation>%1 分钟 %2 秒</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2069"/>
+        <location filename="../mainwindow.cpp" line="2071"/>
         <source>%1 s</source>
         <translation>%1 秒</translation>
     </message>
     <message numerus="yes">
-        <location filename="../mainwindow.cpp" line="2082"/>
+        <location filename="../mainwindow.cpp" line="2084"/>
         <source>The test is expected to take about %1, longer than the %n minute(s) set in Preferences.</source>
         <translation>
             <numerusform>测试预计耗时约 %1，超过 Preferences 中设置的 %n 分钟。</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2086"/>
+        <location filename="../mainwindow.cpp" line="2088"/>
         <source>Start the test?</source>
         <translation>开始测试？</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2087"/>
-        <location filename="../mainwindow.cpp" line="3877"/>
+        <location filename="../mainwindow.cpp" line="2089"/>
+        <location filename="../mainwindow.cpp" line="3870"/>
         <source>Continue</source>
         <translation>继续</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2099"/>
-        <location filename="../mainwindow.cpp" line="2499"/>
-        <location filename="../mainwindow.cpp" line="2941"/>
-        <location filename="../mainwindow.cpp" line="3363"/>
-        <location filename="../mainwindow.cpp" line="3930"/>
+        <location filename="../mainwindow.cpp" line="2101"/>
+        <location filename="../mainwindow.cpp" line="2502"/>
+        <location filename="../mainwindow.cpp" line="2945"/>
+        <location filename="../mainwindow.cpp" line="3361"/>
+        <location filename="../mainwindow.cpp" line="3923"/>
         <source>Preparing...</source>
         <translation>正在准备……</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2102"/>
-        <location filename="../mainwindow.cpp" line="2502"/>
-        <location filename="../mainwindow.cpp" line="2944"/>
-        <location filename="../mainwindow.cpp" line="3366"/>
-        <location filename="../mainwindow.cpp" line="3933"/>
+        <location filename="../mainwindow.cpp" line="2104"/>
+        <location filename="../mainwindow.cpp" line="2505"/>
+        <location filename="../mainwindow.cpp" line="2948"/>
+        <location filename="../mainwindow.cpp" line="3364"/>
+        <location filename="../mainwindow.cpp" line="3926"/>
         <source>Finishing...</source>
         <translation>正在结束……</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2149"/>
+        <location filename="../mainwindow.cpp" line="2151"/>
         <source>Running: period %1/%2</source>
         <translation>运行中：第 %1/%2 个周期</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2158"/>
-        <location filename="../mainwindow.cpp" line="2550"/>
-        <location filename="../mainwindow.cpp" line="3012"/>
-        <location filename="../mainwindow.cpp" line="3428"/>
+        <location filename="../mainwindow.cpp" line="2160"/>
+        <location filename="../mainwindow.cpp" line="2553"/>
+        <location filename="../mainwindow.cpp" line="3016"/>
+        <location filename="../mainwindow.cpp" line="3426"/>
         <source>Cancelled.</source>
         <translation>已取消。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2161"/>
-        <location filename="../mainwindow.cpp" line="2553"/>
-        <location filename="../mainwindow.cpp" line="3015"/>
-        <location filename="../mainwindow.cpp" line="3431"/>
+        <location filename="../mainwindow.cpp" line="2163"/>
+        <location filename="../mainwindow.cpp" line="2556"/>
+        <location filename="../mainwindow.cpp" line="3019"/>
+        <location filename="../mainwindow.cpp" line="3429"/>
         <source>The test did not start.</source>
         <translation>测试未能启动。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2166"/>
-        <location filename="../mainwindow.cpp" line="2558"/>
-        <location filename="../mainwindow.cpp" line="3019"/>
-        <location filename="../mainwindow.cpp" line="3435"/>
+        <location filename="../mainwindow.cpp" line="2168"/>
+        <location filename="../mainwindow.cpp" line="2561"/>
+        <location filename="../mainwindow.cpp" line="3023"/>
+        <location filename="../mainwindow.cpp" line="3433"/>
         <source>The test did not start: %1</source>
         <translation>测试未能启动：%1</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2182"/>
+        <location filename="../mainwindow.cpp" line="2184"/>
         <source>The original values of kt, kp, ki and kd may not have been written back: %1
 
 Check them in the Live Test panel.</source>
@@ -1986,40 +1986,40 @@ Check them in the Live Test panel.</source>
 请在 Live Test 面板中检查。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2198"/>
-        <location filename="../mainwindow.cpp" line="2578"/>
-        <location filename="../mainwindow.cpp" line="3043"/>
-        <location filename="../mainwindow.cpp" line="3463"/>
-        <location filename="../mainwindow.cpp" line="4072"/>
+        <location filename="../mainwindow.cpp" line="2200"/>
+        <location filename="../mainwindow.cpp" line="2581"/>
+        <location filename="../mainwindow.cpp" line="3047"/>
+        <location filename="../mainwindow.cpp" line="3461"/>
+        <location filename="../mainwindow.cpp" line="4065"/>
         <source>Stopped.</source>
         <translation>已停止。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2199"/>
-        <location filename="../mainwindow.cpp" line="2579"/>
-        <location filename="../mainwindow.cpp" line="3044"/>
-        <location filename="../mainwindow.cpp" line="3464"/>
-        <location filename="../mainwindow.cpp" line="4072"/>
+        <location filename="../mainwindow.cpp" line="2201"/>
+        <location filename="../mainwindow.cpp" line="2582"/>
+        <location filename="../mainwindow.cpp" line="3048"/>
+        <location filename="../mainwindow.cpp" line="3462"/>
+        <location filename="../mainwindow.cpp" line="4065"/>
         <source>Stopped: %1</source>
         <translation>已停止：%1</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2203"/>
+        <location filename="../mainwindow.cpp" line="2205"/>
         <source>Trajectory Response stopped</source>
         <translation>轨迹响应已停止</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2044"/>
+        <location filename="../mainwindow.cpp" line="2046"/>
         <source>The test was stopped before the end.</source>
         <translation>测试在结束前被停止。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="563"/>
+        <location filename="../mainwindow.cpp" line="564"/>
         <source>Shaded: the averaged part of each half-wave. kt is set to 1.0 for the test and restored afterwards.</source>
         <translation>阴影：每个半波中取平均的部分。测试期间 kt 设为 1.0，结束后恢复。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1962"/>
+        <location filename="../mainwindow.cpp" line="1963"/>
         <source>The torque sensor is not connected, so the torque_dyno column will be empty.
 
 %1
@@ -2032,196 +2032,195 @@ Start the test anyway?</source>
 仍要开始测试吗？</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2045"/>
+        <location filename="../mainwindow.cpp" line="2047"/>
         <source>The test was stopped: %1</source>
         <translation>测试已停止：%1</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2046"/>
+        <location filename="../mainwindow.cpp" line="2048"/>
         <source>Save the data collected so far?</source>
         <translation>是否保存已采集的数据？</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2204"/>
-        <location filename="../mainwindow.cpp" line="2584"/>
-        <location filename="../mainwindow.cpp" line="3048"/>
-        <location filename="../mainwindow.cpp" line="3468"/>
-        <location filename="../mainwindow.cpp" line="4076"/>
+        <location filename="../mainwindow.cpp" line="2206"/>
+        <location filename="../mainwindow.cpp" line="2587"/>
+        <location filename="../mainwindow.cpp" line="3052"/>
+        <location filename="../mainwindow.cpp" line="3466"/>
+        <location filename="../mainwindow.cpp" line="4069"/>
         <source>Stopped; the data were discarded.</source>
         <translation>已停止，数据已丢弃。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2223"/>
-        <location filename="../mainwindow.cpp" line="2601"/>
-        <location filename="../mainwindow.cpp" line="3062"/>
-        <location filename="../mainwindow.cpp" line="3486"/>
-        <location filename="../mainwindow.cpp" line="4091"/>
+        <location filename="../mainwindow.cpp" line="2225"/>
+        <location filename="../mainwindow.cpp" line="2604"/>
+        <location filename="../mainwindow.cpp" line="3066"/>
+        <location filename="../mainwindow.cpp" line="3484"/>
+        <location filename="../mainwindow.cpp" line="4084"/>
         <source>Calculating...</source>
         <translation>正在计算……</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2231"/>
-        <location filename="../mainwindow.cpp" line="2614"/>
-        <location filename="../mainwindow.cpp" line="3086"/>
-        <location filename="../mainwindow.cpp" line="3492"/>
-        <location filename="../mainwindow.cpp" line="4098"/>
+        <location filename="../mainwindow.cpp" line="2233"/>
+        <location filename="../mainwindow.cpp" line="2617"/>
+        <location filename="../mainwindow.cpp" line="3090"/>
+        <location filename="../mainwindow.cpp" line="3490"/>
+        <location filename="../mainwindow.cpp" line="4091"/>
         <source>Saving...</source>
         <translation>正在保存……</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2244"/>
-        <location filename="../mainwindow.cpp" line="2628"/>
-        <location filename="../mainwindow.cpp" line="3105"/>
-        <location filename="../mainwindow.cpp" line="3505"/>
-        <location filename="../mainwindow.cpp" line="4122"/>
+        <location filename="../mainwindow.cpp" line="2246"/>
+        <location filename="../mainwindow.cpp" line="2631"/>
+        <location filename="../mainwindow.cpp" line="3109"/>
+        <location filename="../mainwindow.cpp" line="3503"/>
+        <location filename="../mainwindow.cpp" line="4115"/>
         <source>The test could not be saved.</source>
         <translation>无法保存测试。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2246"/>
-        <location filename="../mainwindow.cpp" line="2630"/>
-        <location filename="../mainwindow.cpp" line="3107"/>
-        <location filename="../mainwindow.cpp" line="3507"/>
-        <location filename="../mainwindow.cpp" line="4124"/>
+        <location filename="../mainwindow.cpp" line="2248"/>
+        <location filename="../mainwindow.cpp" line="2633"/>
+        <location filename="../mainwindow.cpp" line="3111"/>
+        <location filename="../mainwindow.cpp" line="3505"/>
+        <location filename="../mainwindow.cpp" line="4117"/>
         <source>The test could not be saved: %1</source>
         <translation>无法保存测试：%1</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2248"/>
-        <location filename="../mainwindow.cpp" line="2635"/>
-        <location filename="../mainwindow.cpp" line="3112"/>
-        <location filename="../mainwindow.cpp" line="3516"/>
-        <location filename="../mainwindow.cpp" line="4139"/>
+        <location filename="../mainwindow.cpp" line="2250"/>
+        <location filename="../mainwindow.cpp" line="2638"/>
+        <location filename="../mainwindow.cpp" line="3116"/>
+        <location filename="../mainwindow.cpp" line="3514"/>
+        <location filename="../mainwindow.cpp" line="4132"/>
         <source>Done: %1</source>
         <translation>完成：%1</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2249"/>
-        <location filename="../mainwindow.cpp" line="2653"/>
-        <location filename="../mainwindow.cpp" line="3131"/>
-        <location filename="../mainwindow.cpp" line="3529"/>
-        <location filename="../mainwindow.cpp" line="4163"/>
+        <location filename="../mainwindow.cpp" line="2251"/>
+        <location filename="../mainwindow.cpp" line="2656"/>
+        <location filename="../mainwindow.cpp" line="3135"/>
+        <location filename="../mainwindow.cpp" line="3527"/>
+        <location filename="../mainwindow.cpp" line="4156"/>
         <source>Test saved to %1.</source>
         <translation>测试已保存到 %1。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2300"/>
-        <location filename="../mainwindow.cpp" line="2692"/>
-        <location filename="../mainwindow.cpp" line="3170"/>
-        <location filename="../mainwindow.cpp" line="3560"/>
-        <location filename="../mainwindow.cpp" line="4223"/>
+        <location filename="../mainwindow.cpp" line="2302"/>
+        <location filename="../mainwindow.cpp" line="2695"/>
+        <location filename="../mainwindow.cpp" line="3174"/>
+        <location filename="../mainwindow.cpp" line="3558"/>
+        <location filename="../mainwindow.cpp" line="4216"/>
         <source>Stop Test</source>
         <translation>停止测试</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2303"/>
-        <location filename="../mainwindow.cpp" line="2695"/>
-        <location filename="../mainwindow.cpp" line="3173"/>
-        <location filename="../mainwindow.cpp" line="3563"/>
-        <location filename="../mainwindow.cpp" line="4189"/>
-        <location filename="../mainwindow.cpp" line="4226"/>
+        <location filename="../mainwindow.cpp" line="2305"/>
+        <location filename="../mainwindow.cpp" line="2698"/>
+        <location filename="../mainwindow.cpp" line="3177"/>
+        <location filename="../mainwindow.cpp" line="3561"/>
+        <location filename="../mainwindow.cpp" line="4182"/>
+        <location filename="../mainwindow.cpp" line="4219"/>
         <source>Ready</source>
         <translation>就绪</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2412"/>
-        <location filename="../mainwindow.cpp" line="2795"/>
+        <location filename="../mainwindow.cpp" line="2414"/>
+        <location filename="../mainwindow.cpp" line="2798"/>
         <source>The last frequency must not be below the first one.</source>
         <translation>终止频率不能低于起始频率。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2414"/>
-        <location filename="../mainwindow.cpp" line="2797"/>
-        <location filename="../mainwindow.cpp" line="2806"/>
-        <location filename="../mainwindow.cpp" line="2811"/>
-        <location filename="../mainwindow.cpp" line="3264"/>
-        <location filename="../mainwindow.cpp" line="3666"/>
+        <location filename="../mainwindow.cpp" line="2416"/>
+        <location filename="../mainwindow.cpp" line="2800"/>
+        <location filename="../mainwindow.cpp" line="2809"/>
+        <location filename="../mainwindow.cpp" line="2814"/>
+        <location filename="../mainwindow.cpp" line="3268"/>
+        <location filename="../mainwindow.cpp" line="3664"/>
         <source>The step must be greater than zero.</source>
         <translation>步长必须大于零。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2539"/>
+        <location filename="../mainwindow.cpp" line="2542"/>
         <source>Step %1/%2: %3 Hz</source>
         <translation>步骤 %1/%2：%3 Hz</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2583"/>
+        <location filename="../mainwindow.cpp" line="2586"/>
         <source>Frequency Response stopped</source>
         <translation>频率响应已停止</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2640"/>
+        <location filename="../mainwindow.cpp" line="2643"/>
         <source>The bandwidth is above the highest frequency tested.</source>
         <translation>带宽高于测试的最高频率。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2644"/>
+        <location filename="../mainwindow.cpp" line="2647"/>
         <source>The bandwidth is below the lowest frequency tested.</source>
         <translation>带宽低于测试的最低频率。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2647"/>
+        <location filename="../mainwindow.cpp" line="2650"/>
         <source>No frequency could be measured.</source>
         <translation>未能测得任何频率。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2804"/>
+        <location filename="../mainwindow.cpp" line="2807"/>
         <source>The last Kp must not be below the first one.</source>
         <translation>终止 Kp 不能低于起始 Kp。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2809"/>
+        <location filename="../mainwindow.cpp" line="2812"/>
         <source>The last Kd must not be below the first one.</source>
         <translation>终止 Kd 不能低于起始 Kd。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2819"/>
+        <location filename="../mainwindow.cpp" line="2822"/>
         <source>The grid has %1 pairs of gains; at most %2 can be run. Make the Kp or Kd step larger.</source>
         <translation>网格中有 %1 组增益，最多只能运行 %2 组。请增大 Kp 或 Kd 的步长。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2873"/>
+        <location filename="../mainwindow.cpp" line="2876"/>
         <source>Runs: %1 (%2 Kp × %3 Kd) · Frequencies per run: %4 · Duration: up to %5</source>
         <translation>运行次数：%1（%2 个 Kp × %3 个 Kd）· 每次运行的频率数：%4 · 时长：最多 %5</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="2989"/>
+        <location filename="../mainwindow.cpp" line="2993"/>
         <source>Kp %1, Kd %2 — %3 Hz (pair %4/%5)</source>
         <translation>Kp %1，Kd %2 — %3 Hz（第 %4/%5 组）</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3047"/>
+        <location filename="../mainwindow.cpp" line="3051"/>
         <source>Bandwidth stopped</source>
         <translation>带宽测试已停止</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3116"/>
+        <location filename="../mainwindow.cpp" line="3120"/>
         <source>Best: Kp %1, Kd %2 — %3 Hz</source>
         <translation>最佳：Kp %1，Kd %2 — %3 Hz</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3121"/>
+        <location filename="../mainwindow.cpp" line="3125"/>
         <source>No bandwidth could be determined.</source>
         <translation>未能确定任何一组的带宽。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3258"/>
+        <location filename="../mainwindow.cpp" line="3262"/>
         <source>The current must be greater than zero.</source>
         <translation>电流必须大于零。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3262"/>
-        <location filename="../mainwindow.cpp" line="3664"/>
+        <location filename="../mainwindow.cpp" line="3266"/>
+        <location filename="../mainwindow.cpp" line="3662"/>
         <source>The last current must not be below the first one.</source>
         <translation>终止电流不能小于起始电流。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3311"/>
         <source>The gear ratio of the actuator (gear) is not known yet, and the test needs it to set the current.</source>
-        <translation>尚未获知执行器的减速比（gear），测试需要它来设定电流。</translation>
+        <translation type="vanished">尚未获知执行器的减速比（gear），测试需要它来设定电流。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3318"/>
+        <location filename="../mainwindow.cpp" line="3314"/>
         <source>The test measures the torque with the DYN-200 torque sensor, which is not connected.
 
 %1</source>
@@ -2230,7 +2229,7 @@ Start the test anyway?</source>
 %1</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3326"/>
+        <location filename="../mainwindow.cpp" line="3322"/>
         <source>The motor is driven with current in both directions, and the brake is not used: make sure the shaft is held.
 
 kt is set to 1.0 for the test and restored afterwards.
@@ -2243,13 +2242,13 @@ Start the test?</source>
 开始测试？</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3417"/>
+        <location filename="../mainwindow.cpp" line="3415"/>
         <source>Step %1/%2: %3 A</source>
         <translation>步骤 %1/%2：%3 A</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3453"/>
-        <location filename="../mainwindow.cpp" line="4021"/>
+        <location filename="../mainwindow.cpp" line="3451"/>
+        <location filename="../mainwindow.cpp" line="4014"/>
         <source>The original value of kt may not have been written back: %1
 
 Check it in the Live Test panel.</source>
@@ -2258,32 +2257,32 @@ Check it in the Live Test panel.</source>
 请在 Live Test 面板中检查。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3467"/>
+        <location filename="../mainwindow.cpp" line="3465"/>
         <source>Get k_t stopped</source>
         <translation>获取 k_t 已停止</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3518"/>
+        <location filename="../mainwindow.cpp" line="3516"/>
         <source>k_t: %1 (+), %2 (-), mean %3 N·m/A</source>
         <translation>k_t：%1 (+)，%2 (-)，平均 %3 N·m/A</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3522"/>
+        <location filename="../mainwindow.cpp" line="3520"/>
         <source>The torque constant could not be measured in both directions.</source>
         <translation>无法在两个方向上测得扭矩常数。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3526"/>
+        <location filename="../mainwindow.cpp" line="3524"/>
         <source>k_t is negative: check the sign of the torque scale in Preferences.</source>
         <translation>k_t 为负值：请在 Preferences 中检查扭矩系数的符号。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3671"/>
+        <location filename="../mainwindow.cpp" line="3669"/>
         <source>Select at least one stage.</source>
         <translation>请至少选择一个阶段。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3725"/>
+        <location filename="../mainwindow.cpp" line="3723"/>
         <source>These testbench devices are not connected: %1.
 
 %2</source>
@@ -2292,22 +2291,21 @@ Check it in the Live Test panel.</source>
 %2</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3758"/>
         <source>The gear ratio of the actuator (gear) is not known yet, and the test needs it to set and measure the current.</source>
-        <translation>执行器的减速比（gear）尚未知，测试需要它来设定和测量电流。</translation>
+        <translation type="vanished">执行器的减速比（gear）尚未知，测试需要它来设定和测量电流。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3764"/>
+        <location filename="../mainwindow.cpp" line="3755"/>
         <source>The torque constant of the actuator (kt) is not known yet, and the test needs it to measure the current.</source>
         <translation>执行器的转矩常数（kt）尚未知，测试需要它来测量电流。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3770"/>
+        <location filename="../mainwindow.cpp" line="3761"/>
         <source>The stall current limit is zero: check max_i of the actuator and the stall settings in Preferences.</source>
         <translation>堵转电流上限为零：请检查执行器的 max_i 以及 Preferences 中的堵转设置。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3787"/>
+        <location filename="../mainwindow.cpp" line="3778"/>
         <source>The selected stages need testbench devices that are not connected: %1.
 
 %2</source>
@@ -2316,150 +2314,150 @@ Check it in the Live Test panel.</source>
 %2</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3847"/>
+        <location filename="../mainwindow.cpp" line="3840"/>
         <source>Disconnect the actuator shaft from the brake so that it turns without load. Make sure the shaft is free and nothing gets in the way of its rotation. Press Continue to measure the no-load characteristics.</source>
         <translation>断开执行器轴与制动器的机械连接，使轴无负载旋转。确认轴可自由转动且无任何阻碍。按 Continue 测量空载特性。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3852"/>
+        <location filename="../mainwindow.cpp" line="3845"/>
         <source>Connect the brake to the actuator shaft through the coupling and the torque sensor. Press Continue to measure the load characteristic.</source>
         <translation>通过联轴器和转矩传感器将制动器连接到执行器轴上。按 Continue 测量负载特性。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3857"/>
+        <location filename="../mainwindow.cpp" line="3850"/>
         <source>Remove the brake and fit a mechanical stop in its place that locks the shaft rigidly. Press Continue to measure the stall characteristics.</source>
         <translation>拆下制动器，在其位置安装刚性锁定轴的机械止动器。按 Continue 测量堵转特性。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3860"/>
+        <location filename="../mainwindow.cpp" line="3853"/>
         <source>The actuator will stand under current without turning and heats up quickly. The current rises in %1 steps of %2 s up to %3 A; kt is set to 1.0 for the stage and restored afterwards.</source>
         <translation>执行器将在通电状态下静止不转，会迅速发热。电流分 %1 级、每级 %2 s 升至 %3 A；本阶段 kt 设为 1.0，结束后恢复。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3878"/>
+        <location filename="../mainwindow.cpp" line="3871"/>
         <source>Skip stage</source>
         <translation>跳过阶段</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3879"/>
+        <location filename="../mainwindow.cpp" line="3872"/>
         <source>Abort test</source>
         <translation>中止测试</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3898"/>
-        <location filename="../mainwindow.cpp" line="3899"/>
+        <location filename="../mainwindow.cpp" line="3891"/>
+        <location filename="../mainwindow.cpp" line="3892"/>
         <source>The actuator is no longer connected.</source>
         <translation>执行器已断开连接。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3987"/>
+        <location filename="../mainwindow.cpp" line="3980"/>
         <source>%1 A (%2/%3)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4004"/>
+        <location filename="../mainwindow.cpp" line="3997"/>
         <source>The stage did not start: %1</source>
         <translation>阶段未能启动：%1</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4070"/>
+        <location filename="../mainwindow.cpp" line="4063"/>
         <source>No stage was run.</source>
         <translation>未执行任何阶段。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4075"/>
+        <location filename="../mainwindow.cpp" line="4068"/>
         <source>Performance stopped</source>
         <translation>Performance 测试已停止</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4142"/>
+        <location filename="../mainwindow.cpp" line="4135"/>
         <source>No-load: %1 %2, %3 A</source>
         <translation>空载：%1 %2，%3 A</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4147"/>
+        <location filename="../mainwindow.cpp" line="4140"/>
         <source>Max efficiency: %1 % at %2 N·m</source>
         <translation>最高效率：%1 %，转矩 %2 N·m</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4150"/>
+        <location filename="../mainwindow.cpp" line="4143"/>
         <source>Max power: %1 W at %2 N·m</source>
         <translation>最大功率：%1 W，转矩 %2 N·m</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4155"/>
+        <location filename="../mainwindow.cpp" line="4148"/>
         <source>Stall: %1 N·m, %2 A</source>
         <translation>堵转：%1 N·m，%2 A</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4159"/>
+        <location filename="../mainwindow.cpp" line="4152"/>
         <source>The torque is negative: check the sign of the torque scale in Preferences.</source>
         <translation>转矩为负：请检查 Preferences 中转矩系数的符号。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4199"/>
+        <location filename="../mainwindow.cpp" line="4192"/>
         <source>no-load</source>
         <translation>空载</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4202"/>
+        <location filename="../mainwindow.cpp" line="4195"/>
         <source>loaded</source>
         <translation>负载</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4205"/>
+        <location filename="../mainwindow.cpp" line="4198"/>
         <source>stall</source>
         <translation>堵转</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4208"/>
+        <location filename="../mainwindow.cpp" line="4201"/>
         <source>Stage %1/%2: %3</source>
         <translation>阶段 %1/%2：%3</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4274"/>
+        <location filename="../mainwindow.cpp" line="4267"/>
         <source>Test results</source>
         <translation>测试结果</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4378"/>
+        <location filename="../mainwindow.cpp" line="4371"/>
         <source>The test being compared</source>
         <translation>正在比较的主测试</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4496"/>
+        <location filename="../mainwindow.cpp" line="4489"/>
         <source>Rename</source>
         <translation>重命名</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4497"/>
+        <location filename="../mainwindow.cpp" line="4490"/>
         <source>Delete</source>
         <translation>删除</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4514"/>
-        <location filename="../mainwindow.cpp" line="4532"/>
+        <location filename="../mainwindow.cpp" line="4507"/>
+        <location filename="../mainwindow.cpp" line="4525"/>
         <source>Rename test</source>
         <translation>重命名测试</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4515"/>
+        <location filename="../mainwindow.cpp" line="4508"/>
         <source>New name:</source>
         <translation>新名称：</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4546"/>
+        <location filename="../mainwindow.cpp" line="4539"/>
         <source>Renamed to %1.</source>
         <translation>已重命名为 %1。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4558"/>
-        <location filename="../mainwindow.cpp" line="4588"/>
+        <location filename="../mainwindow.cpp" line="4551"/>
+        <location filename="../mainwindow.cpp" line="4581"/>
         <source>Delete test</source>
         <translation>删除测试</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4559"/>
+        <location filename="../mainwindow.cpp" line="4552"/>
         <source>Delete the test &quot;%1&quot; (%2 %3) with all its files?
 
 The folder is deleted for good, not moved to the trash.</source>
@@ -2468,12 +2466,12 @@ The folder is deleted for good, not moved to the trash.</source>
 文件夹将被永久删除，不会移至回收站。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4586"/>
+        <location filename="../mainwindow.cpp" line="4579"/>
         <source>Deleted %1.</source>
         <translation>已删除 %1。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4667"/>
+        <location filename="../mainwindow.cpp" line="4660"/>
         <source>These values of the original test are outside what the fields allow now and were adjusted:
 %1
 
@@ -2484,7 +2482,7 @@ Check them before running the test.</source>
 请在运行测试前检查。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4899"/>
+        <location filename="../mainwindow.cpp" line="4892"/>
         <source>Write the mean torque constant of this test into the kt register of the actuator?
 
 Current value: %1
@@ -2495,17 +2493,17 @@ New value: %2</source>
 新值：%2</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4913"/>
+        <location filename="../mainwindow.cpp" line="4906"/>
         <source>Writing k_t = %1 into the actuator.</source>
         <translation>正在将 k_t = %1 写入执行器。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4927"/>
+        <location filename="../mainwindow.cpp" line="4920"/>
         <source>%1 already exists. Overwrite it?</source>
         <translation>%1 已存在。是否覆盖？</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="4928"/>
+        <location filename="../mainwindow.cpp" line="4921"/>
         <source>These files already exist:
 %1
 
@@ -2516,57 +2514,57 @@ Overwrite them?</source>
 是否覆盖？</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5028"/>
+        <location filename="../mainwindow.cpp" line="5021"/>
         <source>This is the test being compared. Select another test.</source>
         <translation>这是正在比较的主测试。请选择其他测试。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5032"/>
-        <location filename="../mainwindow.cpp" line="6322"/>
+        <location filename="../mainwindow.cpp" line="5025"/>
+        <location filename="../mainwindow.cpp" line="6330"/>
         <source>Only tests of the same type can be compared.</source>
         <translation>只能比较同一类型的测试。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5306"/>
+        <location filename="../mainwindow.cpp" line="5299"/>
         <source>The connection to the actuator is not active.
 
 Connect now? The test starts as soon as the actuator is ready.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5308"/>
+        <location filename="../mainwindow.cpp" line="5301"/>
         <source>The connection to the actuator is not active.
 
 Connect now? %1 opens as soon as the actuator is ready.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5376"/>
+        <location filename="../mainwindow.cpp" line="5369"/>
         <source>The actuator has not reported its state in time. Try again once its readings appear in the header.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5393"/>
+        <location filename="../mainwindow.cpp" line="5386"/>
         <source>Connected. The actuator&apos;s limits and registers changed some of the conditions: check them and press Run Test.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6123"/>
+        <location filename="../mainwindow.cpp" line="6131"/>
         <source>Node ID: %1, Model: %2</source>
         <translation>节点 ID：%1，型号：%2</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6128"/>
+        <location filename="../mainwindow.cpp" line="6136"/>
         <source>Node ID: %1, restarting</source>
         <translation>节点 ID：%1，正在重启</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6131"/>
+        <location filename="../mainwindow.cpp" line="6139"/>
         <source>No actuator answered on %1.</source>
         <translation>%1 上没有执行器应答。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6147"/>
+        <location filename="../mainwindow.cpp" line="6155"/>
         <source>Node ID: %1</source>
         <translation>节点 ID：%1</translation>
     </message>
@@ -2583,107 +2581,107 @@ Duration: up to %5</source>
 时长：最多 %5</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3126"/>
+        <location filename="../mainwindow.cpp" line="3130"/>
         <source>Pairs with the bandwidth outside the swept range: %1. The end of the range was recorded for them.</source>
         <translation>带宽超出扫频范围的组数：%1。已为其记录范围边界。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5249"/>
-        <location filename="../mainwindow.cpp" line="6180"/>
+        <location filename="../mainwindow.cpp" line="5242"/>
+        <location filename="../mainwindow.cpp" line="6188"/>
         <source>Disconnect</source>
         <translation>断开</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5223"/>
-        <location filename="../mainwindow.cpp" line="5249"/>
-        <location filename="../mainwindow.cpp" line="6025"/>
-        <location filename="../mainwindow.cpp" line="6181"/>
-        <location filename="../mainwindow.cpp" line="6311"/>
-        <location filename="../mainwindow.cpp" line="6336"/>
+        <location filename="../mainwindow.cpp" line="5216"/>
+        <location filename="../mainwindow.cpp" line="5242"/>
+        <location filename="../mainwindow.cpp" line="6033"/>
+        <location filename="../mainwindow.cpp" line="6189"/>
+        <location filename="../mainwindow.cpp" line="6319"/>
+        <location filename="../mainwindow.cpp" line="6344"/>
         <source>Connecting...</source>
         <translation>正在连接...</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="521"/>
-        <location filename="../mainwindow.cpp" line="546"/>
+        <location filename="../mainwindow.cpp" line="522"/>
+        <location filename="../mainwindow.cpp" line="547"/>
         <source>Duration: %1</source>
         <translation>时长：%1</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="530"/>
+        <location filename="../mainwindow.cpp" line="531"/>
         <source>%1 frequencies · Duration: %2</source>
         <translation>%1 个频率 · 时长：%2</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="547"/>
+        <location filename="../mainwindow.cpp" line="548"/>
         <source>One of %1 runs · %2 each</source>
         <translation>%1 次运行之一 · 每次 %2</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="559"/>
+        <location filename="../mainwindow.cpp" line="560"/>
         <source>Steps: %1 · Duration: %2</source>
         <translation>级数：%1 · 时长：%2</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="578"/>
+        <location filename="../mainwindow.cpp" line="579"/>
         <source>Stages: %1 · Duration: %2 + bench setup</source>
         <translation>阶段：%1 · 时长：%2 + 台架搭建</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5105"/>
+        <location filename="../mainwindow.cpp" line="5098"/>
         <source>Resume</source>
         <translation>继续</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5105"/>
+        <location filename="../mainwindow.cpp" line="5098"/>
         <source>Pause</source>
         <translation>暂停</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5220"/>
-        <location filename="../mainwindow.cpp" line="5249"/>
-        <location filename="../mainwindow.cpp" line="6021"/>
-        <location filename="../mainwindow.cpp" line="6179"/>
+        <location filename="../mainwindow.cpp" line="5213"/>
+        <location filename="../mainwindow.cpp" line="5242"/>
+        <location filename="../mainwindow.cpp" line="6029"/>
+        <location filename="../mainwindow.cpp" line="6187"/>
         <source>Disconnecting...</source>
         <translation>正在断开...</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5226"/>
+        <location filename="../mainwindow.cpp" line="5219"/>
         <source>Connected to actuator node %1</source>
         <translation>已连接到执行器节点 %1</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5231"/>
-        <location filename="../mainwindow.cpp" line="6034"/>
+        <location filename="../mainwindow.cpp" line="5224"/>
+        <location filename="../mainwindow.cpp" line="6042"/>
         <source>The actuator is restarting</source>
         <translation>执行器正在重启</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5232"/>
+        <location filename="../mainwindow.cpp" line="5225"/>
         <source>Connected, no actuator found</source>
         <translation>已连接，未找到执行器</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5235"/>
-        <location filename="../mainwindow.cpp" line="6089"/>
+        <location filename="../mainwindow.cpp" line="5228"/>
+        <location filename="../mainwindow.cpp" line="6097"/>
         <source>Not connected</source>
         <translation>未连接</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5275"/>
-        <location filename="../mainwindow.cpp" line="5283"/>
-        <location filename="../mainwindow.cpp" line="5565"/>
-        <location filename="../mainwindow.cpp" line="5596"/>
+        <location filename="../mainwindow.cpp" line="5268"/>
+        <location filename="../mainwindow.cpp" line="5276"/>
+        <location filename="../mainwindow.cpp" line="5558"/>
+        <location filename="../mainwindow.cpp" line="5589"/>
         <source>Connection failed</source>
         <translation>连接失败</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5276"/>
+        <location filename="../mainwindow.cpp" line="5269"/>
         <source>No CAN interface is selected for the actuator. Choose one in the Preferences window.</source>
         <translation>未选择驱动器的 CAN 接口。请在“首选项”窗口中选择。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5284"/>
+        <location filename="../mainwindow.cpp" line="5277"/>
         <source>%1
 
 Check the interface or choose another one in the Preferences window.</source>
@@ -2692,43 +2690,43 @@ Check the interface or choose another one in the Preferences window.</source>
 请检查该接口，或在“首选项”窗口中选择其他接口。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5291"/>
-        <location filename="../mainwindow.cpp" line="6026"/>
+        <location filename="../mainwindow.cpp" line="5284"/>
+        <location filename="../mainwindow.cpp" line="6034"/>
         <source>Listening for actuators on %1...</source>
         <translation>正在 %1 上搜索驱动器...</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5423"/>
+        <location filename="../mainwindow.cpp" line="5416"/>
         <source>Stopping the test before disconnecting...</source>
         <translation>断开前正在停止测试……</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5426"/>
+        <location filename="../mainwindow.cpp" line="5419"/>
         <source>Stopping Live Test before disconnecting...</source>
         <translation>断开前正在停止 Live Test……</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5438"/>
+        <location filename="../mainwindow.cpp" line="5431"/>
         <source>Disconnected.</source>
         <translation>已断开。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5486"/>
+        <location filename="../mainwindow.cpp" line="5479"/>
         <source>The connection to the testbench board was lost: %1</source>
         <translation>与试验台板的连接已中断：%1</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5488"/>
+        <location filename="../mainwindow.cpp" line="5481"/>
         <source>The torque sensor stopped sending readings: %1</source>
         <translation>扭矩传感器已停止发送读数：%1</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5494"/>
+        <location filename="../mainwindow.cpp" line="5487"/>
         <source>Torque sensor lost</source>
         <translation>扭矩传感器丢失</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5495"/>
+        <location filename="../mainwindow.cpp" line="5488"/>
         <source>%1
 
 The plot has been switched to Torque.</source>
@@ -2737,46 +2735,46 @@ The plot has been switched to Torque.</source>
 图表已切换为 Torque。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5539"/>
-        <location filename="../mainwindow.cpp" line="5576"/>
+        <location filename="../mainwindow.cpp" line="5532"/>
+        <location filename="../mainwindow.cpp" line="5569"/>
         <source>No VBDrive actuator answered on %1 within %2 seconds.</source>
         <translation>%2 秒内 %1 上没有 VBDrive 驱动器响应。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5546"/>
-        <location filename="../mainwindow.cpp" line="5550"/>
+        <location filename="../mainwindow.cpp" line="5539"/>
+        <location filename="../mainwindow.cpp" line="5543"/>
         <source>These devices are not connected: %1.</source>
         <translation>以下设备未连接：%1。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5584"/>
+        <location filename="../mainwindow.cpp" line="5577"/>
         <source>Other Cyphal nodes on the bus: %1.</source>
         <translation>总线上的其他 Cyphal 节点：%1。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5618"/>
+        <location filename="../mainwindow.cpp" line="5611"/>
         <source>Connected to the testbench board; no actuator found on %1.</source>
         <translation>已连接到试验台板；在 %1 上未找到执行器。</translation>
     </message>
     <message numerus="yes">
-        <location filename="../mainwindow.cpp" line="5620"/>
+        <location filename="../mainwindow.cpp" line="5613"/>
         <source>Connected to %1: %n actuator(s) found.</source>
         <translation>
             <numerusform>已连接到 %1：找到 %n 个驱动器。</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5630"/>
+        <location filename="../mainwindow.cpp" line="5623"/>
         <source>node %1 (%2)</source>
         <translation>节点 %1（%2）</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5633"/>
+        <location filename="../mainwindow.cpp" line="5626"/>
         <source>Actuator fault</source>
         <translation>驱动器故障</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5634"/>
+        <location filename="../mainwindow.cpp" line="5627"/>
         <source>These actuators report a fault (is_fault = 1): %1.
 
 Tests cannot be run on them until the fault is cleared.</source>
@@ -2785,17 +2783,17 @@ Tests cannot be run on them until the fault is cleared.</source>
 在故障清除之前无法对其运行测试。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5649"/>
+        <location filename="../mainwindow.cpp" line="5642"/>
         <source>Actuator %1 (node %2) appeared on the bus and reports a fault.</source>
         <translation>驱动器 %1（节点 %2）出现在总线上并报告故障。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5652"/>
+        <location filename="../mainwindow.cpp" line="5645"/>
         <source>Actuator %1 (node %2) appeared on the bus.</source>
         <translation>驱动器 %1（节点 %2）出现在总线上。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5727"/>
+        <location filename="../mainwindow.cpp" line="5725"/>
         <source>Could not read &apos;%1&apos;: %2</source>
         <translation>无法读取“%1”：%2</translation>
     </message>
@@ -2825,28 +2823,28 @@ Tests cannot be run on them until the fault is cleared.</source>
         <translation>执行器节点 %1 已恢复连接。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5979"/>
+        <location filename="../mainwindow.cpp" line="5987"/>
         <source>V</source>
         <translation>V</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5529"/>
+        <location filename="../mainwindow.cpp" line="5522"/>
         <source>actuator</source>
         <translation>驱动器</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3722"/>
-        <location filename="../mainwindow.cpp" line="3781"/>
-        <location filename="../mainwindow.cpp" line="3782"/>
-        <location filename="../mainwindow.cpp" line="5531"/>
+        <location filename="../mainwindow.cpp" line="3720"/>
+        <location filename="../mainwindow.cpp" line="3772"/>
+        <location filename="../mainwindow.cpp" line="3773"/>
+        <location filename="../mainwindow.cpp" line="5524"/>
         <source>torque sensor</source>
         <translation>扭矩传感器</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="3720"/>
-        <location filename="../mainwindow.cpp" line="3778"/>
-        <location filename="../mainwindow.cpp" line="3779"/>
-        <location filename="../mainwindow.cpp" line="5533"/>
+        <location filename="../mainwindow.cpp" line="3718"/>
+        <location filename="../mainwindow.cpp" line="3769"/>
+        <location filename="../mainwindow.cpp" line="3770"/>
+        <location filename="../mainwindow.cpp" line="5526"/>
         <source>brake</source>
         <translation>制动器</translation>
     </message>
@@ -2863,8 +2861,8 @@ Tests cannot be run on them until the fault is cleared.</source>
         <translation type="vanished">也可以查看以往的结果</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5554"/>
-        <location filename="../mainwindow.cpp" line="6041"/>
+        <location filename="../mainwindow.cpp" line="5547"/>
+        <location filename="../mainwindow.cpp" line="6049"/>
         <source>Testbench is not fully ready</source>
         <translation>测试台尚未完全就绪</translation>
     </message>
@@ -2873,7 +2871,7 @@ Tests cannot be run on them until the fault is cleared.</source>
         <translation type="vanished">以下设备未连接：%1</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5556"/>
+        <location filename="../mainwindow.cpp" line="5549"/>
         <source>Check physical connection or configure devices in Preferences dialog</source>
         <translation>请检查物理连接，或在“首选项”窗口中配置设备</translation>
     </message>
@@ -2882,12 +2880,12 @@ Tests cannot be run on them until the fault is cleared.</source>
         <translation type="vanished">此测试暂不可用。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6269"/>
+        <location filename="../mainwindow.cpp" line="6277"/>
         <source>Connect to the actuator to run the test again.</source>
         <translation>请先连接执行器再重新运行测试。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6295"/>
+        <location filename="../mainwindow.cpp" line="6303"/>
         <source>Viewing results of this test type is not available yet.</source>
         <translation>暂不支持查看此类测试的结果。</translation>
     </message>
@@ -2900,157 +2898,157 @@ Tests cannot be run on them until the fault is cleared.</source>
         <translation type="vanished">请连接执行器以运行测试。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="5365"/>
-        <location filename="../mainwindow.cpp" line="6313"/>
-        <location filename="../mainwindow.cpp" line="6343"/>
+        <location filename="../mainwindow.cpp" line="5358"/>
+        <location filename="../mainwindow.cpp" line="6321"/>
+        <location filename="../mainwindow.cpp" line="6351"/>
         <source>No actuator found.</source>
         <translation>未找到执行器。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6287"/>
-        <location filename="../mainwindow.cpp" line="6345"/>
+        <location filename="../mainwindow.cpp" line="6295"/>
+        <location filename="../mainwindow.cpp" line="6353"/>
         <source>The actuator is busy.</source>
         <translation>执行器忙。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6022"/>
+        <location filename="../mainwindow.cpp" line="6030"/>
         <source>The link closes once the actuator has been switched off.</source>
         <translation>执行器关闭后连接将断开。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6031"/>
+        <location filename="../mainwindow.cpp" line="6039"/>
         <source>Connect to start a new test. Previous results can be viewed without a connection.</source>
         <translation>连接后即可开始新的测试。无需连接也可查看以往的结果。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6035"/>
+        <location filename="../mainwindow.cpp" line="6043"/>
         <source>It is picked up again as soon as it is back on the bus.</source>
         <translation>它重新出现在总线上后将被自动识别。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6037"/>
+        <location filename="../mainwindow.cpp" line="6045"/>
         <source>No actuator found</source>
         <translation>未找到执行器</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6038"/>
+        <location filename="../mainwindow.cpp" line="6046"/>
         <source>An actuator is picked up as soon as it appears on %1.</source>
         <translation>执行器出现在 %1 上后将被自动识别。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6042"/>
+        <location filename="../mainwindow.cpp" line="6050"/>
         <source>Tests that need the missing devices are not available. Check the physical connection or configure the devices below.</source>
         <translation>需要缺失设备的测试不可用。请检查物理连接或在下方配置设备。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6047"/>
+        <location filename="../mainwindow.cpp" line="6055"/>
         <source>Testbench is ready</source>
         <translation>测试台已就绪</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6048"/>
+        <location filename="../mainwindow.cpp" line="6056"/>
         <source>Choose a test in the New Test list on the left.</source>
         <translation>请在左侧的“新测试”列表中选择测试。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6073"/>
+        <location filename="../mainwindow.cpp" line="6081"/>
         <source>%1: %2, %3 %4</source>
         <translation>%1：%2，%3 %4</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6097"/>
+        <location filename="../mainwindow.cpp" line="6105"/>
         <source>%1 (actuator)</source>
         <translation>%1（执行器）</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6098"/>
+        <location filename="../mainwindow.cpp" line="6106"/>
         <source>%1 (actuator), %2 (testbench)</source>
         <translation>%1（执行器），%2（测试台）</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6134"/>
-        <location filename="../mainwindow.cpp" line="6144"/>
+        <location filename="../mainwindow.cpp" line="6142"/>
+        <location filename="../mainwindow.cpp" line="6152"/>
         <source>Searching...</source>
         <translation>正在搜索...</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6280"/>
+        <location filename="../mainwindow.cpp" line="6288"/>
         <source>Connect an actuator to write k_t into it.</source>
         <translation>请连接执行器以写入 k_t。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6282"/>
+        <location filename="../mainwindow.cpp" line="6290"/>
         <source>This test has no mean torque constant.</source>
         <translation>此测试没有平均转矩常数。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6284"/>
+        <location filename="../mainwindow.cpp" line="6292"/>
         <source>The mean torque constant of this test is not positive: check the sign of the torque scale in Preferences.</source>
         <translation>此测试的平均转矩常数不为正：请在 Preferences 中检查转矩比例的符号。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6315"/>
+        <location filename="../mainwindow.cpp" line="6323"/>
         <source>Waiting for the actuator.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6334"/>
+        <location filename="../mainwindow.cpp" line="6342"/>
         <source>The test starts once the actuator is ready.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6339"/>
+        <location filename="../mainwindow.cpp" line="6347"/>
         <source>Not connected: Run Test connects to the actuator first.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6347"/>
+        <location filename="../mainwindow.cpp" line="6355"/>
         <source>Another test is running.</source>
         <translation>另一个测试正在运行。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6349"/>
+        <location filename="../mainwindow.cpp" line="6357"/>
         <source>The previous test is still being saved.</source>
         <translation>上一个测试仍在保存中。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6340"/>
-        <location filename="../mainwindow.cpp" line="6351"/>
+        <location filename="../mainwindow.cpp" line="6348"/>
+        <location filename="../mainwindow.cpp" line="6359"/>
         <source>Correct the conditions marked in red.</source>
         <translation>请更正红色标记的条件。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6377"/>
+        <location filename="../mainwindow.cpp" line="6385"/>
         <source>A Trajectory Response test is running. Stop it and close the program? The data collected so far will be discarded.</source>
         <translation>轨迹响应测试正在运行。是否停止测试并关闭程序？已采集的数据将被丢弃。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6386"/>
+        <location filename="../mainwindow.cpp" line="6394"/>
         <source>A Frequency Response test is running. Stop it and close the program? The data collected so far will be discarded.</source>
         <translation>频率响应测试正在运行。是否停止测试并关闭程序？已采集的数据将被丢弃。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6395"/>
+        <location filename="../mainwindow.cpp" line="6403"/>
         <source>A Bandwidth test is running. Stop it and close the program? The data collected so far will be discarded.</source>
         <translation>带宽测试正在运行。是否停止测试并关闭程序？已采集的数据将被丢弃。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6404"/>
+        <location filename="../mainwindow.cpp" line="6412"/>
         <source>A Get k_t test is running. Stop it and close the program? The data collected so far will be discarded.</source>
         <translation>获取 k_t 测试正在进行。停止测试并关闭程序吗？已采集的数据将被丢弃。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6413"/>
+        <location filename="../mainwindow.cpp" line="6421"/>
         <source>A Performance test is running. Stop it and close the program? The data collected so far will be discarded.</source>
         <translation>Performance 测试正在运行。停止测试并关闭程序吗？已采集的数据将被丢弃。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6427"/>
+        <location filename="../mainwindow.cpp" line="6435"/>
         <source>Stopping the test before closing...</source>
         <translation>关闭前正在停止测试……</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="6428"/>
+        <location filename="../mainwindow.cpp" line="6436"/>
         <source>Stopping Live Test before closing...</source>
         <translation>关闭前正在停止 Live Test……</translation>
     </message>
@@ -4310,236 +4308,241 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
     </message>
     <message>
         <location filename="../ui/metric_names.cpp" line="25"/>
+        <source>Firmware version</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/metric_names.cpp" line="26"/>
         <source>Node ID</source>
         <translation>节点 ID</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="26"/>
+        <location filename="../ui/metric_names.cpp" line="27"/>
         <source>Gear ratio</source>
         <translation>减速比</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="27"/>
+        <location filename="../ui/metric_names.cpp" line="28"/>
         <source>Torque constant before the test</source>
         <translation>测试前的转矩常数</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="30"/>
+        <location filename="../ui/metric_names.cpp" line="31"/>
         <source>Amplitude</source>
         <translation>幅值</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="31"/>
+        <location filename="../ui/metric_names.cpp" line="32"/>
         <source>Frequency</source>
         <translation>频率</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="32"/>
+        <location filename="../ui/metric_names.cpp" line="33"/>
         <source>First frequency</source>
         <translation>起始频率</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="33"/>
+        <location filename="../ui/metric_names.cpp" line="34"/>
         <source>Last frequency</source>
         <translation>终止频率</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="34"/>
+        <location filename="../ui/metric_names.cpp" line="35"/>
         <source>Frequency step</source>
         <translation>频率步长</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="35"/>
+        <location filename="../ui/metric_names.cpp" line="36"/>
         <source>First current</source>
         <translation>起始电流</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="36"/>
+        <location filename="../ui/metric_names.cpp" line="37"/>
         <source>Last current</source>
         <translation>终止电流</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="37"/>
+        <location filename="../ui/metric_names.cpp" line="38"/>
         <source>Current step</source>
         <translation>电流步长</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="38"/>
+        <location filename="../ui/metric_names.cpp" line="39"/>
         <source>First brake current</source>
         <translation>起始制动电流</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="40"/>
+        <location filename="../ui/metric_names.cpp" line="41"/>
         <source>Last brake current</source>
         <translation>终止制动电流</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="42"/>
+        <location filename="../ui/metric_names.cpp" line="43"/>
         <source>Brake current step</source>
         <translation>制动电流步长</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="44"/>
+        <location filename="../ui/metric_names.cpp" line="45"/>
         <source>Reference velocity</source>
         <translation>参考转速</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="46"/>
+        <location filename="../ui/metric_names.cpp" line="47"/>
         <source>No-load stage</source>
         <translation>空载阶段</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="47"/>
+        <location filename="../ui/metric_names.cpp" line="48"/>
         <source>Loaded stage</source>
         <translation>负载阶段</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="48"/>
+        <location filename="../ui/metric_names.cpp" line="49"/>
         <source>Stall stage</source>
         <translation>堵转阶段</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="49"/>
+        <location filename="../ui/metric_names.cpp" line="50"/>
         <source>Brake current offset</source>
         <translation>制动电流偏移</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="51"/>
+        <location filename="../ui/metric_names.cpp" line="52"/>
         <source>Brake current divisor</source>
         <translation>制动电流除数</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="53"/>
+        <location filename="../ui/metric_names.cpp" line="54"/>
         <source>Stall max current</source>
         <translation>堵转最大电流</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="55"/>
+        <location filename="../ui/metric_names.cpp" line="56"/>
         <source>Stall steps</source>
         <translation>堵转步数</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="56"/>
+        <location filename="../ui/metric_names.cpp" line="57"/>
         <source>Stall hold time</source>
         <translation>堵转保持时间</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="58"/>
+        <location filename="../ui/metric_names.cpp" line="59"/>
         <source>Stall position tolerance</source>
         <translation>堵转位置容差</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="61"/>
+        <location filename="../ui/metric_names.cpp" line="62"/>
         <source>Stall velocity tolerance</source>
         <translation>堵转速度容差</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="62"/>
+        <location filename="../ui/metric_names.cpp" line="63"/>
         <source>Periods</source>
         <translation>周期数</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="63"/>
+        <location filename="../ui/metric_names.cpp" line="64"/>
         <source>Reference value</source>
         <translation>参考量</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="64"/>
+        <location filename="../ui/metric_names.cpp" line="65"/>
         <source>Trajectory form</source>
         <translation>轨迹形状</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="65"/>
         <location filename="../ui/metric_names.cpp" line="66"/>
+        <location filename="../ui/metric_names.cpp" line="67"/>
         <source>Kp</source>
         <translation>Kp</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="67"/>
-        <location filename="../ui/metric_names.cpp" line="74"/>
+        <location filename="../ui/metric_names.cpp" line="68"/>
+        <location filename="../ui/metric_names.cpp" line="75"/>
         <source>Kd</source>
         <translation>Kd</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="68"/>
+        <location filename="../ui/metric_names.cpp" line="69"/>
         <source>First Kp</source>
         <translation>起始 Kp</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="69"/>
+        <location filename="../ui/metric_names.cpp" line="70"/>
         <source>Last Kp</source>
         <translation>结束 Kp</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="70"/>
+        <location filename="../ui/metric_names.cpp" line="71"/>
         <source>Kp step</source>
         <translation>Kp 步长</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="71"/>
+        <location filename="../ui/metric_names.cpp" line="72"/>
         <source>First Kd</source>
         <translation>起始 Kd</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="72"/>
+        <location filename="../ui/metric_names.cpp" line="73"/>
         <source>Last Kd</source>
         <translation>结束 Kd</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="73"/>
+        <location filename="../ui/metric_names.cpp" line="74"/>
         <source>Kd step</source>
         <translation>Kd 步长</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="75"/>
+        <location filename="../ui/metric_names.cpp" line="76"/>
         <source>Current loop Kp</source>
         <translation>电流环 Kp</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="76"/>
+        <location filename="../ui/metric_names.cpp" line="77"/>
         <source>Current loop Kd</source>
         <translation>电流环 Kd</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="77"/>
+        <location filename="../ui/metric_names.cpp" line="78"/>
         <source>Current loop Ki</source>
         <translation>电流环 Ki</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="78"/>
+        <location filename="../ui/metric_names.cpp" line="79"/>
         <source>Torque constant</source>
         <translation>转矩常数</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="79"/>
-        <location filename="../ui/metric_names.cpp" line="85"/>
+        <location filename="../ui/metric_names.cpp" line="80"/>
+        <location filename="../ui/metric_names.cpp" line="86"/>
         <source>Torque constant (CW)</source>
         <translation>转矩常数（顺时针）</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="81"/>
-        <location filename="../ui/metric_names.cpp" line="87"/>
+        <location filename="../ui/metric_names.cpp" line="82"/>
+        <location filename="../ui/metric_names.cpp" line="88"/>
         <source>Torque constant (CCW)</source>
         <translation>转矩常数（逆时针）</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="83"/>
-        <location filename="../ui/metric_names.cpp" line="89"/>
+        <location filename="../ui/metric_names.cpp" line="84"/>
+        <location filename="../ui/metric_names.cpp" line="90"/>
         <source>Torque constant (mean)</source>
         <translation>转矩常数（平均）</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="91"/>
+        <location filename="../ui/metric_names.cpp" line="92"/>
         <source>Bandwidth</source>
         <translation>带宽</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="92"/>
+        <location filename="../ui/metric_names.cpp" line="93"/>
         <source>Resonant peak</source>
         <translation>谐振峰值</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="93"/>
+        <location filename="../ui/metric_names.cpp" line="94"/>
         <source>Resonant frequency</source>
         <translation>谐振频率</translation>
     </message>
@@ -4552,216 +4555,216 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <translation type="vanished">-90° 处频率</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="95"/>
+        <location filename="../ui/metric_names.cpp" line="96"/>
         <source>Best Kp</source>
         <translation>最佳 Kp</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="96"/>
+        <location filename="../ui/metric_names.cpp" line="97"/>
         <source>Best Kd</source>
         <translation>最佳 Kd</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="97"/>
+        <location filename="../ui/metric_names.cpp" line="98"/>
         <source>Best bandwidth</source>
         <translation>最大带宽</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="98"/>
+        <location filename="../ui/metric_names.cpp" line="99"/>
         <source>Overshoot</source>
         <translation>超调量</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="99"/>
+        <location filename="../ui/metric_names.cpp" line="100"/>
         <source>Rise time</source>
         <translation>上升时间</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="100"/>
+        <location filename="../ui/metric_names.cpp" line="101"/>
         <source>Settling time</source>
         <translation>调节时间</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="101"/>
+        <location filename="../ui/metric_names.cpp" line="102"/>
         <source>Steady-state value</source>
         <translation>稳态值</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="103"/>
+        <location filename="../ui/metric_names.cpp" line="104"/>
         <source>Steady-state error</source>
         <translation>稳态误差</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="105"/>
+        <location filename="../ui/metric_names.cpp" line="106"/>
         <source>Peak</source>
         <translation>峰值</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="106"/>
+        <location filename="../ui/metric_names.cpp" line="107"/>
         <source>Peak time</source>
         <translation>峰值时间</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="107"/>
+        <location filename="../ui/metric_names.cpp" line="108"/>
         <source>Amplitude ratio</source>
         <translation>幅值比</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="108"/>
+        <location filename="../ui/metric_names.cpp" line="109"/>
         <source>Phase lag</source>
         <translation>相位滞后</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="109"/>
+        <location filename="../ui/metric_names.cpp" line="110"/>
         <source>Time lag</source>
         <translation>时间滞后</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="111"/>
+        <location filename="../ui/metric_names.cpp" line="112"/>
         <source>Velocity error</source>
         <translation>速度误差</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="113"/>
-        <location filename="../ui/metric_names.cpp" line="115"/>
+        <location filename="../ui/metric_names.cpp" line="114"/>
+        <location filename="../ui/metric_names.cpp" line="116"/>
         <source>No-load speed</source>
         <translation>空载转速</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="117"/>
+        <location filename="../ui/metric_names.cpp" line="118"/>
         <source>No-load current</source>
         <translation>空载电流</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="118"/>
+        <location filename="../ui/metric_names.cpp" line="119"/>
         <source>Rated speed</source>
         <translation>额定转速</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="119"/>
+        <location filename="../ui/metric_names.cpp" line="120"/>
         <source>Rated torque</source>
         <translation>额定转矩</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="120"/>
+        <location filename="../ui/metric_names.cpp" line="121"/>
         <source>Rated current</source>
         <translation>额定电流</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="121"/>
+        <location filename="../ui/metric_names.cpp" line="122"/>
         <source>Rated power</source>
         <translation>额定功率</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="122"/>
+        <location filename="../ui/metric_names.cpp" line="123"/>
         <source>Max efficiency</source>
         <translation>最大效率</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="123"/>
+        <location filename="../ui/metric_names.cpp" line="124"/>
         <source>Torque at max efficiency</source>
         <translation>最大效率时转矩</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="125"/>
+        <location filename="../ui/metric_names.cpp" line="126"/>
         <source>Torque at max power</source>
         <translation>最大功率时转矩</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="127"/>
+        <location filename="../ui/metric_names.cpp" line="128"/>
         <source>Max tested torque</source>
         <translation>最大测试转矩</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="129"/>
+        <location filename="../ui/metric_names.cpp" line="130"/>
         <source>Max tested current</source>
         <translation>最大测试电流</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="131"/>
-        <location filename="../ui/metric_names.cpp" line="133"/>
+        <location filename="../ui/metric_names.cpp" line="132"/>
+        <location filename="../ui/metric_names.cpp" line="134"/>
         <source>Max mechanical power</source>
         <translation>最大机械功率</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="134"/>
+        <location filename="../ui/metric_names.cpp" line="135"/>
         <source>Stall torque</source>
         <translation>堵转转矩</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="135"/>
+        <location filename="../ui/metric_names.cpp" line="136"/>
         <source>Stall current</source>
         <translation>堵转电流</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="136"/>
+        <location filename="../ui/metric_names.cpp" line="137"/>
         <source>Efficiency</source>
         <translation>效率</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="137"/>
+        <location filename="../ui/metric_names.cpp" line="138"/>
         <source>Heat losses</source>
         <translation>热损耗</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="138"/>
+        <location filename="../ui/metric_names.cpp" line="139"/>
         <source>Mechanical power</source>
         <translation>机械功率</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="139"/>
+        <location filename="../ui/metric_names.cpp" line="140"/>
         <source>Electric power</source>
         <translation>电功率</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="140"/>
-        <location filename="../ui/metric_names.cpp" line="307"/>
+        <location filename="../ui/metric_names.cpp" line="141"/>
+        <location filename="../ui/metric_names.cpp" line="308"/>
         <source>Torque</source>
         <translation>转矩</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="141"/>
-        <location filename="../ui/metric_names.cpp" line="305"/>
+        <location filename="../ui/metric_names.cpp" line="142"/>
+        <location filename="../ui/metric_names.cpp" line="306"/>
         <source>Velocity</source>
         <translation>速度</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="142"/>
+        <location filename="../ui/metric_names.cpp" line="143"/>
         <source>Current</source>
         <translation>电流</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="143"/>
+        <location filename="../ui/metric_names.cpp" line="144"/>
         <source>Torque (DYN-200)</source>
         <translation>转矩（DYN-200）</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="144"/>
+        <location filename="../ui/metric_names.cpp" line="145"/>
         <source>Interrupted</source>
         <translation>已中断</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="301"/>
+        <location filename="../ui/metric_names.cpp" line="302"/>
         <source>Position</source>
         <translation>位置</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="303"/>
+        <location filename="../ui/metric_names.cpp" line="304"/>
         <source>Position + Velocity</source>
         <translation>位置 + 速度</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="325"/>
+        <location filename="../ui/metric_names.cpp" line="326"/>
         <source>Square</source>
         <translation>方波</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="327"/>
+        <location filename="../ui/metric_names.cpp" line="328"/>
         <source>Sine</source>
         <translation>正弦</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="329"/>
+        <location filename="../ui/metric_names.cpp" line="330"/>
         <source>Triangle</source>
         <translation>三角波</translation>
     </message>
@@ -5063,38 +5066,38 @@ If the actuator is not calibrated, calibrate it in VBDriveWizard first.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="267"/>
+        <location filename="../ui/metric_names.cpp" line="268"/>
         <location filename="../ui/spinbox_setup.cpp" line="78"/>
         <source>N%1m</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="269"/>
+        <location filename="../ui/metric_names.cpp" line="270"/>
         <source>N%1m/A</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="271"/>
+        <location filename="../ui/metric_names.cpp" line="272"/>
         <source>A</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="273"/>
+        <location filename="../ui/metric_names.cpp" line="274"/>
         <source>V</source>
         <translation type="unfinished">V</translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="275"/>
+        <location filename="../ui/metric_names.cpp" line="276"/>
         <source>W</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="277"/>
+        <location filename="../ui/metric_names.cpp" line="278"/>
         <source>s</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/metric_names.cpp" line="279"/>
+        <location filename="../ui/metric_names.cpp" line="280"/>
         <source>Hz</source>
         <translation type="unfinished"></translation>
     </message>

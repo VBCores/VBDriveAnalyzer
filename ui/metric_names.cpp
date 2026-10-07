@@ -22,6 +22,7 @@ struct Entry
 /// Appendix C, plus the header fields every params.yaml carries (REQ-FS-10).
 const Entry kEntries[] = {
     {"device_model", QT_TRANSLATE_NOOP("metric_names", "Actuator model"), Quantity::None},
+    {"firmware_rev", QT_TRANSLATE_NOOP("metric_names", "Firmware version"), Quantity::None},
     {"node_id", QT_TRANSLATE_NOOP("metric_names", "Node ID"), Quantity::None},
     {"gear", QT_TRANSLATE_NOOP("metric_names", "Gear ratio"), Quantity::None},
     {"kt_register", QT_TRANSLATE_NOOP("metric_names", "Torque constant before the test"),

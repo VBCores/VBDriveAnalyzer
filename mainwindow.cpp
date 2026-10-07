@@ -146,11 +146,12 @@ constexpr double kPositionStartWarning = 0.1; // rad
 /// Registers read whenever an actuator becomes the selected one.
 QStringList identityRegisters()
 {
-    return {QString::fromLatin1(registers::kModel),      QString::fromLatin1(registers::kGear),
-            QString::fromLatin1(registers::kTorqueConstant),
+    return {QString::fromLatin1(registers::kName),       QString::fromLatin1(registers::kFirmwareRev),
+            QString::fromLatin1(registers::kGear),       QString::fromLatin1(registers::kTorqueConstant),
             QString::fromLatin1(registers::kMinAngle),   QString::fromLatin1(registers::kMaxAngle),
             QString::fromLatin1(registers::kMaxSpeed),   QString::fromLatin1(registers::kMaxTorque),
-            QString::fromLatin1(registers::kMaxCurrent)};
+            QString::fromLatin1(registers::kMaxCurrent), QString::fromLatin1(registers::kRatedMaxTorque),
+            QString::fromLatin1(registers::kRatedMaxCurrent)};
 }
 
 /// Registers edited in RegistersGroupBox of the Live Test panel.
@@ -1971,6 +1972,7 @@ void MainWindow::onTrajRespRunClicked()
     m_trajRecord.testName = ui->TrajRespTestNameLineEdit->text();
     m_trajRecord.comment = ui->TrajRespCommentLineEdit->text();
     m_trajRecord.deviceModel = m_drives.value(nodeId).model;
+    m_trajRecord.firmwareRev = currentValue(registers::kFirmwareRev).toString().trimmed();
     m_trajRecord.nodeId = nodeId;
     if (const double gear = currentValue(registers::kGear).toDouble(); std::isfinite(gear))
         m_trajRecord.gear = gear;
@@ -2469,6 +2471,7 @@ void MainWindow::onFreqRespRunClicked()
     m_freqRecord.testName = ui->FreqRespTestNameLineEdit->text();
     m_freqRecord.comment = ui->FreqRespCommentLineEdit->text();
     m_freqRecord.deviceModel = m_drives.value(nodeId).model;
+    m_freqRecord.firmwareRev = currentValue(registers::kFirmwareRev).toString().trimmed();
     m_freqRecord.nodeId = nodeId;
     if (const double gear = currentValue(registers::kGear).toDouble(); std::isfinite(gear))
         m_freqRecord.gear = gear;
@@ -2909,6 +2912,7 @@ void MainWindow::onBandwidthRunClicked()
     m_bwRecord.testName = ui->BwTestNameLineEdit->text();
     m_bwRecord.comment = ui->BwCommentLineEdit->text();
     m_bwRecord.deviceModel = m_drives.value(nodeId).model;
+    m_bwRecord.firmwareRev = currentValue(registers::kFirmwareRev).toString().trimmed();
     m_bwRecord.nodeId = nodeId;
     if (const double gear = currentValue(registers::kGear).toDouble(); std::isfinite(gear))
         m_bwRecord.gear = gear;
@@ -3272,8 +3276,6 @@ GetKtSpec MainWindow::collectGetKtSpec() const
     spec.lastCurrent = ui->GetKtLastTorqueSpinBox->value();
     spec.stepCurrent = ui->GetKtStepSpinBox->value();
     spec.currents = get_kt::currents(spec.firstCurrent, spec.lastCurrent, spec.stepCurrent);
-    const double gear = currentValue(registers::kGear).toDouble();
-    spec.gear = std::isfinite(gear) ? gear : 0.0;
     return spec;
 }
 
@@ -3306,12 +3308,6 @@ void MainWindow::onGetKtRunClicked()
     const GetKtSpec spec = collectGetKtSpec();
     if (spec.currents.empty())
         return;
-    if (!(spec.gear > 0.0)) {
-        QMessageBox::critical(this, title,
-                              tr("The gear ratio of the actuator (gear) is not known yet, and "
-                                 "the test needs it to set the current."));
-        return;
-    }
     // The DYN-200 torque is what this test measures.
     if (!m_benchTorqueSensorConnected) {
         QMessageBox::critical(this, title,
@@ -3336,8 +3332,10 @@ void MainWindow::onGetKtRunClicked()
     m_getKtRecord.testName = ui->GetKtTestNameLineEdit->text();
     m_getKtRecord.comment = ui->GetKtCommentLineEdit->text();
     m_getKtRecord.deviceModel = m_drives.value(nodeId).model;
+    m_getKtRecord.firmwareRev = currentValue(registers::kFirmwareRev).toString().trimmed();
     m_getKtRecord.nodeId = nodeId;
-    m_getKtRecord.gear = spec.gear;
+    if (const double gear = currentValue(registers::kGear).toDouble(); std::isfinite(gear))
+        m_getKtRecord.gear = gear;
     m_getKtRecord.spec = spec;
 
     m_getKtDriveLost = false;
@@ -3751,14 +3749,7 @@ void MainWindow::onPerfRunClicked()
     if (conditions.stageStall)
         stages << PerfStage::Stall;
 
-    const double gear = currentValue(registers::kGear).toDouble();
     const double kt = currentValue(registers::kTorqueConstant).toDouble();
-    if (!(gear > 0.0)) {
-        QMessageBox::critical(this, title,
-                              tr("The gear ratio of the actuator (gear) is not known yet, and "
-                                 "the test needs it to set and measure the current."));
-        return;
-    }
     if ((conditions.stageNoLoad || conditions.stageLoaded) && !(kt > 0.0)) {
         QMessageBox::critical(this, title,
                               tr("The torque constant of the actuator (kt) is not known yet, "
@@ -3792,7 +3783,7 @@ void MainWindow::onPerfRunClicked()
     }
     double duration = 0.0;
     for (const PerfStage stage : std::as_const(stages))
-        duration += performance::stageSpec(conditions, stage, gear, kt).duration();
+        duration += performance::stageSpec(conditions, stage, kt).duration();
     if (!checkReadyToStart(title, nodeId, false, duration))
         return;
 
@@ -3802,8 +3793,10 @@ void MainWindow::onPerfRunClicked()
     m_perfRecord.comment = ui->PerfCommentLineEdit->text();
     m_perfRecord.started = QDateTime::currentDateTime();
     m_perfRecord.deviceModel = m_drives.value(nodeId).model;
+    m_perfRecord.firmwareRev = currentValue(registers::kFirmwareRev).toString().trimmed();
     m_perfRecord.nodeId = nodeId;
-    m_perfRecord.gear = gear;
+    if (const double gear = currentValue(registers::kGear).toDouble(); std::isfinite(gear))
+        m_perfRecord.gear = gear;
     if (std::isfinite(kt))
         m_perfRecord.ktRegister = kt;
     m_perfRecord.conditions = conditions;
@@ -3910,7 +3903,7 @@ void MainWindow::nextPerfStage()
 void MainWindow::startPerfStage(PerfStage stage)
 {
     const PerfStageSpec spec = performance::stageSpec(
-            m_perfRecord.conditions, stage, m_perfRecord.gear.value_or(0.0),
+            m_perfRecord.conditions, stage,
             m_perfRecord.ktRegister.value_or(std::numeric_limits<double>::quiet_NaN()));
     m_perfBrakeCurrent = 0.0;
     m_perfLiveSample = TelemetrySample{};
@@ -5658,7 +5651,7 @@ void MainWindow::addDrive(quint8 nodeId, const QString &model)
 {
     DriveState &drive = m_drives[nodeId];
     drive.model = model;
-    drive.values.insert(QString::fromLatin1(registers::kModel), RegisterValue::fromString(model));
+    drive.values.insert(QString::fromLatin1(registers::kName), RegisterValue::fromString(model));
 
     if (ui->NodeIdComboBox->findData(nodeId) >= 0)
         return;
@@ -5685,7 +5678,7 @@ void MainWindow::onNodeIdSelected(int index)
     DriveState &drive = m_drives[static_cast<quint8>(nodeId)];
     const QString model = drive.model;
     drive.values.clear();
-    drive.values.insert(QString::fromLatin1(registers::kModel), RegisterValue::fromString(model));
+    drive.values.insert(QString::fromLatin1(registers::kName), RegisterValue::fromString(model));
 
     // The spin boxes fall back to the default limits until this drive's own arrive.
     applyDriveLimits();
@@ -5709,11 +5702,16 @@ void MainWindow::onNodeIdSelected(int index)
 void MainWindow::onRegisterRead(quint8 nodeId, const QString &name, const RegisterValue &value,
                                 bool ok, const QString &error)
 {
-    // A drive that dropped off and came back is identified again by the read
-    // onDeviceReappeared() queued.
+    // A drive that dropped off and came back is identified again by the device read
+    // onDeviceReappeared() queued, and named by the read queued here.
     if (!m_drives.contains(nodeId)) {
-        if (m_connected && ok && name == QLatin1String(registers::kModel))
-            onDriveDiscovered(DriveProbe{nodeId, value.toString().trimmed(), false, false});
+        if (!m_connected)
+            return;
+        if (name == QLatin1String(registers::kDevice) && ok && registers::isVbDrive(value))
+            m_link->readRegister(nodeId, QString::fromLatin1(registers::kName));
+        else if (name == QLatin1String(registers::kName))
+            onDriveDiscovered(DriveProbe{nodeId, ok ? value.toString().trimmed() : QString(),
+                                         false, false});
         return;
     }
 
@@ -5732,7 +5730,7 @@ void MainWindow::onRegisterRead(quint8 nodeId, const QString &name, const Regist
 
     DriveState &drive = m_drives[nodeId];
     drive.values.insert(name, value);
-    if (name == QLatin1String(registers::kModel))
+    if (name == QLatin1String(registers::kName))
         drive.model = value.toString().trimmed();
 
     if (nodeId != m_currentNode)
@@ -5760,7 +5758,9 @@ void MainWindow::onRegisterRead(quint8 nodeId, const QString &name, const Regist
     if (name == QLatin1String(registers::kMinAngle) || name == QLatin1String(registers::kMaxAngle)
         || name == QLatin1String(registers::kMaxSpeed)
         || name == QLatin1String(registers::kMaxTorque)
-        || name == QLatin1String(registers::kMaxCurrent)) {
+        || name == QLatin1String(registers::kMaxCurrent)
+        || name == QLatin1String(registers::kRatedMaxTorque)
+        || name == QLatin1String(registers::kRatedMaxCurrent)) {
         applyDriveLimits();
     }
 }
@@ -5853,7 +5853,7 @@ void MainWindow::onDeviceReappeared(quint8 nodeId)
     }
     // Only a drive that was dropped from the list needs identifying again.
     if (m_connected && !m_drives.contains(nodeId))
-        m_link->readRegister(nodeId, QString::fromLatin1(registers::kModel));
+        m_link->readRegister(nodeId, QString::fromLatin1(registers::kDevice));
 }
 
 void MainWindow::onLinkClosed()
@@ -5945,10 +5945,18 @@ void MainWindow::applyDriveLimits()
         limits.max_angle = angle;
     if (const double v = positive(registers::kMaxSpeed); std::isfinite(v))
         limits.max_velocity = v;
-    if (const double v = positive(registers::kMaxTorque); std::isfinite(v))
+    // The drive holds to the lower of the user and the rated limit; std::fmin skips
+    // the one that is not set.
+    if (const double v = std::fmin(positive(registers::kMaxTorque),
+                                   positive(registers::kRatedMaxTorque));
+        std::isfinite(v)) {
         limits.max_torque = v;
-    if (const double v = positive(registers::kMaxCurrent); std::isfinite(v))
+    }
+    if (const double v = std::fmin(positive(registers::kMaxCurrent),
+                                   positive(registers::kRatedMaxCurrent));
+        std::isfinite(v)) {
         limits.max_current = v;
+    }
 
     m_driveLimits = limits;
     refreshDriveDependentRanges();

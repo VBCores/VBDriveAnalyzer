@@ -47,7 +47,7 @@ double currentRef(const GetKtSpec &spec, double t)
 TrajectoryOutput command(const GetKtSpec &spec, double current)
 {
     TrajectoryOutput out;
-    out.torque = current * spec.gear;
+    out.torque = current;
     out.torqueCommanded = true;
     return out;
 }

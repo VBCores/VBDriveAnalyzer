@@ -12,8 +12,9 @@
 /// (REQ-KT-04): a pause, the current forward, the current backward, a pause - the
 /// square wave of get_kt.py at 1 Hz, with the pauses of the prototype.
 ///
-/// The drive's kt register holds 1.0 for the whole run, so MIT.torq = current * gear
-/// asks for exactly that current, and State.torq / gear reads it back.
+/// The drive's kt register holds 1.0 for the whole run, and the drive converts
+/// tau = Iq * kt with no gear in it, so MIT.torq = current asks for exactly that
+/// current and State.torq reads it back.
 struct GetKtSpec
 {
     static constexpr double kIdleS = 0.5;     ///< zero current before and after each step
@@ -25,8 +26,6 @@ struct GetKtSpec
 
     /// The currents of the steps, A, in the order they are run.
     std::vector<double> currents;
-    /// From the gear register; MIT.torq is current * gear.
-    double gear = 1.0;
 
     /// The first, last and step current the panel asked for, as params.yaml records
     /// them.
@@ -55,7 +54,7 @@ int stepAt(const GetKtSpec &spec, double t);
 /// +I in the first half-wave of the step and -I in the second.
 double currentRef(const GetKtSpec &spec, double t);
 
-/// The MIT command for a current: torq = current * gear, no position or velocity gain.
+/// The MIT command for a current: torq = current, no position or velocity gain.
 TrajectoryOutput command(const GetKtSpec &spec, double current);
 
 /// The start and end, seconds from the start of a step, of the averaging window of its

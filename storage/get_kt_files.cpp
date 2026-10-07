@@ -110,7 +110,7 @@ bool writeStep(const QString &path, const GetKtSpec &spec, const GetKtStep &step
             continue;
         csv.addValue(t, 6);
         csv.addValue(get_kt::currentRef(spec, s.t));
-        csv.addValue(analysis::measuredCurrent(spec, s));
+        csv.addValue(analysis::measuredCurrent(s));
         csv.addValue(s.position);
         csv.addValue(s.velocity);
         csv.addValue(s.torque);
