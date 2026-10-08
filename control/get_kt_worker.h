@@ -24,6 +24,10 @@ class DriveLink;
 /// The recording ends by itself after the last step and completed() is emitted; the
 /// owner then calls stop() to join the thread and takeSamples() to collect the data.
 /// The owner must stop the worker before the link closes.
+///
+/// A worker can start with a later step, which is how a run paused to let the drive
+/// cool down goes on: its rows keep the time axis of the whole run, as if it had never
+/// stopped, so the recordings of both workers join into one.
 class GetKtWorker : public QObject
 {
     Q_OBJECT
@@ -33,7 +37,9 @@ public:
 
     /// No parent, for the same reason as TrajectoryWorker: it moves itself to its
     /// thread.
-    GetKtWorker(quint8 nodeId, DriveLink *link, BenchLink *bench, const GetKtSpec &spec);
+    /// The recording begins with step `firstStep`.
+    GetKtWorker(quint8 nodeId, DriveLink *link, BenchLink *bench, const GetKtSpec &spec,
+                int firstStep = 0);
     ~GetKtWorker() override;
 
     void start();
@@ -46,6 +52,9 @@ public:
 
     /// Everything recorded so far. Only valid once stop() has returned.
     TestSamples takeSamples();
+    /// The step that was running when the worker stopped; stepCount() once the
+    /// recording reached its end. Only valid once stop() has returned.
+    int nextStep() const { return m_nextStep; }
 
 signals:
     /// Every command sent since the previous report, about 100 times a second.
@@ -63,6 +72,7 @@ private:
     DriveLink *m_link;
     BenchLink *m_bench;
     GetKtSpec m_spec;
+    int m_firstStep;
 
     QThread m_thread;
     std::atomic_bool m_stopRequested{false};
@@ -74,6 +84,7 @@ private:
 
     /// Written by the worker thread only; read once it has been joined.
     TestSamples m_samples;
+    int m_nextStep;
 };
 
 #endif // CONTROL_GET_KT_WORKER_H

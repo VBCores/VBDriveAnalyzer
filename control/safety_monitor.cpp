@@ -95,7 +95,7 @@ void SafetyMonitor::onRegisterRead(quint8 nodeId, const QString &name, const Reg
     } else if (name == QLatin1String(registers::kTempMcu)) {
         const double c = celsius(value);
         if (std::isfinite(c) && c > m_limits.max_mcu_temp_c)
-            reportOverheat(overTemperature(tr("Microcontroller"), c, m_limits.max_mcu_temp_c));
+            trip(overTemperature(tr("Microcontroller"), c, m_limits.max_mcu_temp_c));
     }
 }
 

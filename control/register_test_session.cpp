@@ -18,6 +18,13 @@ constexpr int kWriteGraceMs = DriveLink::kHeartbeatTimeoutMs + 3000;
 /// prototype (REQ-TEST-11).
 constexpr int kSettleMs = 500;
 
+/// Whether the stator, degrees Celsius, is cool enough to go on; a temperature not
+/// read yet does not hold the run.
+bool cooledDown(double celsius, double limitC)
+{
+    return !(celsius > RegisterTestSession::kCoolDownFraction * limitC);
+}
+
 /// Registers are real32 on the wire, so a value typed with more digits than a float
 /// holds comes back slightly different and must not count as a change.
 bool sameValue(double a, double b)
@@ -36,6 +43,7 @@ RegisterTestSession::RegisterTestSession(DriveLink *link, BenchLink *bench, QObj
     , m_safety(new SafetyMonitor(link, bench, this))
 {
     connect(m_safety, &SafetyMonitor::tripped, this, &RegisterTestSession::abort);
+    connect(m_safety, &SafetyMonitor::overheated, this, &RegisterTestSession::pauseForCooling);
     connect(m_link, &DriveLink::registerRead, this, &RegisterTestSession::onRegisterRead);
     connect(m_link, &DriveLink::writeBatchFinished, this,
             &RegisterTestSession::onWriteBatchFinished);
@@ -59,6 +67,7 @@ RegisterTestSession::~RegisterTestSession() = default;
 void RegisterTestSession::setSafetyLimits(const SafetySettings &limits)
 {
     m_safety->setLimits(limits);
+    m_safety->setPauseOnOverheat(pausesForCooling());
     m_useIsOn = limits.use_is_on;
 }
 
@@ -114,8 +123,9 @@ void RegisterTestSession::startSession(quint8 nodeId, const QVector<RegisterTarg
     m_targets = targets;
     m_originals.clear();
     m_restore.clear();
-    m_configBatch = m_enableBatch = m_restoreBatch = m_disableBatch = -1;
+    m_configBatch = m_enableBatch = m_restoreBatch = m_disableBatch = m_coolBatch = -1;
     m_enableRequested = false;
+    m_offForCooling = false;
     m_restoreRetryPending = false;
     m_restoreRetried = false;
     m_restoreConfirmed = false;
@@ -166,6 +176,11 @@ void RegisterTestSession::onRegisterRead(quint8 nodeId, const QString &name,
         else if (name == QLatin1String(registers::kBusCurrent))
             m_busCurrent = value.toDouble();
         statusUpdated();
+    }
+    if (m_state == State::Cooling) {
+        if (ok && name == QLatin1String(registers::kTempStator))
+            checkCooling();
+        return;
     }
     if (m_state == State::Running)
         return;
@@ -322,6 +337,54 @@ void RegisterTestSession::onRestartWaitExpired()
                           .arg(kRestartWaitMs / 1000));
 }
 
+// --- cooling ------------------------------------------------------------------------
+
+void RegisterTestSession::pauseForCooling()
+{
+    // Only a running recording is paused: while the drive is being prepared the next
+    // reading, 20 ms later, finds it running, and a pause already under way or the
+    // finishing sequence have stopped the motion anyway.
+    if (m_state != State::Running)
+        return;
+    if (!pauseMotion()) {
+        // The recording had just reached its end.
+        finish(true, QString());
+        return;
+    }
+
+    m_link->sendMitCommand(m_nodeId, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+    if (switchesDrive()) {
+        m_offForCooling = true;
+        m_coolBatch = m_link->writeRegisters(
+                m_nodeId, {{QString::fromLatin1(registers::kIsOn), RegisterValue::fromBool(false)}});
+    }
+    setState(State::Cooling);
+    checkCooling();
+}
+
+void RegisterTestSession::checkCooling()
+{
+    const double limitC = m_safety->limits().max_stator_temp_c;
+    if (!cooledDown(m_temperature, limitC)) {
+        emit statusText(tr("Cooling down: stator %1 → %2 °C")
+                                .arg(m_temperature, 0, 'f', 1)
+                                .arg(kCoolDownFraction * limitC, 0, 'f', 1));
+        return;
+    }
+    // Waiting for is_on = false to be answered, or is_on = true already on its way.
+    if (m_coolBatch >= 0 || m_enableBatch >= 0)
+        return;
+
+    if (m_offForCooling) {
+        emit statusText(tr("Enabling the actuator..."));
+        m_enableBatch = m_link->writeRegisters(
+                m_nodeId, {{QString::fromLatin1(registers::kIsOn), RegisterValue::fromBool(true)}});
+        return;
+    }
+    m_link->sendMitCommand(m_nodeId, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+    startMotion();
+}
+
 // --- stop ---------------------------------------------------------------------------
 
 void RegisterTestSession::stop()
@@ -344,6 +407,15 @@ void RegisterTestSession::abort(const QString &reason)
             finish(false, reason);
         return;
     case State::Running:
+        finish(false, reason);
+        return;
+    case State::Cooling:
+        if (m_enableBatch >= 0) {
+            // The answer to is_on = true finishes the stop.
+            m_cancelRequested = true;
+            m_cancelReason = reason;
+            return;
+        }
         finish(false, reason);
         return;
     }
@@ -394,7 +466,8 @@ void RegisterTestSession::restoreRegisters()
 
 void RegisterTestSession::disable()
 {
-    if (m_enableRequested && m_link->isOpen()) {
+    // A drive switched off for a cooling pause is not switched off again.
+    if (m_enableRequested && !m_offForCooling && m_link->isOpen()) {
         m_disableBatch = m_link->writeRegisters(
                 m_nodeId, {{QString::fromLatin1(registers::kIsOn), RegisterValue::fromBool(false)}});
         return;
@@ -462,7 +535,7 @@ void RegisterTestSession::shutdown()
         releaseBrake();
         for (const auto &[name, value] : std::as_const(m_restore))
             m_link->writeRegisterNow(m_nodeId, name, value);
-        if (m_enableRequested) {
+        if (m_enableRequested && !m_offForCooling) {
             m_link->writeRegisterNow(m_nodeId, QString::fromLatin1(registers::kIsOn),
                                      RegisterValue::fromBool(false));
         }
@@ -475,7 +548,7 @@ void RegisterTestSession::shutdown()
     if (!m_restore.isEmpty() && !m_restoreConfirmed) {
         m_restoreError = restoreFailure(tr("The original registers were sent but not confirmed."));
     }
-    m_configBatch = m_enableBatch = m_restoreBatch = m_disableBatch = -1;
+    m_configBatch = m_enableBatch = m_restoreBatch = m_disableBatch = m_coolBatch = -1;
     m_step = Step::None;
     done();
 }
@@ -506,16 +579,33 @@ void RegisterTestSession::onWriteBatchFinished(quint8 nodeId, int batchId, bool 
         return;
     }
 
+    if (batchId == m_coolBatch) {
+        // A failure is let go: the drive already holds a zero command, and the firmware
+        // may restart on is_on = false.
+        m_coolBatch = -1;
+        if (m_state == State::Cooling)
+            checkCooling();
+        return;
+    }
+
     if (batchId == m_enableBatch) {
         m_enableBatch = -1;
+        if (ok)
+            m_offForCooling = false;
         if (m_cancelRequested) {
             finish(false, m_cancelReason);
             return;
         }
         if (!ok) {
-            prepareFailed(tr("The actuator could not be enabled (is_on): %1\n\nIf the actuator "
-                             "is not calibrated, calibrate it in VBDriveWizard first.")
-                                  .arg(error));
+            const QString reason =
+                    tr("The actuator could not be enabled (is_on): %1\n\nIf the actuator "
+                       "is not calibrated, calibrate it in VBDriveWizard first.")
+                            .arg(error);
+            // After a cooling pause there is no register write a restart could explain.
+            if (m_state == State::Cooling)
+                finish(false, reason);
+            else
+                prepareFailed(reason);
             return;
         }
         startMotion();

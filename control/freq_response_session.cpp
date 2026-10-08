@@ -6,15 +6,13 @@
 #include "core/units.h"
 #include "transport/drive_link.h"
 
-#include <cmath>
-
 namespace {
 /// Pause between the zero command and is_on = false (or the second zero command), as
 /// in the prototype (REQ-TEST-11).
 constexpr int kSettleMs = 500;
 
-/// Whether a temperature, degrees Celsius, is cool enough to go on; one not read yet
-/// does not hold the run.
+/// Whether the stator, degrees Celsius, is cool enough to go on; a temperature not
+/// read yet does not hold the run.
 bool cooledDown(double celsius, double limitC)
 {
     return !(celsius > FreqRespSession::kCoolDownFraction * limitC);
@@ -81,7 +79,6 @@ void FreqRespSession::start(quint8 nodeId, const FreqRespPlan &plan)
     m_cancelRequested = false;
     m_cancelReason.clear();
     m_temperature = TestSample::kNaN;
-    m_mcuTemperature = TestSample::kNaN;
     m_busVoltage = TestSample::kNaN;
 
     setState(State::Preparing);
@@ -109,18 +106,12 @@ void FreqRespSession::onRegisterRead(quint8 nodeId, const QString &name,
         return;
     // The 50 Hz status is held on the recording's 1 kHz grid (REQ-RATE-03). It is
     // followed from the start, so the first rows of the recording already have it.
-    if (name == QLatin1String(registers::kTempStator)) {
+    if (name == QLatin1String(registers::kTempStator))
         m_temperature = units::kelvinToCelsius(value.toDouble());
-    } else if (name == QLatin1String(registers::kTempMcu)) {
-        m_mcuTemperature = units::kelvinToCelsius(value.toDouble());
-        if (m_state == State::Cooling)
-            checkCooling();
-        return;
-    } else if (name == QLatin1String(registers::kBusVoltage)) {
+    else if (name == QLatin1String(registers::kBusVoltage))
         m_busVoltage = value.toDouble();
-    } else {
+    else
         return;
-    }
     if (m_worker)
         m_worker->setStatus(m_temperature, m_busVoltage);
     if (m_state == State::Cooling)
@@ -199,17 +190,10 @@ void FreqRespSession::pauseForCooling()
 void FreqRespSession::checkCooling()
 {
     const SafetySettings &limits = m_safety->limits();
-    if (!cooledDown(m_temperature, limits.max_stator_temp_c)
-        || !cooledDown(m_mcuTemperature, limits.max_mcu_temp_c)) {
-        const auto reading = [](double celsius, double limitC) {
-            return tr("%1 → %2 °C")
-                    .arg(std::isfinite(celsius) ? QString::number(celsius, 'f', 1)
-                                                : QStringLiteral("—"))
-                    .arg(kCoolDownFraction * limitC, 0, 'f', 1);
-        };
-        emit statusText(tr("Cooling down: stator %1, microcontroller %2")
-                                .arg(reading(m_temperature, limits.max_stator_temp_c),
-                                     reading(m_mcuTemperature, limits.max_mcu_temp_c)));
+    if (!cooledDown(m_temperature, limits.max_stator_temp_c)) {
+        emit statusText(tr("Cooling down: stator %1 → %2 °C")
+                                .arg(m_temperature, 0, 'f', 1)
+                                .arg(kCoolDownFraction * limits.max_stator_temp_c, 0, 'f', 1));
         return;
     }
     // Waiting for is_on = false to be answered, or is_on = true already on its way.

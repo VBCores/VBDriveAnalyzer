@@ -45,6 +45,9 @@ struct GetKtRun
 ///
 /// The DYN-200 torque is what the test measures, so the run is stopped when the
 /// torque sensor goes away.
+///
+/// A stator over its limit pauses the run for cooling (RegisterTestSession), and the
+/// step it cut short is recorded again from its start.
 class GetKtSession : public RegisterTestSession
 {
     Q_OBJECT
@@ -67,12 +70,20 @@ protected:
     void collectSamples() override;
     void emitFinished() override;
     void statusUpdated() override;
+    bool pausesForCooling() const override { return true; }
+    bool pauseMotion() override;
 
 private:
     void onBenchAvailabilityChanged(bool brake, bool sensor);
 
+    /// Joins the worker, if there is one, and adds its rows to the run - only those
+    /// before step `keepBefore`.
+    void takeWorkerSamples(int keepBefore);
+
     std::unique_ptr<GetKtWorker> m_worker;
     GetKtRun m_run;
+    /// The step the next worker starts with.
+    int m_resumeStep = 0;
 };
 
 Q_DECLARE_METATYPE(GetKtRun)

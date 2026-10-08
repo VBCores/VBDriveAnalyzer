@@ -650,6 +650,9 @@ private:
     /// The latest reading shown under the Get k_t status line.
     TelemetrySample m_getKtLiveSample;
     bool m_getKtLiveDirty = false;
+    /// The live plot's clock restarts when the recording first starts, not on the
+    /// resume after a cooling pause.
+    bool m_getKtClockPending = false;
 
     /// Each stage of a Performance test is a run of its own.
     PerformanceSession *m_perfSession = nullptr;

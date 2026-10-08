@@ -40,6 +40,12 @@ class SafetyMonitor;
 ///
 /// A subclass owns the command thread: it starts it in startMotion(), joins it in
 /// collectSamples() and hands its run over in emitFinished().
+///
+/// A subclass that pausesForCooling() is not stopped by a stator over its limit but
+/// paused: the thread is joined (pauseMotion()), the drive gets a zero command (and
+/// is_on = false), and once the stator is back to kCoolDownFraction of its limit
+/// startMotion() goes on with the step that was cut short. The microcontroller limit
+/// still ends the run.
 class RegisterTestSession : public QObject
 {
     Q_OBJECT
@@ -49,8 +55,13 @@ public:
         Idle,
         Preparing, ///< reading and writing registers, enabling the drive
         Running,   ///< the 1 kHz recording
+        Cooling,   ///< paused until the stator has cooled down, then is_on = true
         Finishing, ///< zero command, register restore, is_on = false
     };
+
+    /// A run paused by over-temperature goes on once the stator has dropped to this
+    /// fraction of its limit, in degrees Celsius.
+    static constexpr double kCoolDownFraction = 0.7;
 
     /// A register and the value the run needs in it.
     using RegisterTarget = QPair<QString, double>;
@@ -63,6 +74,8 @@ public:
 
     State state() const { return m_state; }
     bool isActive() const { return m_state != State::Idle; }
+    /// Running, or paused for cooling in the middle of the run.
+    bool isRunPhase() const { return m_state == State::Running || m_state == State::Cooling; }
     quint8 nodeId() const { return m_nodeId; }
 
     void setSafetyLimits(const SafetySettings &limits);
@@ -109,6 +122,13 @@ protected:
     /// not relies on the drive being on already, starts with a zero MIT command and is
     /// stopped by the zero command alone.
     virtual bool switchesDrive() const { return m_runUsesIsOn; }
+    /// Whether a stator over its limit pauses the run rather than ending it.
+    virtual bool pausesForCooling() const { return false; }
+    /// Joins the command thread for a cooling pause and keeps what it recorded before
+    /// the step it cut short, so that the next startMotion() runs that step again.
+    /// False when the recording had already reached its end. Only called when
+    /// pausesForCooling().
+    virtual bool pauseMotion() { return false; }
 
     void setRunning();
     /// Begins the finishing sequence. `completed` is true only when the recording
@@ -153,6 +173,10 @@ private:
     void onWriteBatchFinished(quint8 nodeId, int batchId, bool ok, const QString &error);
     void onDeviceLost(quint8 nodeId);
     void onDeviceReappeared(quint8 nodeId);
+    /// Stops the motion at a stator over-temperature and lets the drive cool down.
+    void pauseForCooling();
+    /// While cooling: the status line, and the resume once the stator is cool.
+    void checkCooling();
 
     QStringList targetNames() const;
     void readRegisters(Step step);
@@ -194,7 +218,10 @@ private:
     int m_enableBatch = -1;
     int m_restoreBatch = -1;
     int m_disableBatch = -1;
+    int m_coolBatch = -1; ///< is_on = false at the start of a cooling pause
     bool m_enableRequested = false;
+    /// is_on = false was written for the cooling pause and is_on = true not yet.
+    bool m_offForCooling = false;
     /// SafetySettings::use_is_on, and its value for the run in progress.
     bool m_useIsOn = false;
     bool m_runUsesIsOn = false;

@@ -1712,7 +1712,7 @@ void MainWindow::onTelemetry(quint8 nodeId, const TelemetryBatch &samples)
         m_bwLiveSample = samples.last();
         m_bwLiveDirty = true;
     }
-    if (m_getKtSession->state() == GetKtSession::State::Running) {
+    if (m_getKtSession->isRunPhase()) {
         m_getKtPlot->appendTelemetry(samples);
         m_getKtLiveSample = samples.last();
         m_getKtLiveDirty = true;
@@ -1743,7 +1743,7 @@ void MainWindow::feedLivePlotStatus(const QString &name, const RegisterValue &va
         m_freqRespPlot->appendStatus(status);
     if (m_bwSession->isRunPhase())
         m_bwPlot->appendStatus(status);
-    if (m_getKtSession->state() == GetKtSession::State::Running)
+    if (m_getKtSession->isRunPhase())
         m_getKtPlot->appendStatus(status);
     if (m_perfSession->state() == PerformanceSession::State::Running)
         m_perfPlot->appendStatus(status);
@@ -2151,6 +2151,7 @@ void MainWindow::onTrajRespStateChanged()
         // time column of transient_response.csv. The worker starts right after this.
         m_trajRespPlot->restartClock();
         break;
+    case TrajRespSession::State::Cooling: // Trajectory Response does not pause
     case TrajRespSession::State::Idle:
         break;
     }
@@ -3402,15 +3403,18 @@ void MainWindow::onGetKtStateChanged()
     switch (m_getKtSession->state()) {
     case GetKtSession::State::Preparing:
         setGetKtStatus(tr("Preparing..."));
+        m_getKtClockPending = true;
         break;
     case GetKtSession::State::Finishing:
         setGetKtStatus(tr("Finishing..."));
         break;
     case GetKtSession::State::Running:
-        // The time axis counts from the start of the recording. The worker starts
-        // right after this.
-        m_getKtPlot->restartClock();
+        // The time axis counts from the start of the recording, and goes on through
+        // the pauses for cooling. The worker starts right after this.
+        if (std::exchange(m_getKtClockPending, false))
+            m_getKtPlot->restartClock();
         break;
+    case GetKtSession::State::Cooling: // the session reports the temperature
     case GetKtSession::State::Idle:
         break;
     }
@@ -3973,6 +3977,7 @@ void MainWindow::onPerfStateChanged()
         // after this.
         m_perfPlot->restartClock();
         break;
+    case PerformanceSession::State::Cooling: // Performance does not pause
     case PerformanceSession::State::Idle:
         break;
     }
@@ -5552,7 +5557,7 @@ void MainWindow::onBenchSamples(const BenchBatch &samples)
     m_liveTestPlot->appendBench(samples);
     if (m_trajSession->state() == TrajRespSession::State::Running)
         m_trajRespPlot->appendBench(samples);
-    if (m_getKtSession->state() == GetKtSession::State::Running)
+    if (m_getKtSession->isRunPhase())
         m_getKtPlot->appendBench(samples);
     if (m_perfSession->state() == PerformanceSession::State::Running)
         m_perfPlot->appendBench(samples);

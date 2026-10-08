@@ -4,6 +4,9 @@
 #include "core/drive_registers.h"
 #include "transport/bench_link.h"
 
+#include <algorithm>
+#include <iterator>
+
 GetKtSession::GetKtSession(DriveLink *link, BenchLink *bench, QObject *parent)
     : RegisterTestSession(link, bench, parent)
 {
@@ -25,6 +28,7 @@ void GetKtSession::start(quint8 nodeId, const GetKtSpec &spec)
         return;
     m_run = GetKtRun{};
     m_run.spec = spec;
+    m_resumeStep = 0;
     startSession(nodeId, {{QString::fromLatin1(registers::kTorqueConstant), GetKtSpec::kRunKt}});
 }
 
@@ -37,13 +41,14 @@ void GetKtSession::statusUpdated()
 void GetKtSession::onBenchAvailabilityChanged(bool brake, bool sensor)
 {
     Q_UNUSED(brake);
-    if (!sensor && (state() == State::Preparing || state() == State::Running))
+    if (!sensor && (state() == State::Preparing || isRunPhase()))
         abort(tr("The torque sensor stopped sending, and the test cannot measure without it."));
 }
 
 void GetKtSession::startMotion()
 {
-    m_worker = std::make_unique<GetKtWorker>(m_nodeId, m_link, m_bench, m_run.spec);
+    m_worker = std::make_unique<GetKtWorker>(m_nodeId, m_link, m_bench, m_run.spec,
+                                             m_resumeStep);
     m_worker->setStatus(m_temperature, m_busVoltage, m_busCurrent);
     // Queued signals from a worker already stopped may still arrive; the state checks
     // below drop them.
@@ -74,12 +79,38 @@ void GetKtSession::startMotion()
 
 void GetKtSession::collectSamples()
 {
+    takeWorkerSamples(m_run.spec.stepCount());
+}
+
+bool GetKtSession::pauseMotion()
+{
+    if (!m_worker)
+        return false;
+    m_worker->stop();
+    m_resumeStep = m_worker->nextStep();
+    // The step the pause cut short is recorded again from its start.
+    takeWorkerSamples(m_resumeStep);
+    return m_resumeStep < m_run.spec.stepCount();
+}
+
+void GetKtSession::takeWorkerSamples(int keepBefore)
+{
     if (!m_worker)
         return;
     // Joins the thread, so no command can follow a zero one sent after this.
     m_worker->stop();
-    m_run.samples = m_worker->takeSamples();
+    TestSamples samples = m_worker->takeSamples();
     m_worker.reset();
+    if (keepBefore < m_run.spec.stepCount()) {
+        const double end = keepBefore * GetKtSpec::stepDuration();
+        samples.erase(std::find_if(samples.begin(), samples.end(),
+                                   [end](const TestSample &s) { return s.t >= end; }),
+                      samples.end());
+    }
+    // The rows recorded before a cooling pause are already there, on the same time
+    // axis.
+    m_run.samples.insert(m_run.samples.end(), std::make_move_iterator(samples.begin()),
+                         std::make_move_iterator(samples.end()));
 }
 
 void GetKtSession::emitFinished()

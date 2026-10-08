@@ -31,9 +31,10 @@ public:
 
     void setLimits(const SafetySettings &limits) { m_limits = limits; }
     const SafetySettings &limits() const { return m_limits; }
-    /// With this on, a temperature over its limit is reported by overheated() instead of
-    /// tripped(), on every reading while it lasts, and the monitor stays armed: the
-    /// session pauses the run until the drive has cooled down.
+    /// With this on, a stator temperature over its limit is reported by overheated()
+    /// instead of tripped(), on every reading while it lasts, and the monitor stays
+    /// armed: the session pauses the run until the stator has cooled down. The
+    /// microcontroller limit still trips.
     void setPauseOnOverheat(bool on) { m_pauseOnOverheat = on; }
 
     /// Starts watching `nodeId`. A monitor that has tripped stays quiet until it is
@@ -50,7 +51,7 @@ public:
 
 signals:
     void tripped(const QString &reason);
-    /// A temperature over its limit, when setPauseOnOverheat() is on.
+    /// A stator temperature over its limit, when setPauseOnOverheat() is on.
     void overheated(const QString &reason);
 
 private:

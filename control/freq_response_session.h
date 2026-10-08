@@ -47,10 +47,10 @@ struct FreqRespRun
 /// brake is released and is_on = false is written. With SafetySettings::use_is_on off,
 /// an all-zero MIT command takes the place of each is_on write.
 ///
-/// A temperature over its limit does not end the run but pauses it: the sine stops,
-/// the drive gets a zero command (and is_on = false), and once every temperature is
+/// A stator temperature over its limit does not end the run but pauses it: the sine
+/// stops, the drive gets a zero command (and is_on = false), and once the stator is
 /// back to kCoolDownFraction of its limit the run goes on with the step it was in,
-/// recorded again from its start.
+/// recorded again from its start. The microcontroller limit still ends the run.
 class FreqRespSession : public QObject
 {
     Q_OBJECT
@@ -64,8 +64,8 @@ public:
         Finishing, ///< zero command, is_on = false
     };
 
-    /// A run paused by over-temperature goes on once every temperature has dropped to
-    /// this fraction of its limit, in degrees Celsius.
+    /// A run paused by over-temperature goes on once the stator has dropped to this
+    /// fraction of its limit, in degrees Celsius.
     static constexpr double kCoolDownFraction = 0.7;
 
     explicit FreqRespSession(DriveLink *link, QObject *parent = nullptr);
@@ -111,8 +111,7 @@ private:
     void onWriteBatchFinished(quint8 nodeId, int batchId, bool ok, const QString &error);
 
     void startMotion();
-    /// Stops the sine at an over-temperature and lets the drive cool down. The
-    /// readings in the status line tell which temperature is too high.
+    /// Stops the sine at a stator over-temperature and lets the drive cool down.
     void pauseForCooling();
     /// While cooling: the status line, and the resume once the drive is cool.
     void checkCooling();
@@ -154,7 +153,6 @@ private:
 
     /// Latest status readings of the drive, degrees Celsius and volts.
     double m_temperature = TestSample::kNaN;
-    double m_mcuTemperature = TestSample::kNaN;
     double m_busVoltage = TestSample::kNaN;
 };
 
