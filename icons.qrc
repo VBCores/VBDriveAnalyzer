@@ -4,9 +4,11 @@
         <file alias="chevron_down_white.svg">icons/chevron_down_white.svg</file>
         <file alias="chevron_right_white.svg">icons/chevron_right_white.svg</file>
         <file alias="close_white.svg">icons/close_white.svg</file>
+        <file alias="crosshair_white.svg">icons/crosshair_white.svg</file>
         <file alias="flag_china.png">icons/flag_china.png</file>
         <file alias="flag_russia.png">icons/flag_russia.png</file>
         <file alias="flag_uk.png">icons/flag_uk.png</file>
+        <file alias="home_white.svg">icons/home_white.svg</file>
         <file alias="icon.png">icons/icon.png</file>
         <file alias="pause_white.svg">icons/pause_white.svg</file>
         <file alias="play_white.svg">icons/play_white.svg</file>
@@ -18,6 +20,7 @@
         <file alias="ready_white.svg">icons/ready_white.svg</file>
         <file alias="refresh_white.svg">icons/refresh_white.svg</file>
         <file alias="restore.svg">icons/restore.svg</file>
+        <file alias="save_white.svg">icons/save_white.svg</file>
         <file alias="settings_white.svg">icons/settings_white.svg</file>
         <file alias="spin_down_dark_disabled.svg">icons/spin_down_dark_disabled.svg</file>
         <file alias="spin_down_dark.svg">icons/spin_down_dark.svg</file>

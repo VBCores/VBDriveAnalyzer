@@ -15,10 +15,13 @@ namespace {
 constexpr int kSetpointReportHz = 100;
 } // namespace
 
-FreqRespWorker::FreqRespWorker(quint8 nodeId, DriveLink *link, const FreqRespPlan &plan)
+FreqRespWorker::FreqRespWorker(quint8 nodeId, DriveLink *link, const FreqRespPlan &plan,
+                               FreqRespPosition from)
     : m_nodeId(nodeId)
     , m_link(link)
     , m_plan(plan)
+    , m_from(from)
+    , m_next(from)
 {
     moveToThread(&m_thread);
     connect(&m_thread, &QThread::started, this, &FreqRespWorker::run);
@@ -34,6 +37,7 @@ void FreqRespWorker::start()
     if (m_thread.isRunning())
         return;
     m_stopRequested.store(false);
+    m_next = m_from;
     m_steps.clear();
     m_steps.reserve(static_cast<size_t>(m_plan.totalSteps()));
     m_thread.start(); // run() raises its own priority
@@ -70,10 +74,15 @@ void FreqRespWorker::run()
 {
     cycle_timing::enterRealtime();
     const int sweeps = static_cast<int>(m_plan.sweeps.size());
-    for (int s = 0; s < sweeps; ++s) {
+    for (int s = qMax(0, m_from.sweep); s < sweeps; ++s) {
         const FreqRespSpec &spec = m_plan.sweeps[static_cast<size_t>(s)];
         const int count = static_cast<int>(spec.frequencies.size());
-        for (int i = 0; i < count; ++i) {
+        const int first = s == m_from.sweep ? qMax(0, m_from.index) : 0;
+        m_next = {s, first};
+        if (first < count && !settle(spec))
+            return;
+        for (int i = first; i < count; ++i) {
+            m_next = {s, i};
             if (m_stopRequested.load(std::memory_order_relaxed))
                 return;
             bool finished = false;
@@ -81,6 +90,7 @@ void FreqRespWorker::run()
                     runStep(spec, s, i, spec.frequencies[static_cast<size_t>(i)], &finished);
             if (!finished)
                 return;
+            m_next = {s, i + 1};
             // The early exit belongs to this sweep alone: the next one starts again from
             // its first frequency (REQ-BW-04).
             if (m_plan.stopBelowBandwidth && point.amplitudeRatio
@@ -89,6 +99,7 @@ void FreqRespWorker::run()
             }
         }
     }
+    m_next = {sweeps, 0};
     emit completed();
 }
 
@@ -190,7 +201,7 @@ FreqRespPoint FreqRespWorker::runStep(const FreqRespSpec &spec, int sweep, int i
     const FreqRespPoint point = step.point;
     // A step stopped before its sine began has nothing worth keeping.
     const bool worthKeeping = !step.samples.empty()
-            && (*finished || step.samples.back().t > FreqRespSpec::kIdleS);
+            && (*finished || step.samples.back().t > FreqRespSpec::kLeadS);
     if (!m_plan.keepSamples) {
         // Hundreds of sweeps would not fit in memory with their recordings.
         step.samples.clear();
@@ -201,6 +212,49 @@ FreqRespPoint FreqRespWorker::runStep(const FreqRespSpec &spec, int sweep, int i
     if (*finished)
         emit stepFinished(sweep, index, point);
     return point;
+}
+
+bool FreqRespWorker::settle(const FreqRespSpec &spec)
+{
+    using clock = std::chrono::steady_clock;
+    const auto period = std::chrono::nanoseconds(1'000'000'000LL / kRateHz);
+    const int reportEvery = qMax(1, kRateHz / kSetpointReportHz);
+    const TrajectoryOutput hold =
+            test_recording::command(spec.ref, spec.kp, spec.kd, test_recording::Reference{});
+
+    const auto start = clock::now();
+    auto nextDeadline = start;
+    TrajectoryBatch batch;
+    batch.reserve(reportEvery);
+    bool finished = false;
+
+    while (!m_stopRequested.load(std::memory_order_relaxed)) {
+        nextDeadline += period;
+
+        const auto stepTime = clock::now();
+        if (std::chrono::duration<double>(stepTime - start).count() > FreqRespSpec::kSettleS) {
+            finished = true;
+            break;
+        }
+
+        TrajectoryOutput output = hold;
+        output.t_us =
+                std::chrono::duration_cast<std::chrono::microseconds>(stepTime.time_since_epoch())
+                        .count();
+        sendHold(spec);
+
+        batch.push_back(output);
+        if (batch.size() >= reportEvery) {
+            emit setpointsProduced(batch);
+            batch.clear();
+        }
+
+        cycle_timing::waitForNextCycle(&nextDeadline, stepTime, period);
+    }
+
+    if (!batch.isEmpty())
+        emit setpointsProduced(batch);
+    return finished;
 }
 
 void FreqRespWorker::sendHold(const FreqRespSpec &spec)

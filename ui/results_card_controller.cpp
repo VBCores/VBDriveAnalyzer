@@ -285,6 +285,7 @@ void ResultsCardController::showPicture(const PlotKind &kind, const storage::Csv
     } else {
         m_plot->setAxisLabels(picture.xLabel, picture.yLabels, picture.keyColumn);
         m_plot->setValueAxes(picture.axisLabels);
+        m_plot->setValueScales(picture.valueScales);
         m_plot->setSeries(picture.series);
     }
     QString message;

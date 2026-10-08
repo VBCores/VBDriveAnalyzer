@@ -48,8 +48,8 @@ FreqRespPoint analyzeFreqRespStep(const FreqRespSpec &spec, double frequency,
     // From the end of the transient periods to the end of the recording, cut to whole
     // periods: an interrupted step keeps what it covers.
     const double period = 1.0 / frequency;
-    const double start = FreqRespSpec::kIdleS + FreqRespSpec::kTransientPeriods * period;
-    const double end = std::min(FreqRespSpec::kIdleS + FreqRespSpec::kPeriods * period,
+    const double start = FreqRespSpec::kLeadS + FreqRespSpec::kTransientPeriods * period;
+    const double end = std::min(FreqRespSpec::kLeadS + FreqRespSpec::kPeriods * period,
                                 samples.back().t);
     const double periods = std::floor((end - start) / period + 1e-6);
     if (periods < 1.0)

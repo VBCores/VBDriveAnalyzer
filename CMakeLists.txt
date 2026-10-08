@@ -147,6 +147,8 @@ set(PROJECT_SOURCES
     ui/live_plot_controller.h
     ui/metric_names.cpp
     ui/metric_names.h
+    ui/plot_crosshair.cpp
+    ui/plot_crosshair.h
     ui/plot_export.cpp
     ui/plot_export.h
     ui/plot_legend_toggle.cpp

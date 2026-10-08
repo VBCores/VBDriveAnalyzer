@@ -1,6 +1,7 @@
 #include "ui/result_plot_controller.h"
 
 #include "third_party/qcustomplot/qcustomplot.h"
+#include "ui/plot_crosshair.h"
 #include "ui/plot_legend_toggle.h"
 #include "ui/plot_pan.h"
 #include "ui/theme_manager.h"
@@ -176,6 +177,7 @@ void ResultPlotController::setupPlot(QWidget *hostWidget)
     m_measure->setEnabled(true);
     connect(m_measure, &PlotMeasurementTool::measurementChanged, this,
             &ResultPlotController::measurementChanged);
+    m_crosshair = new PlotCrosshairTool(m_plot, this);
     connect(m_plot, &QCustomPlot::mouseDoubleClick, this,
             &ResultPlotController::onMouseDoubleClick);
     auto *legendToggle = new PlotLegendToggle(m_plot, this);
@@ -253,6 +255,7 @@ void ResultPlotController::retranslate()
     }
     // Stacked panels share the X axis, which is named once, under the lowest.
     m_plot->xAxis->setLabel(m_lowerRect ? QString() : m_xLabel);
+    m_crosshair->setKeyName(m_xLabel);
     if (m_valueAxes.isEmpty()) {
         m_plot->yAxis->setLabel(m_yLabels.value(0));
     } else {
@@ -279,6 +282,7 @@ void ResultPlotController::setAxisLabels(const QString &xLabel, const QStringLis
     m_yLabels = yLabels;
     m_keyColumn = keyColumn;
     m_valueAxes.clear();
+    m_valueScales.clear();
     retranslate();
 }
 
@@ -286,6 +290,11 @@ void ResultPlotController::setValueAxes(const QStringList &labels)
 {
     m_valueAxes = labels.size() > 1 ? labels.mid(0, 4) : QStringList();
     retranslate();
+}
+
+void ResultPlotController::setValueScales(const QVector<ValueScale> &scales)
+{
+    m_valueScales = scales;
 }
 
 QCPAxis *ResultPlotController::valueAxis(int index) const
@@ -349,6 +358,8 @@ QCPAxisRect *ResultPlotController::panelRect(int panel) const
 
 void ResultPlotController::removeGraphs()
 {
+    // The crosshair's markers point at the graphs, so it lets go of them first.
+    m_crosshair->clear();
     // Graph by graph rather than clearGraphs(): the measuring markers are a graph too.
     for (QCPGraph *graph : std::as_const(m_graphs))
         m_plot->removeGraph(graph);
@@ -453,6 +464,7 @@ void ResultPlotController::applyPens(const QString &theme)
 
     applyMapPens(theme);
     m_measure->applyTheme(theme);
+    m_crosshair->applyTheme(theme, m_settings.plot_font_size);
     m_message->setColor(ThemeManager::foregroundColor(theme));
     QFont font = m_message->font();
     font.setPointSize(m_settings.plot_font_size + 1);
@@ -519,6 +531,9 @@ void ResultPlotController::setSeries(const QVector<Series> &series)
         const int key = hiddenKey(one);
         graph->setVisible(one.guide || legendCount < 2 || !listed.contains(key)
                           || !m_hidden.contains(key));
+        // A level is not data to read out.
+        if (!one.guide)
+            m_crosshair->addGraph(graph);
         m_graphs.push_back(graph);
     }
 
@@ -601,6 +616,17 @@ void ResultPlotController::rescaleAxes()
             panelRect(panel)->axis(QCPAxis::atBottom)->setRange(padded(keys, markers));
     }
     for (int i = 0; i < axes.size(); ++i) {
+        if (i < m_valueScales.size()) {
+            const ValueScale &scale = m_valueScales.at(i);
+            if (!haveValues.at(i) && !(scale.lower && scale.upper))
+                continue;
+            const QCPRange range(scale.lower.value_or(values.at(i).lower - scale.margin),
+                                 scale.upper.value_or(values.at(i).upper + scale.margin));
+            if (range.upper > range.lower) {
+                axes.at(i)->setRange(range);
+                continue;
+            }
+        }
         if (haveValues.at(i))
             axes.at(i)->setRange(padded(values.at(i), true));
     }
@@ -612,6 +638,17 @@ void ResultPlotController::resetView()
         return;
     rescaleAxes();
     m_plot->replot(QCustomPlot::rpQueuedReplot);
+}
+
+void ResultPlotController::setCrosshairEnabled(bool enabled)
+{
+    if (m_initialized)
+        m_crosshair->setEnabled(enabled);
+}
+
+bool ResultPlotController::isCrosshairEnabled() const
+{
+    return m_initialized && m_crosshair->isEnabled();
 }
 
 void ResultPlotController::onMouseDoubleClick(QMouseEvent *event)
@@ -674,11 +711,16 @@ bool ResultPlotController::saveImage(const QString &filePath, plot_export::Image
             *error = tr("The plot is not initialised.");
         return false;
     }
-    // The series pens, and axes coloured after them, follow the theme too; plot_export
-    // only restyles the chrome.
-    return plot_export::saveImage(m_plot, filePath, format, exportTheme, m_theme,
-                                  m_settings.plot_font_size, dpi, error,
-                                  [this](const QString &theme) { applyPens(theme); });
+    // Exported without the cursor line, which is not part of the data. The series
+    // pens, and axes coloured after them, follow the theme too; plot_export only
+    // restyles the chrome.
+    const bool crosshair = m_crosshair->isEnabled();
+    m_crosshair->setEnabled(false);
+    const bool ok = plot_export::saveImage(m_plot, filePath, format, exportTheme, m_theme,
+                                           m_settings.plot_font_size, dpi, error,
+                                           [this](const QString &theme) { applyPens(theme); });
+    m_crosshair->setEnabled(crosshair);
+    return ok;
 }
 
 bool ResultPlotController::save(const QString &filePath, const SaveFileDialog::Options &options,

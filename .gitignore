@@ -1,7 +1,7 @@
 .vscode/
 .claude/
 build/
-# documents/
+documents/
 recent_tests/
 prototype/
 

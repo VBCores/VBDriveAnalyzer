@@ -3,6 +3,7 @@
 
 #include "app_types.h"
 #include "control/freq_response.h"
+#include "control/freq_response_worker.h"
 #include "control/trajectory.h"
 #include "core/register_value.h"
 
@@ -16,7 +17,6 @@
 #include <vector>
 
 class DriveLink;
-class FreqRespWorker;
 class SafetyMonitor;
 
 /// Everything a finished - or interrupted - plan hands over for analysis and saving.
@@ -46,6 +46,11 @@ struct FreqRespRun
 /// command thread is joined, a zero command is sent, the drive gets half a second, the
 /// brake is released and is_on = false is written. With SafetySettings::use_is_on off,
 /// an all-zero MIT command takes the place of each is_on write.
+///
+/// A temperature over its limit does not end the run but pauses it: the sine stops,
+/// the drive gets a zero command (and is_on = false), and once every temperature is
+/// back to kCoolDownFraction of its limit the run goes on with the step it was in,
+/// recorded again from its start.
 class FreqRespSession : public QObject
 {
     Q_OBJECT
@@ -55,14 +60,21 @@ public:
         Idle,
         Preparing, ///< enabling the drive
         Running,   ///< the sweep
+        Cooling,   ///< paused until the drive has cooled down, then is_on = true
         Finishing, ///< zero command, is_on = false
     };
+
+    /// A run paused by over-temperature goes on once every temperature has dropped to
+    /// this fraction of its limit, in degrees Celsius.
+    static constexpr double kCoolDownFraction = 0.7;
 
     explicit FreqRespSession(DriveLink *link, QObject *parent = nullptr);
     ~FreqRespSession() override;
 
     State state() const { return m_state; }
     bool isActive() const { return m_state != State::Idle; }
+    /// Running, or paused for cooling in the middle of the run.
+    bool isRunPhase() const { return m_state == State::Running || m_state == State::Cooling; }
     quint8 nodeId() const { return m_run.nodeId; }
 
     void setSafetyLimits(const SafetySettings &limits);
@@ -99,10 +111,18 @@ private:
     void onWriteBatchFinished(quint8 nodeId, int batchId, bool ok, const QString &error);
 
     void startMotion();
+    /// Stops the sine at an over-temperature and lets the drive cool down. The
+    /// readings in the status line tell which temperature is too high.
+    void pauseForCooling();
+    /// While cooling: the status line, and the resume once the drive is cool.
+    void checkCooling();
     /// Begins the finishing sequence. `completed` is true only when every step was
     /// done; `failure` is empty for a normal end or the user's Stop.
     void finish(bool completed, const QString &failure);
     void releaseMotion();
+    /// Joins the worker, if there is one, adds its steps to the run - without one cut
+    /// short when `dropPartial` - and notes where to resume.
+    void takeWorkerSteps(bool dropPartial = false);
     /// After the settling pause: the brake, then is_on = false, or the zero command
     /// once more when is_on was not written.
     void disable();
@@ -118,10 +138,15 @@ private:
     FreqRespRun m_run;
     int m_enableBatch = -1;
     int m_disableBatch = -1;
+    int m_coolBatch = -1; ///< is_on = false at the start of a cooling pause
     bool m_enableRequested = false;
     /// SafetySettings::use_is_on.
     bool m_useIsOn = false;
     bool m_motionStarted = false;
+    /// is_on = false was written for the cooling pause and is_on = true not yet.
+    bool m_offForCooling = false;
+    /// The step the next worker starts with.
+    FreqRespPosition m_resumeAt;
     /// Stop was asked for while is_on = true was in flight.
     bool m_cancelRequested = false;
     QString m_cancelReason;
@@ -129,6 +154,7 @@ private:
 
     /// Latest status readings of the drive, degrees Celsius and volts.
     double m_temperature = TestSample::kNaN;
+    double m_mcuTemperature = TestSample::kNaN;
     double m_busVoltage = TestSample::kNaN;
 };
 

@@ -28,9 +28,9 @@ QString freqRespStepFile(int index);
 
 /// Creates the test folder under `root` and writes params.yaml, freq_response.csv and
 /// one freq_resp_<n>.csv per step into it. The summary holds the finished steps; a
-/// step cut short is recorded too, but has no row there. A recording keeps what came
-/// after the pause, its time counted from the start of the sine, one row in every
-/// 1000 / `logRateHz` of the 1 kHz loop. On failure the folder is removed again and
+/// step cut short is recorded too, but has no row there. A recording keeps the sine
+/// with the pauses around it, its time counted from the start of the sine, one row in
+/// every 1000 / `logRateHz` of the 1 kHz loop. On failure the folder is removed again and
 /// `error` says why. Returns the folder's path.
 QString saveFreqResp(const QString &root, const FreqRespRecord &record,
                      const std::vector<FreqRespStep> &steps, int logRateHz, QString *error);

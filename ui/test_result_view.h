@@ -37,6 +37,9 @@ struct PlotPicture
     /// The Y axes of the upper panel when it has several, from the first on the
     /// left (ResultPlotController::setValueAxes()); empty for one.
     QStringList axisLabels;
+    /// How the Y axes are fitted (ResultPlotController::setValueScales()); empty
+    /// for fitting them to the data.
+    QVector<ResultPlotController::ValueScale> valueScales;
     QString keyColumn;
     /// Follows the X numbers of the measurement read-out, e.g. " s".
     QString xSuffix;

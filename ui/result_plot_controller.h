@@ -14,6 +14,8 @@
 #include <QStringList>
 #include <QVector>
 
+#include <optional>
+
 QT_BEGIN_NAMESPACE
 class QMouseEvent;
 class QVBoxLayout;
@@ -30,6 +32,7 @@ class QCPItemText;
 class QCPMarginGroup;
 class QCPTextElement;
 class QCustomPlot;
+class PlotCrosshairTool;
 
 /// The chart on the results card and in compare mode.
 ///
@@ -47,6 +50,7 @@ class QCustomPlot;
 /// time: the wheel zooms, a rectangle drawn with the left button zooms into it,
 /// dragging with the right button held down pans, a
 /// click picks a point to measure, and a double click brings the whole data back.
+/// The crosshair reads the curves out under the cursor; see PlotCrosshairTool.
 class ResultPlotController : public QObject
 {
     Q_OBJECT
@@ -119,6 +123,16 @@ public:
         int dataset = 0;
     };
 
+    /// How a Y axis is fitted to the data, for quantities with a natural span, e.g.
+    /// the phase of a Bode plot. A bound left out follows the curves on show,
+    /// `margin` beyond them.
+    struct ValueScale
+    {
+        std::optional<double> lower;
+        std::optional<double> upper;
+        double margin = 0.0;
+    };
+
     explicit ResultPlotController(QObject *parent = nullptr);
 
     /// Builds the chart inside the placeholder widget from mainwindow.ui.
@@ -149,6 +163,11 @@ public:
     /// setAxisLabels(), which goes back to one axis; takes effect with the next
     /// setSeries(). A click measures against the first axis.
     void setValueAxes(const QStringList &labels);
+    /// How each Y axis is fitted: those of setValueAxes() on the upper panel (one
+    /// when there are none), then the lower panel's. An axis without one fits the
+    /// data. Call after setAxisLabels(), which clears them; takes effect with the
+    /// next setSeries() and on every reset of the view.
+    void setValueScales(const QVector<ValueScale> &scales);
 
     /// Compare mode: each test gets one colour for all its curves, and the role
     /// only sets the line style (reference dashed, a further measurement dotted).
@@ -167,6 +186,10 @@ public:
     void setMessage(const QString &text);
     /// Fits the axes to the data again after zooming.
     void resetView();
+    /// Marks where a vertical line under the cursor crosses the curves; see
+    /// PlotCrosshairTool. Off by default. A colour map has no curves to mark.
+    void setCrosshairEnabled(bool enabled);
+    bool isCrosshairEnabled() const;
 
     const PlotMeasurement &measurement() const;
     void clearMeasurement();
@@ -212,6 +235,7 @@ private:
     QVBoxLayout *m_layout = nullptr;
     QCPItemText *m_message = nullptr;
     PlotMeasurementTool *m_measure = nullptr;
+    PlotCrosshairTool *m_crosshair = nullptr;
     QVector<QCPGraph *> m_graphs;
     QVector<Series> m_series;
     /// The second panel, while the plot type has one.
@@ -249,6 +273,8 @@ private:
     QStringList m_yLabels;
     /// The axes of setValueAxes(); empty for one.
     QStringList m_valueAxes;
+    /// The scales of setValueScales(); empty for fitting every axis to the data.
+    QVector<ValueScale> m_valueScales;
     QString m_keyColumn = QStringLiteral("key");
     bool m_comparison = false;
     bool m_initialized = false;

@@ -110,6 +110,13 @@ constexpr int kLogoHeight = 20;
 /// Size of the status glyph at the head of the start page, in logical pixels.
 constexpr int kStartIconSize = 56;
 
+/// Gaps between the cards of the main window and from the cards to its edges, in
+/// logical pixels. These four are the only source of those distances.
+constexpr int kVGroupBoxDistance = 8;
+constexpr int kHGroupBoxDistance = 8;
+constexpr int kVMargin = 8;
+constexpr int kHMargin = 8;
+
 /// Share of a temperature limit from which the header shows the reading as a warning.
 constexpr double kTempWarningShare = 0.9;
 
@@ -309,6 +316,7 @@ MainWindow::MainWindow(TranslationController *translation, QWidget *parent)
     , m_translation(translation)
 {
     ui->setupUi(this);
+    setupCardLayoutUi();
 
     // Tagged before the first polish, so the stylesheet picks the variant up without
     // an explicit unpolish/polish round.
@@ -359,6 +367,22 @@ MainWindow::MainWindow(TranslationController *translation, QWidget *parent)
 MainWindow::~MainWindow()
 {
     delete ui;
+}
+
+/// The spacing and margins set in mainwindow.ui are overridden here. The cards
+/// have no margin band of their own (cardStyle), so a gap between two frames is
+/// exactly the spacing of the layout that holds them. The stack pages carry no
+/// margins, so a page card lines up with the header and the sidebar.
+void MainWindow::setupCardLayoutUi()
+{
+    ui->MainLayout->setContentsMargins(kHMargin, kVMargin, kHMargin, kVMargin);
+    ui->MainLayout->setSpacing(kVGroupBoxDistance);
+    ui->BodyLayout->setSpacing(kHGroupBoxDistance);
+    ui->SidebarLayout->setSpacing(kVGroupBoxDistance);
+    ui->ResultsPageLayout->setSpacing(kVGroupBoxDistance);
+    ui->ResultsBodyLayout->setSpacing(kHGroupBoxDistance);
+    for (int i = 0; i < ui->MainStackedWidget->count(); ++i)
+        ui->MainStackedWidget->widget(i)->layout()->setContentsMargins(0, 0, 0, 0);
 }
 
 void MainWindow::setupNavigationUi()
@@ -449,6 +473,14 @@ void MainWindow::setupPlotUi()
     m_liveTestPlot->setupPlot(ui->TrajRespLivePlotLabel_2);
     m_resultsPlot->setupPlot(ui->ResultsPlotLabel);
     m_comparePlot->setupPlot(ui->ComparePlotLabel);
+    connect(ui->CrosshairPushButton, &QPushButton::toggled, m_resultsPlot,
+            &ResultPlotController::setCrosshairEnabled);
+    connect(ui->CrosshairPushButton_2, &QPushButton::toggled, m_comparePlot,
+            &ResultPlotController::setCrosshairEnabled);
+    connect(ui->FitPushButton, &QPushButton::clicked, m_resultsPlot,
+            &ResultPlotController::resetView);
+    connect(ui->FitPushButton_2, &QPushButton::clicked, m_comparePlot,
+            &ResultPlotController::resetView);
 
     const QVector<PlotSignal> pageSignals = testPageSignals();
     const QVector<QPair<QComboBox *, LivePlotController *>> pageCombos = {
@@ -871,6 +903,16 @@ void MainWindow::applyUiSettings()
         entry.close->setIcon(closeIcon);
     ui->PreferencesPushButton->setIcon(
             ThemeManager::icon(QStringLiteral("settings_white"), m_config.ui.theme, 18));
+    const QIcon crosshairIcon =
+            ThemeManager::icon(QStringLiteral("crosshair_white"), m_config.ui.theme, 20);
+    const QIcon fitIcon = ThemeManager::icon(QStringLiteral("home_white"), m_config.ui.theme, 20);
+    const QIcon saveIcon = ThemeManager::icon(QStringLiteral("save_white"), m_config.ui.theme, 20);
+    for (QPushButton *button : {ui->SaveAsPushButton, ui->CompareSaveAsPushButton})
+        button->setIcon(saveIcon);
+    for (QPushButton *button : {ui->CrosshairPushButton, ui->CrosshairPushButton_2})
+        button->setIcon(crosshairIcon);
+    for (QPushButton *button : {ui->FitPushButton, ui->FitPushButton_2})
+        button->setIcon(fitIcon);
     // The fold arrow of Drive registers points down while the section is open.
     QIcon foldArrow;
     foldArrow.addPixmap(ThemeManager::icon(QStringLiteral("chevron_right_white"),
@@ -1659,12 +1701,13 @@ void MainWindow::onTelemetry(quint8 nodeId, const TelemetryBatch &samples)
         m_trajLiveSample = samples.last();
         m_trajLiveDirty = true;
     }
-    if (m_freqSession->state() == FreqRespSession::State::Running) {
+    // A sweep paused for cooling goes on showing the drive.
+    if (m_freqSession->isRunPhase()) {
         m_freqRespPlot->appendTelemetry(samples);
         m_freqLiveSample = samples.last();
         m_freqLiveDirty = true;
     }
-    if (m_bwSession->state() == FreqRespSession::State::Running) {
+    if (m_bwSession->isRunPhase()) {
         m_bwPlot->appendTelemetry(samples);
         m_bwLiveSample = samples.last();
         m_bwLiveDirty = true;
@@ -1696,9 +1739,9 @@ void MainWindow::feedLivePlotStatus(const QString &name, const RegisterValue &va
     m_liveTestPlot->appendStatus(status);
     if (m_trajSession->state() == TrajRespSession::State::Running)
         m_trajRespPlot->appendStatus(status);
-    if (m_freqSession->state() == FreqRespSession::State::Running)
+    if (m_freqSession->isRunPhase())
         m_freqRespPlot->appendStatus(status);
-    if (m_bwSession->state() == FreqRespSession::State::Running)
+    if (m_bwSession->isRunPhase())
         m_bwPlot->appendStatus(status);
     if (m_getKtSession->state() == GetKtSession::State::Running)
         m_getKtPlot->appendStatus(status);
@@ -2500,15 +2543,15 @@ void MainWindow::onFreqRespStateChanged()
     switch (m_freqSession->state()) {
     case FreqRespSession::State::Preparing:
         setFreqRespStatus(tr("Preparing..."));
+        // The time axis counts from the start of the sweep, and goes on through the
+        // pauses for cooling.
+        m_freqRespPlot->restartClock();
         break;
     case FreqRespSession::State::Finishing:
         setFreqRespStatus(tr("Finishing..."));
         break;
     case FreqRespSession::State::Running:
-        // The time axis counts from the start of the sweep. The worker starts right
-        // after this.
-        m_freqRespPlot->restartClock();
-        break;
+    case FreqRespSession::State::Cooling: // the session reports the temperatures
     case FreqRespSession::State::Idle:
         break;
     }
@@ -2943,15 +2986,15 @@ void MainWindow::onBandwidthStateChanged()
     switch (m_bwSession->state()) {
     case FreqRespSession::State::Preparing:
         setBandwidthStatus(tr("Preparing..."));
+        // The time axis counts from the start of the test, and goes on through the
+        // pauses for cooling.
+        m_bwPlot->restartClock();
         break;
     case FreqRespSession::State::Finishing:
         setBandwidthStatus(tr("Finishing..."));
         break;
     case FreqRespSession::State::Running:
-        // The time axis counts from the start of the test. The worker starts right
-        // after this.
-        m_bwPlot->restartClock();
-        break;
+    case FreqRespSession::State::Cooling: // the session reports the temperatures
     case FreqRespSession::State::Idle:
         break;
     }
@@ -6276,8 +6319,13 @@ void MainWindow::updateUiState()
     ui->RunAgainPushButton->setToolTip(
             connected ? QString() : tr("Connect to the actuator to run the test again."));
     ui->ComparePushButton->setEnabled(haveCard && !anyTest);
-    ui->CompareSaveAsPushButton->setEnabled(comparing && m_compare->isLoaded());
-    ui->SaveAsPushButton->setEnabled(haveCard && m_resultsCard->isLoaded());
+    const bool compareLoaded = comparing && m_compare->isLoaded();
+    const bool cardLoaded = haveCard && m_resultsCard->isLoaded();
+    for (QPushButton *button :
+         {ui->CompareSaveAsPushButton, ui->CrosshairPushButton_2, ui->FitPushButton_2})
+        button->setEnabled(compareLoaded);
+    for (QPushButton *button : {ui->SaveAsPushButton, ui->CrosshairPushButton, ui->FitPushButton})
+        button->setEnabled(cardLoaded);
     // Only Get k_t offers this, and only from its own card (REQ-UI-RESULTS-12).
     const bool ktCard = haveCard && m_resultsCard->entry().type == TestType::GetKt;
     ui->WriteKtPushButton->setVisible(ktCard);

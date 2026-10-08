@@ -4,7 +4,7 @@
 
 double BandwidthSpec::duration() const
 {
-    double sweep = 0.0;
+    double sweep = FreqRespSpec::kSettleS;
     for (const double f : frequencies)
         sweep += FreqRespSpec::stepDuration(f);
     return sweep * static_cast<double>(pairCount());

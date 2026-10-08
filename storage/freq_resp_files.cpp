@@ -71,13 +71,11 @@ bool writeStep(const QString &path, RefValue ref, const FreqRespStep &step, int 
     }
     RowThinner thinner(logRateHz);
     for (const TestSample &s : step.samples) {
-        // Only the sine is kept, timed from its start, as freq_response.py records it.
-        if (s.t <= FreqRespSpec::kIdleS)
+        // Timed from the start of the sine, as freq_response.py records it; the pauses
+        // around it come before zero and after the last period.
+        if (!thinner.keep(s.t))
             continue;
-        const double t = s.t - FreqRespSpec::kIdleS;
-        if (!thinner.keep(t))
-            continue;
-        csv.addValue(t, 6);
+        csv.addValue(s.t - FreqRespSpec::kLeadS, 6);
         csv.addValue(test_recording::commanded(ref, s));
         csv.addValue(test_recording::measured(ref, s));
         csv.addValue(s.position);

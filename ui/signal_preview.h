@@ -49,8 +49,8 @@ public:
     /// The whole Trajectory Response run: pause, the waveform, pause. `spec.amplitude`
     /// is taken as it should be shown.
     static Curve trajRespCurve(const TrajRespSpec &spec);
-    /// The plan of a sweep: the frequency of every step over the time it runs, with
-    /// a gap for the pause before it. Drawn against frequencyLabel().
+    /// The plan of a sweep: the frequency of every sine over the time it runs, with
+    /// gaps for the pauses. Drawn against frequencyLabel().
     static Curve sweepCurve(const FreqRespSpec &spec);
     static QString frequencyLabel();
     /// The current set-point of a whole Get k_t run, drawn against currentLabel().

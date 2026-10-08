@@ -14,8 +14,13 @@
 /// same gains; Bandwidth runs one sweep per pair of them.
 struct FreqRespSpec
 {
-    /// Zero set-point held before the sine of every step, as in freq_response.py.
-    static constexpr double kIdleS = 0.5;
+    /// Zero set-point held before the first step of a sweep, with its gains; not
+    /// recorded.
+    static constexpr double kSettleS = 0.5;
+    /// Zero set-point recorded before and after the sine of every step: back to back
+    /// they make the half-second pause of freq_response.py between the sines.
+    static constexpr double kLeadS = 0.25;
+    static constexpr double kTailS = 0.25;
     /// Periods of the sine sent at every frequency (REQ-FR-02).
     static constexpr int kPeriods = 12;
     /// Periods at the start of each step treated as transient (REQ-FR-03).
@@ -34,9 +39,14 @@ struct FreqRespSpec
     double lastFreq = 0.0;
     double stepFreq = 0.0;
 
-    /// Length of the recording of one step: pause, then the sine.
-    static double stepDuration(double frequency) { return kIdleS + kPeriods / frequency; }
-    /// Length of the whole sweep.
+    /// Length of the sine of one step.
+    static double sineDuration(double frequency) { return kPeriods / frequency; }
+    /// Length of the recording of one step: pause, sine, pause.
+    static double stepDuration(double frequency)
+    {
+        return kLeadS + sineDuration(frequency) + kTailS;
+    }
+    /// Length of the whole sweep, the settling pause included.
     double duration() const;
 };
 
@@ -76,7 +86,7 @@ struct FreqRespStep
     int sweep = 0; ///< index into FreqRespPlan::sweeps
     int index = 0; ///< index into the sweep's frequencies
     double frequency = 0.0;
-    /// t from the start of the step, pause included. Empty once analysed when the plan
+    /// t from the start of the step, pauses included. Empty once analysed when the plan
     /// does not keep samples.
     TestSamples samples;
     FreqRespPoint point;
@@ -91,8 +101,8 @@ namespace freq_response {
 /// positive or a last frequency below the first.
 std::vector<double> frequencies(double first, double last, double step);
 
-/// The reference `t` seconds into the step at `frequency`: zero during the pause, then
-/// amplitude * sin(2*pi*f*(t - pause)) with its derivative.
+/// The reference `t` seconds into the step at `frequency`: zero during both pauses,
+/// amplitude * sin(2*pi*f*(t - kLeadS)) with its derivative in between.
 test_recording::Reference reference(double amplitude, double frequency, double t);
 
 } // namespace freq_response

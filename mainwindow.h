@@ -92,6 +92,7 @@ protected:
 
 private:
     // --- construction ---------------------------------------------------------
+    void setupCardLayoutUi();
     void setupNavigationUi();
     void setupPlotUi();
     void setupSpinBoxesUi();

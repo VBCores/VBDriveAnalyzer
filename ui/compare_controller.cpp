@@ -554,6 +554,7 @@ void CompareController::showPicture(const PlotKind &kind, PlotSignal signal,
         if (!haveLabels) {
             m_plot->setAxisLabels(picture.xLabel, picture.yLabels, picture.keyColumn);
             m_plot->setValueAxes(picture.axisLabels);
+            m_plot->setValueScales(picture.valueScales);
             m_xSuffix = picture.xSuffix;
             haveLabels = true;
         }

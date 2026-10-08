@@ -91,11 +91,11 @@ void SafetyMonitor::onRegisterRead(quint8 nodeId, const QString &name, const Reg
     if (name == QLatin1String(registers::kTempStator)) {
         const double c = celsius(value);
         if (std::isfinite(c) && c > m_limits.max_stator_temp_c)
-            trip(overTemperature(tr("Stator"), c, m_limits.max_stator_temp_c));
+            reportOverheat(overTemperature(tr("Stator"), c, m_limits.max_stator_temp_c));
     } else if (name == QLatin1String(registers::kTempMcu)) {
         const double c = celsius(value);
         if (std::isfinite(c) && c > m_limits.max_mcu_temp_c)
-            trip(overTemperature(tr("Microcontroller"), c, m_limits.max_mcu_temp_c));
+            reportOverheat(overTemperature(tr("Microcontroller"), c, m_limits.max_mcu_temp_c));
     }
 }
 
@@ -103,4 +103,12 @@ void SafetyMonitor::trip(const QString &reason)
 {
     m_armed = false;
     emit tripped(reason);
+}
+
+void SafetyMonitor::reportOverheat(const QString &reason)
+{
+    if (m_pauseOnOverheat)
+        emit overheated(reason);
+    else
+        trip(reason);
 }

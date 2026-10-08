@@ -136,6 +136,14 @@ PlotPicture bodePicture(const storage::CsvTable &table, AngleUnit unit,
                                .arg(units::angleUnitText(unit))};
     picture.keyColumn = QStringLiteral("freq_hz");
     picture.xSuffix = QLatin1Char(' ') + metric_names::unitText(metric_names::Quantity::Frequency);
+    // The amplitude from zero to just over its peak; the phase over a half turn of lag.
+    ResultPlotController::ValueScale ratioScale;
+    ratioScale.lower = 0.0;
+    ratioScale.margin = 0.1;
+    ResultPlotController::ValueScale phaseScale;
+    phaseScale.lower = units::fromRadians(-units::kPi, unit);
+    phaseScale.upper = 0.0;
+    picture.valueScales = {ratioScale, phaseScale};
 
     const QVector<double> frequency = table.column(QStringLiteral("freq"));
     const QVector<double> amplitude = table.column(amplitudeColumn);

@@ -50,6 +50,10 @@ public:
     /// The colour of quantity `index` (0...3) on a plot of several Y axes, each
     /// axis in the colour of its curves; distinct hues in either theme.
     static QColor seriesColor(const QString &theme, int index);
+    /// The translucent card behind text over a plot: the legend and the crosshair
+    /// read-out.
+    static QColor plotPanelColor(const QString &theme);
+    static QColor plotPanelBorderColor(const QString &theme);
 
     /// Captions and the second column of the recent-results list.
     static QColor secondaryTextColor(const QString &theme);

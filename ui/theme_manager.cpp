@@ -240,18 +240,26 @@ QString fill(QString qss, const Tokens &t)
 
 /// Buttons in three weights. The default is the quiet secondary button; the one
 /// action a panel is for (Connect, Write, Start, OK) is tagged `variant=primary`
-/// by the window that owns it, and STOP is the only danger button. The disabled
+/// by the window that owns it, and STOP is the only danger button. A toggle that is
+/// on (the plot crosshair) stays pressed-in with an accent outline. The disabled
 /// rules come last (and name the STOP button by id, since an id selector outranks
 /// a bare `:disabled` one) so a disabled button of any weight falls back to the same
 /// outline-only look: with most of the window disabled until a drive is
 /// connected, a filled disabled button is too easy to mistake for a live one.
+/// A button tagged `iconOnly` (the plot tools) drops the side padding a caption
+/// needs, so its icon makes it square rather than half as wide again. The side
+/// padding is 2 px short of the vertical one: QPushButton reserves 4 px beside an
+/// icon for a caption even when there is none.
 QString buttonStyle()
 {
     return QStringLiteral(
             "QPushButton { border: 1px solid @buttonBorder; border-radius: 6px;"
             " padding: 5px 12px; background-color: @button; color: @text; }"
+            "QPushButton[iconOnly=\"true\"] { padding: 5px 3px; }"
             "QPushButton:hover { background-color: @buttonHover; }"
             "QPushButton:pressed { background-color: @buttonPressed; }"
+            "QPushButton:checked { background-color: @buttonPressed;"
+            " border-color: @accentMark; }"
             "QPushButton[variant=\"primary\"] { background-color: @accent;"
             " border-color: @accent; color: @onAccent; }"
             "QPushButton[variant=\"primary\"]:hover { background-color: @accentHover;"
@@ -423,7 +431,10 @@ QString sliderStyle()
 ///
 /// The padding here is the whole inset of a card: the layouts inside a QGroupBox
 /// carry no margins of their own, so this is the only gap between the frame and the
-/// first row. A nested box has no frame to inset from, only a title to clear, and
+/// first row. A top-level card has no title, so it has no margin band above its
+/// frame either: the gaps between cards are the main window's layout spacing alone
+/// (kVGroupBoxDistance and the rest, in mainwindow.cpp). A nested box has no frame
+/// to inset from, only a title to clear, and
 /// the title is drawn in the margin band above the box - so that band has to be as
 /// tall as the title (roughly font size + 11 px) or the first row is drawn under it.
 /// The nested title also sits at `left: 0`: any offset there is taken out of the
@@ -432,7 +443,7 @@ QString cardStyle()
 {
     return QStringLiteral(
             "QGroupBox { border: 1px solid @border; border-radius: 10px;"
-            " background-color: @card; margin-top: 16px; padding: 8px;"
+            " background-color: @card; margin-top: 0px; padding: 8px;"
             " font-weight: 600; }"
             "QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left;"
             " left: 10px; padding: 0 4px; color: @textSecondary; }"
@@ -440,10 +451,7 @@ QString cardStyle()
             " margin-top: 22px; padding: 0; }"
             // Qt does not merge two rules for the same subcontrol the way CSS
             // cascades, so the nested title repeats the colour it wants.
-            "QGroupBox QGroupBox::title { left: 0px; padding: 0 4px 0 0; color: @textSecondary; }"
-            // The header is the first card and has no title to clear: the band above
-            // it only needs to match the window's side margin.
-            "QGroupBox#HeaderGroupBox { margin-top: 8px; }");
+            "QGroupBox QGroupBox::title { left: 0px; padding: 0 4px 0 0; color: @textSecondary; }");
 }
 
 /// Input fields: one height for every control on a row, a visible focus ring (Fusion
@@ -778,6 +786,18 @@ QColor ThemeManager::secondaryTextColor(const QString &theme)
     return color(tokens(theme).textSecondary);
 }
 
+QColor ThemeManager::plotPanelColor(const QString &theme)
+{
+    QColor back = color(tokens(theme).card);
+    back.setAlpha(220);
+    return back;
+}
+
+QColor ThemeManager::plotPanelBorderColor(const QString &theme)
+{
+    return color(tokens(theme).border);
+}
+
 QColor ThemeManager::restoreIconColor(const QString &theme)
 {
     return color(tokens(theme).textMuted);
@@ -814,7 +834,6 @@ void ThemeManager::applyPlotTheme(QCustomPlot *plot, const QString &theme, int f
     if (!plot)
         return;
 
-    const Tokens &t = tokens(theme);
     const QColor background = backgroundColor(theme);
     const QColor foreground = foregroundColor(theme);
     const QColor grid = gridColor(theme);
@@ -827,10 +846,8 @@ void ThemeManager::applyPlotTheme(QCustomPlot *plot, const QString &theme, int f
     plot->setBackground(background);
 
     if (plot->legend) {
-        QColor legendBack = color(t.card);
-        legendBack.setAlpha(220);
-        plot->legend->setBrush(QBrush(legendBack));
-        plot->legend->setBorderPen(QPen(color(t.border)));
+        plot->legend->setBrush(QBrush(plotPanelColor(theme)));
+        plot->legend->setBorderPen(QPen(plotPanelBorderColor(theme)));
         plot->legend->setTextColor(foreground);
         // The names of curves hidden from the legend stay greyed out.
         PlotLegendToggle::updateItemColors(plot);

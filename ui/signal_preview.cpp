@@ -150,16 +150,17 @@ SignalPreview::Curve SignalPreview::sweepCurve(const FreqRespSpec &spec)
 {
     // Drawn as the sine itself, a sweep of dozens of steps is a solid band at any
     // panel width. The plan is what can be checked: which frequency runs when and
-    // for how long, with the pause before each as a gap in the line.
+    // for how long, with the pauses between them as gaps in the line.
     Curve out;
-    double start = 0.0;
+    double start = FreqRespSpec::kSettleS;
     for (const double f : spec.frequencies) {
         if (!(f > 0.0))
             continue;
-        const double end = start + FreqRespSpec::stepDuration(f);
-        out.t << start + FreqRespSpec::kIdleS << end << end;
+        const double sineStart = start + FreqRespSpec::kLeadS;
+        const double sineEnd = sineStart + FreqRespSpec::sineDuration(f);
+        out.t << sineStart << sineEnd << sineEnd;
         out.value << f << f << qQNaN();
-        start = end;
+        start += FreqRespSpec::stepDuration(f);
     }
     return out;
 }

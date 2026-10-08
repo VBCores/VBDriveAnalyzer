@@ -6,7 +6,7 @@
 
 double FreqRespSpec::duration() const
 {
-    double total = 0.0;
+    double total = kSettleS;
     for (const double f : frequencies)
         total += stepDuration(f);
     return total;
@@ -47,10 +47,10 @@ std::vector<double> frequencies(double first, double last, double step)
 test_recording::Reference reference(double amplitude, double frequency, double t)
 {
     test_recording::Reference out;
-    if (t < FreqRespSpec::kIdleS)
+    const double tau = t - FreqRespSpec::kLeadS;
+    if (tau < 0.0 || tau > FreqRespSpec::sineDuration(frequency))
         return out;
     const double w = 2.0 * units::kPi * frequency;
-    const double tau = t - FreqRespSpec::kIdleS;
     out.value = amplitude * std::sin(w * tau);
     out.derivative = amplitude * w * std::cos(w * tau);
     return out;

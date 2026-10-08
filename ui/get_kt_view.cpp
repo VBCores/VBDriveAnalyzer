@@ -124,10 +124,11 @@ public:
             kind.trajectory = false;
             kinds << kind;
         };
-        add(kTorqueCurrentId, translated(QT_TRANSLATE_NOOP("get_kt_view", "Torque vs Current")),
-            QStringLiteral("Torque_vs_Current"), summary);
+        // The first is the one a test opens on.
         add(kKtCurrentId, translated(QT_TRANSLATE_NOOP("get_kt_view", "k_t vs Current")),
             QStringLiteral("kt_vs_Current"), summary);
+        add(kTorqueCurrentId, translated(QT_TRANSLATE_NOOP("get_kt_view", "Torque vs Current")),
+            QStringLiteral("Torque_vs_Current"), summary);
 
         // The steps are numbered in the order the currents were run; a test cut short
         // has recordings of the steps it reached.
@@ -189,7 +190,7 @@ private:
     }
 
     /// The DYN-200 torque over the measured current, a point per step and direction,
-    /// with the line k_t * I of each direction's fit (REQ-UI-RESULTS-07). The backward
+    /// with the line k_t * I of the mean k_t (REQ-UI-RESULTS-07). The backward
     /// direction is mirrored, current and torque both, to lie over the forward one.
     /// Tests saved before get_kt.csv had the backward columns show the forward
     /// direction alone.
@@ -197,27 +198,22 @@ private:
                                      const storage::TestParams &params)
     {
         PlotPicture picture = currentPicture(torqueLabel());
-        const QString fitName = translated(QT_TRANSLATE_NOOP("get_kt_view", "k_t %1 I"))
-                                        .arg(QChar(0x00B7));
         struct Direction
         {
             QString currentColumn;
             QString torqueColumn;
-            QString ktPath;
             QString tag;
             Role role;
             QString csvSuffix;
             bool mirrored;
         };
         const Direction directions[] = {
-                {QStringLiteral("current"), QStringLiteral("torque_dyno"),
-                 QStringLiteral("k_t.plus"), forwardTag(), Role::Measured,
-                 QStringLiteral("plus"), false},
-                {QStringLiteral("current_minus"), QStringLiteral("torque_minus"),
-                 QStringLiteral("k_t.minus"), backwardTag(), Role::Auxiliary,
-                 QStringLiteral("minus"), true},
+                {QStringLiteral("current"), QStringLiteral("torque_dyno"), forwardTag(),
+                 Role::Measured, QStringLiteral("plus"), false},
+                {QStringLiteral("current_minus"), QStringLiteral("torque_minus"), backwardTag(),
+                 Role::Auxiliary, QStringLiteral("minus"), true},
         };
-        bool fitListed = false;
+        QVector<double> currents;
         for (const Direction &direction : directions) {
             QVector<double> current = table.column(direction.currentColumn);
             QVector<double> torque = table.column(direction.torqueColumn);
@@ -233,25 +229,22 @@ private:
             measured->csvColumn = QStringLiteral("torque_%1_nm").arg(direction.csvSuffix);
             measured->role = direction.role;
             picture.series << *measured;
-
-            // Through the origin out to the step furthest from it, as fitted; mirroring
-            // both axes leaves the slope as it is.
-            const std::optional<double> kt = numResult(params, direction.ktPath);
-            const std::optional<double> end = furthest(current);
-            if (!kt || !std::isfinite(*kt) || !end)
-                continue;
-            Series fit;
-            fit.name = fitName;
-            fit.tag = fitName;
-            fit.csvColumn = QStringLiteral("torque_approx_%1_nm").arg(direction.csvSuffix);
-            fit.keys = *end < 0.0 ? QVector<double>{*end, 0.0} : QVector<double>{0.0, *end};
-            fit.values = {fit.keys.first() * *kt, fit.keys.last() * *kt};
-            fit.role = Role::Reference;
-            // One legend entry shows and hides the fits of both directions.
-            fit.inLegend = !fitListed;
-            fitListed = true;
-            picture.series << fit;
+            currents << current;
         }
+
+        // Through the origin out to the step furthest from it in either direction.
+        const std::optional<double> kt = numResult(params, QStringLiteral("k_t.mean"));
+        const std::optional<double> end = furthest(currents);
+        if (!kt || !std::isfinite(*kt) || !end)
+            return picture;
+        Series fit;
+        fit.name = translated(QT_TRANSLATE_NOOP("get_kt_view", "k_t %1 I")).arg(QChar(0x00B7));
+        fit.tag = fit.name;
+        fit.csvColumn = QStringLiteral("torque_approx_nm");
+        fit.keys = *end < 0.0 ? QVector<double>{*end, 0.0} : QVector<double>{0.0, *end};
+        fit.values = {fit.keys.first() * *kt, fit.keys.last() * *kt};
+        fit.role = Role::Reference;
+        picture.series << fit;
         return picture;
     }
 

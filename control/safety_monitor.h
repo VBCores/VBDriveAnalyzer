@@ -31,6 +31,10 @@ public:
 
     void setLimits(const SafetySettings &limits) { m_limits = limits; }
     const SafetySettings &limits() const { return m_limits; }
+    /// With this on, a temperature over its limit is reported by overheated() instead of
+    /// tripped(), on every reading while it lasts, and the monitor stays armed: the
+    /// session pauses the run until the drive has cooled down.
+    void setPauseOnOverheat(bool on) { m_pauseOnOverheat = on; }
 
     /// Starts watching `nodeId`. A monitor that has tripped stays quiet until it is
     /// armed again, so one fault is reported once.
@@ -46,16 +50,20 @@ public:
 
 signals:
     void tripped(const QString &reason);
+    /// A temperature over its limit, when setPauseOnOverheat() is on.
+    void overheated(const QString &reason);
 
 private:
     void onRegisterRead(quint8 nodeId, const QString &name, const RegisterValue &value, bool ok,
                         const QString &error);
     void trip(const QString &reason);
+    void reportOverheat(const QString &reason);
 
     BenchLink *m_bench = nullptr;
     SafetySettings m_limits;
     quint8 m_nodeId = 0;
     bool m_armed = false;
+    bool m_pauseOnOverheat = false;
 };
 
 #endif // CONTROL_SAFETY_MONITOR_H
