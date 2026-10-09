@@ -283,8 +283,8 @@ install(TARGETS VBDriveAnalyzer RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 if(UNIX AND NOT APPLE)
     install(FILES VBDriveAnalyzer.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
     # hicolor only looks in the size directories its index.theme lists, so the icon
-    # has to go into one of them (512x512 is the largest); icon.png is 1254x1254.
-    install(FILES icons/icon_512.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/512x512/apps
+    # has to go into one of them (512x512 is the largest); icon2.png is 1024x1024.
+    install(FILES icons/icon2_512.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/512x512/apps
             RENAME VBDriveAnalyzer.png)
 endif()
 

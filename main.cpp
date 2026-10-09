@@ -24,7 +24,7 @@ int main(int argc, char *argv[])
     // Matches VBDriveAnalyzer.desktop: on Wayland (and GNOME's dock on X11) the taskbar
     // icon comes from that entry, so the app id has to be set for it to be found.
     app.setDesktopFileName(QStringLiteral("VBDriveAnalyzer"));
-    app.setWindowIcon(QIcon(QStringLiteral(":/icons/icon.png")));
+    app.setWindowIcon(QIcon(QStringLiteral(":/icons/icon2.png")));
 
     // These cross thread boundaries through queued connections.
     qRegisterMetaType<TelemetrySample>("TelemetrySample");
