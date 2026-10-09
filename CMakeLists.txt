@@ -11,7 +11,7 @@ cmake_minimum_required(VERSION 3.16)
 #    git tag -a v0.0.1 -m "VBDriveAnalyzer 0.0.1"
 #    git push origin v0.0.1
 project(VBDriveAnalyzer VERSION 0.0.1 LANGUAGES C CXX)
-
+ 
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
