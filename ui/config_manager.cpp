@@ -306,6 +306,12 @@ AppConfig ConfigManager::loadConfig(const QString &path, QString *message, LoadS
                 c.get_kt.last_current = readDouble(ktNode, "last_current", c.get_kt.last_current);
                 c.get_kt.step_current = readDouble(ktNode, "step_current", c.get_kt.step_current);
 
+                const YAML::Node devNode = condNode ? condNode["torque_deviation"] : YAML::Node();
+                TorqueDeviationConditions &dev = c.torque_deviation;
+                dev.first_torque = readDouble(devNode, "first_torque", dev.first_torque);
+                dev.last_torque = readDouble(devNode, "last_torque", dev.last_torque);
+                dev.step_torque = readDouble(devNode, "step_torque", dev.step_torque);
+
                 const YAML::Node perfNode = condNode ? condNode["performance"] : YAML::Node();
                 c.performance.first_brake_current = readDouble(
                         perfNode, "first_brake_current", c.performance.first_brake_current);
@@ -478,6 +484,10 @@ bool ConfigManager::saveConfig(const QString &path, const AppConfig &config, QSt
         << "    first_current: " << c.get_kt.first_current << '\n'
         << "    last_current: " << c.get_kt.last_current << '\n'
         << "    step_current: " << c.get_kt.step_current << '\n'
+        << "  torque_deviation:\n"
+        << "    first_torque: " << c.torque_deviation.first_torque << '\n'
+        << "    last_torque: " << c.torque_deviation.last_torque << '\n'
+        << "    step_torque: " << c.torque_deviation.step_torque << '\n'
         << "  performance:\n"
         << "    first_brake_current: " << c.performance.first_brake_current << '\n'
         << "    last_brake_current: " << c.performance.last_brake_current << '\n'

@@ -80,6 +80,9 @@ struct PerfStageSpec
     double stepDuration() const;
     /// Where step `index` begins, seconds from the start of the recording.
     double stepStart(int index) const;
+    /// Where a recording that begins with step `index` starts: the step itself, but
+    /// the very start for step 0, so a Stall redone from it keeps its leading pause.
+    double resumeTime(int index) const;
     /// Length of the whole stage.
     double duration() const;
 };

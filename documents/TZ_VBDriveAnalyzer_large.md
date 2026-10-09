@@ -1138,7 +1138,7 @@ steps     = int((last_brake_current - first_brake_current) / step_brake_current)
 
 ```
 mech_power     = torque * velocity                         [W]
-electric_power = bus_voltage * current                     [W]
+electric_power = bus_voltage * bus_current                 [W]
 efficiency     = mech_power / electric_power * 100         [%]
 heat_losses    = electric_power - mech_power               [W]
 ```
@@ -1233,14 +1233,14 @@ Preferences на момент проверки), чтобы результат �
 `[REQ-PERF-16]` `performance.csv` — сводная таблица этапа 2, одна строка на шаг тока тормоза:
 
 ```
-brake_current,torque,velocity,current,bus_voltage,mech_power,electric_power,efficiency,heat_losses
+brake_current,torque,velocity,current,bus_current,bus_voltage,mech_power,electric_power,efficiency,heat_losses
 ```
 
 `[REQ-PERF-17]` `current<значение>.csv` — переходный процесс каждого шага этапа 2
 (например, `current0.06.csv`):
 
 ```
-time,velocity_ref,position,velocity,torque,torque_dyno,current,temperature,bus_voltage
+time,velocity_ref,position,velocity,torque,torque_dyno,current,temperature,bus_voltage,bus_current
 ```
 
 `[REQ-PERF-18]` `no_load.csv` — тот же набор колонок, что и `current<значение>.csv`.

@@ -15,6 +15,7 @@ class QCPGraph;
 class QCustomPlot;
 struct FreqRespSpec;
 struct GetKtSpec;
+struct TorqueDevSpec;
 struct TrajRespSpec;
 
 /// The reference a test page is about to send, drawn before Run Test so the
@@ -58,6 +59,12 @@ public:
     /// The averaging windows of a Get k_t run, as a highlight for getKtCurve().
     static Curve getKtWindows(const GetKtSpec &spec);
     static QString currentLabel();
+    /// The torque set-point of a whole Torque Deviation run, drawn against
+    /// valueLabel(RefValue::Torque).
+    static Curve torqueDevCurve(const TorqueDevSpec &spec);
+    /// The averaging windows of a Torque Deviation run, as a highlight for
+    /// torqueDevCurve().
+    static Curve torqueDevWindows(const TorqueDevSpec &spec);
 
 private:
     void applyTheme();

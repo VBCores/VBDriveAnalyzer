@@ -19,8 +19,9 @@ struct PerfPoint
     std::optional<double> velocity;   ///< rad/s, State.vel
     std::optional<double> current;    ///< A, State.torq / kt
     std::optional<double> busVoltage; ///< V
+    std::optional<double> busCurrent; ///< A, bus_current register
     std::optional<double> mechPower;      ///< W, torque * velocity
-    std::optional<double> electricPower;  ///< W, bus_voltage * current
+    std::optional<double> electricPower;  ///< W, bus_voltage * bus_current
     std::optional<double> efficiency;     ///< %, empty when electricPower is about 0
     std::optional<double> heatLosses;     ///< W, electricPower - mechPower
 };

@@ -78,29 +78,38 @@ double valueOrNaN(const std::optional<double> &value)
     return value.value_or(TestSample::kNaN);
 }
 
-bool writeSummary(const QString &path, const std::vector<PerfPoint> &points, QString *error)
+/// The No-load point first, with no brake current, so a Loaded step braked at 0 A
+/// stays apart from it; then the Loaded steps.
+bool writeSummary(const QString &path, const std::optional<PerfPoint> &noLoad,
+                  const std::vector<PerfPoint> &points, QString *error)
 {
     CsvWriter csv(path);
     if (!csv.open({QStringLiteral("brake_current"), QStringLiteral("torque"),
                    QStringLiteral("velocity"), QStringLiteral("current"),
-                   QStringLiteral("bus_voltage"), QStringLiteral("mech_power"),
+                   QStringLiteral("bus_current"), QStringLiteral("bus_voltage"),
+                   QStringLiteral("mech_power"),
                    QStringLiteral("electric_power"), QStringLiteral("efficiency"),
                    QStringLiteral("heat_losses")},
                   error)) {
         return false;
     }
-    for (const PerfPoint &p : points) {
-        csv.addValue(p.brakeCurrent);
+    const auto addRow = [&csv](const PerfPoint &p, double brakeCurrent) {
+        csv.addValue(brakeCurrent);
         csv.addValue(valueOrNaN(p.torque));
         csv.addValue(valueOrNaN(p.velocity));
         csv.addValue(valueOrNaN(p.current));
+        csv.addValue(valueOrNaN(p.busCurrent));
         csv.addValue(valueOrNaN(p.busVoltage));
         csv.addValue(valueOrNaN(p.mechPower));
         csv.addValue(valueOrNaN(p.electricPower));
         csv.addValue(valueOrNaN(p.efficiency));
         csv.addValue(valueOrNaN(p.heatLosses));
         csv.endRow();
-    }
+    };
+    if (noLoad)
+        addRow(*noLoad, TestSample::kNaN);
+    for (const PerfPoint &p : points)
+        addRow(p, p.brakeCurrent);
     return csv.commit(error);
 }
 
@@ -124,7 +133,7 @@ bool writeVelocityStep(const QString &path, const PerfStageRecording &recording,
                    QStringLiteral("velocity_ref"), QStringLiteral("torque"),
                    QStringLiteral("torque_ref"), QStringLiteral("torque_dyno"),
                    QStringLiteral("current"), QStringLiteral("temperature"),
-                   QStringLiteral("bus_voltage")},
+                   QStringLiteral("bus_voltage"), QStringLiteral("bus_current")},
                   error)) {
         return false;
     }
@@ -146,6 +155,7 @@ bool writeVelocityStep(const QString &path, const PerfStageRecording &recording,
         csv.addValue(performance::measuredCurrent(spec, s));
         csv.addValue(s.temperature);
         csv.addValue(s.busVoltage);
+        csv.addValue(s.busCurrent);
         csv.endRow();
     });
     return csv.commit(error);
@@ -160,7 +170,8 @@ bool writeStall(const QString &path, const PerfStageRecording &recording, int lo
                    QStringLiteral("current"), QStringLiteral("position"),
                    QStringLiteral("velocity"), QStringLiteral("torque"),
                    QStringLiteral("torque_ref"), QStringLiteral("torque_dyno"),
-                   QStringLiteral("temperature"), QStringLiteral("bus_voltage")},
+                   QStringLiteral("temperature"), QStringLiteral("bus_voltage"),
+                   QStringLiteral("bus_current")},
                   error)) {
         return false;
     }
@@ -179,6 +190,7 @@ bool writeStall(const QString &path, const PerfStageRecording &recording, int lo
         csv.addValue(s.torqueDyno);
         csv.addValue(s.temperature);
         csv.addValue(s.busVoltage);
+        csv.addValue(s.busCurrent);
         csv.endRow();
     }
     return csv.commit(error);
@@ -202,7 +214,7 @@ QString savePerformance(const QString &root, const PerformanceRecord &record,
     const QDir dir(folder);
     bool ok = writeTextFile(dir.filePath(QStringLiteral("params.yaml")), paramsYaml(record), error)
             && writeSummary(dir.filePath(QString::fromLatin1(kPerformanceSummaryFile)),
-                            record.analysis.points, error);
+                            record.analysis.noLoad, record.analysis.points, error);
     if (ok && recordings.noLoad && record.analysis.noLoad) {
         ok = writeVelocityStep(dir.filePath(QString::fromLatin1(kPerformanceNoLoadFile)),
                                *recordings.noLoad, 0, logRateHz, error);

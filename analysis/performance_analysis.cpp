@@ -37,11 +37,14 @@ PerfPoint averagePoint(const PerfStageRecording &recording, int index)
     });
     p.busVoltage =
             windowMean(samples, from, to, [](const TestSample &s) { return s.busVoltage; });
+    p.busCurrent =
+            windowMean(samples, from, to, [](const TestSample &s) { return s.busCurrent; });
 
     p.mechPower = product(p.torque, p.velocity);
-    // The voltage the drive actually ran on, not the 24 V of the prototype
-    // (REQ-PERF-07).
-    p.electricPower = product(p.busVoltage, p.current);
+    // The power drawn from the supply: the voltage the drive actually ran on, not the
+    // 24 V of the prototype (REQ-PERF-07), times the bus current rather than the motor
+    // current.
+    p.electricPower = product(p.busVoltage, p.busCurrent);
     if (p.mechPower && p.electricPower) {
         p.heatLosses = *p.electricPower - *p.mechPower;
         if (std::abs(*p.electricPower) >= kMinElectricPower)

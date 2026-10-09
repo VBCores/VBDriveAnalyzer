@@ -4,6 +4,7 @@
 #include "ui/freq_resp_view.h"
 #include "ui/get_kt_view.h"
 #include "ui/performance_view.h"
+#include "ui/torque_deviation_view.h"
 #include "ui/traj_resp_view.h"
 
 QVector<storage::ParamValue> TestResultView::shownNumResults(const storage::TestParams &params) const
@@ -33,6 +34,8 @@ const TestResultView *resultViewFor(TestType type)
         return &bandwidth_view::resultView();
     case TestType::GetKt:
         return &get_kt_view::resultView();
+    case TestType::TorqueDeviation:
+        return &torque_deviation_view::resultView();
     case TestType::Performance:
         return &performance_view::resultView();
     }

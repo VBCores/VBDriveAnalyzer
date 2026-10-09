@@ -7,6 +7,7 @@
 #include "control/freq_response.h"
 #include "control/get_kt.h"
 #include "control/performance.h"
+#include "control/torque_deviation.h"
 #include "control/traj_response.h"
 #include "savefiledialog.h"
 #include "control/trajectory.h"
@@ -16,6 +17,7 @@
 #include "storage/get_kt_files.h"
 #include "storage/performance_files.h"
 #include "storage/test_index.h"
+#include "storage/torque_deviation_files.h"
 #include "storage/traj_resp_files.h"
 #include "transport/drive_link.h"
 #include "ui/live_plot_controller.h"
@@ -66,11 +68,13 @@ class ResizableColumns;
 class ResultPlotController;
 class ResultsCardController;
 class SignalPreview;
+class TorqueDevSession;
 class TranslationController;
 class TrajRespSession;
 struct FreqRespRun;
 struct GetKtRun;
 struct PerfStageRun;
+struct TorqueDevRun;
 struct TrajRespRun;
 
 /// The one window of the application.
@@ -101,6 +105,7 @@ private:
     void setupFreqRespUi();
     void setupBandwidthUi();
     void setupGetKtUi();
+    void setupTorqueDevUi();
     void setupPerformanceUi();
     void setupSaveUi();
     void setupHeaderUi();
@@ -372,6 +377,30 @@ private:
     /// 30 Hz: the drive's position, velocity and torque while a run is on.
     void updateGetKtLiveValues();
 
+    // --- torque deviation -------------------------------------------------------------
+    /// Checks the conditions that make the test meaningless (REQ-TEST-05), marks the
+    /// fields at fault and returns whether Run Test may be pressed.
+    bool validateTorqueDevConditions();
+    TorqueDevSpec collectTorqueDevSpec() const;
+    /// The torque fields may not ask for more than the actuator's torque limit.
+    void refreshTorqueDevRanges();
+    void onTorqueDevRunClicked();
+    void onTorqueDevStateChanged();
+    void onTorqueDevStep(int index, int total, double torque);
+    void onTorqueDevStartFailed(const QString &reason);
+    void onTorqueDevFinished(const TorqueDevRun &run);
+    /// Works out the deviations and writes the folder off the GUI thread.
+    void saveTorqueDevRun(TorqueDevRun run);
+    void onTorqueDevSaved();
+    /// Enables the conditions on the left of the panel, or locks them for a run.
+    void setTorqueDevConditionsEnabled(bool enabled);
+    void setTorqueDevStatus(const QString &text);
+    /// Button caption, status line, set torque and live readings, which
+    /// retranslateUi() resets.
+    void updateTorqueDevTexts();
+    /// 30 Hz: the drive's position, velocity and torque while a run is on.
+    void updateTorqueDevLiveValues();
+
     // --- performance --------------------------------------------------------------
     /// Checks the conditions that make the test meaningless (REQ-TEST-05), marks the
     /// fields at fault and returns whether Run Test may be pressed.
@@ -445,6 +474,7 @@ private:
     void runAgainFreqResp(const storage::TestParams &params, QStringList *adjusted);
     void runAgainBandwidth(const storage::TestParams &params, QStringList *adjusted);
     void runAgainGetKt(const storage::TestParams &params, QStringList *adjusted);
+    void runAgainTorqueDev(const storage::TestParams &params, QStringList *adjusted);
     void runAgainPerformance(const storage::TestParams &params, QStringList *adjusted);
     /// Writes k_t.mean of the open Get k_t card into the kt register after asking
     /// (REQ-UI-RESULTS-12).
@@ -654,6 +684,29 @@ private:
     /// resume after a cooling pause.
     bool m_getKtClockPending = false;
 
+    TorqueDevSession *m_torqueDevSession = nullptr;
+    /// Name, comment and drive of the run in progress, as they were at Run Test.
+    TorqueDevRecord m_torqueDevRecord;
+    bool m_torqueDevConditionsValid = true;
+    /// Result of working out and saving a run: the folder, or why there is none, and
+    /// the deviations.
+    struct TorqueDevSaveResult
+    {
+        QString folder;
+        QString error;
+        TorqueDevResults results;
+    };
+    QFutureWatcher<TorqueDevSaveResult> *m_torqueDevSaveWatcher = nullptr;
+    QString m_torqueDevStatusText;
+    /// Torque set-point of the step in progress, N*m; NaN before the first one.
+    double m_torqueDevTorque = std::numeric_limits<double>::quiet_NaN();
+    /// The latest reading shown under the Torque Deviation status line.
+    TelemetrySample m_torqueDevLiveSample;
+    bool m_torqueDevLiveDirty = false;
+    /// The live plot's clock restarts when the recording first starts, not on the
+    /// resume after a cooling pause.
+    bool m_torqueDevClockPending = false;
+
     /// Each stage of a Performance test is a run of its own.
     PerformanceSession *m_perfSession = nullptr;
     /// Name, comment, drive and conditions of the test in progress, as they were at
@@ -690,8 +743,12 @@ private:
     /// The latest reading shown under the Performance status line.
     TelemetrySample m_perfLiveSample;
     bool m_perfLiveDirty = false;
+    /// The live plot's clock restarts when a stage first starts, not on the resume
+    /// after a cooling pause.
+    bool m_perfClockPending = false;
 
     LivePlotController *m_getKtPlot = nullptr;
+    LivePlotController *m_torqueDevPlot = nullptr;
     LivePlotController *m_perfPlot = nullptr;
     LivePlotController *m_bwPlot = nullptr;
     LivePlotController *m_freqRespPlot = nullptr;
@@ -703,6 +760,7 @@ private:
     SignalPreview *m_freqPreview = nullptr;
     SignalPreview *m_bwPreview = nullptr;
     SignalPreview *m_getKtPreview = nullptr;
+    SignalPreview *m_torqueDevPreview = nullptr;
     QTimer *m_previewTimer = nullptr;
     ResultsCardController *m_resultsCard = nullptr;
     CompareController *m_compare = nullptr;

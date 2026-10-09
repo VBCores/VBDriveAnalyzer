@@ -9,8 +9,9 @@ prototype/
 *.db.*
 *.db-*
 *.user
+*.autosave
 
 # Qt Creator session state and the generated version header.
 CMakeLists.txt.user
 version.h
-*.autosave
+CLAUDE.md

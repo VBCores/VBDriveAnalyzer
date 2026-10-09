@@ -4,6 +4,9 @@
 #include "core/drive_registers.h"
 #include "transport/bench_link.h"
 
+#include <algorithm>
+#include <iterator>
+
 PerformanceSession::PerformanceSession(DriveLink *link, BenchLink *bench, QObject *parent)
     : RegisterTestSession(link, bench, parent)
 {
@@ -25,6 +28,8 @@ void PerformanceSession::start(quint8 nodeId, const PerfStageSpec &spec)
         return;
     m_run = PerfStageRun{};
     m_run.spec = spec;
+    m_resumeStep = 0;
+    m_lockedPosition = TestSample::kNaN;
     QVector<RegisterTarget> targets;
     if (spec.stage == PerfStage::Stall)
         targets.append({QString::fromLatin1(registers::kTorqueConstant), PerfStageSpec::kStallKt});
@@ -34,12 +39,12 @@ void PerformanceSession::start(quint8 nodeId, const PerfStageSpec &spec)
 void PerformanceSession::statusUpdated()
 {
     if (m_worker)
-        m_worker->setStatus(m_temperature, m_busVoltage);
+        m_worker->setStatus(m_temperature, m_busVoltage, m_busCurrent);
 }
 
 void PerformanceSession::onBenchAvailabilityChanged(bool brake, bool sensor)
 {
-    if (state() != State::Preparing && state() != State::Running)
+    if (state() != State::Preparing && !isRunPhase())
         return;
     const PerfStage stage = m_run.spec.stage;
     if (stage == PerfStage::Loaded && !brake) {
@@ -52,8 +57,9 @@ void PerformanceSession::onBenchAvailabilityChanged(bool brake, bool sensor)
 
 void PerformanceSession::startMotion()
 {
-    m_worker = std::make_unique<PerformanceWorker>(m_nodeId, m_link, m_bench, m_run.spec);
-    m_worker->setStatus(m_temperature, m_busVoltage);
+    m_worker = std::make_unique<PerformanceWorker>(m_nodeId, m_link, m_bench, m_run.spec,
+                                                   m_resumeStep, m_lockedPosition);
+    m_worker->setStatus(m_temperature, m_busVoltage, m_busCurrent);
     // Queued signals from a worker already stopped may still arrive; the state checks
     // below drop them.
     connect(m_worker.get(), &PerformanceWorker::setpointsProduced, this,
@@ -93,12 +99,41 @@ void PerformanceSession::startMotion()
 
 void PerformanceSession::collectSamples()
 {
+    takeWorkerSamples(m_run.spec.stepCount());
+}
+
+bool PerformanceSession::pauseMotion()
+{
+    if (!m_worker)
+        return false;
+    m_worker->stop();
+    m_resumeStep = m_worker->nextStep();
+    // The step the pause cut short is recorded again from its start, and sets its
+    // brake current again then.
+    takeWorkerSamples(m_resumeStep);
+    m_bench->releaseBrake();
+    return m_resumeStep < m_run.spec.stepCount();
+}
+
+void PerformanceSession::takeWorkerSamples(int keepBefore)
+{
     if (!m_worker)
         return;
     // Joins the thread, so no command can follow a zero one sent after this.
     m_worker->stop();
-    m_run.samples = m_worker->takeSamples();
+    TestSamples samples = m_worker->takeSamples();
+    m_lockedPosition = m_worker->lockedPosition();
     m_worker.reset();
+    if (keepBefore < m_run.spec.stepCount()) {
+        const double end = m_run.spec.resumeTime(keepBefore);
+        samples.erase(std::find_if(samples.begin(), samples.end(),
+                                   [end](const TestSample &s) { return s.t >= end; }),
+                      samples.end());
+    }
+    // The rows recorded before a cooling pause are already there, on the same time
+    // axis.
+    m_run.samples.insert(m_run.samples.end(), std::make_move_iterator(samples.begin()),
+                         std::make_move_iterator(samples.end()));
 }
 
 void PerformanceSession::emitFinished()

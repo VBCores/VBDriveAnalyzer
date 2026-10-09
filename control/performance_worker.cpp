@@ -6,6 +6,7 @@
 
 #include <QMutexLocker>
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 
@@ -16,11 +17,15 @@ constexpr int kSetpointReportHz = 100;
 } // namespace
 
 PerformanceWorker::PerformanceWorker(quint8 nodeId, DriveLink *link, BenchLink *bench,
-                                     const PerfStageSpec &spec)
+                                     const PerfStageSpec &spec, int firstStep,
+                                     double lockedPosition)
     : m_nodeId(nodeId)
     , m_link(link)
     , m_bench(bench)
     , m_spec(spec)
+    , m_firstStep(std::clamp(firstStep, 0, spec.stepCount()))
+    , m_nextStep(m_firstStep)
+    , m_lockedPosition(lockedPosition)
 {
     moveToThread(&m_thread);
     connect(&m_thread, &QThread::started, this, &PerformanceWorker::run);
@@ -36,9 +41,11 @@ void PerformanceWorker::start()
     if (m_thread.isRunning())
         return;
     m_stopRequested.store(false);
+    m_nextStep = m_firstStep;
     m_samples.clear();
     // One row per millisecond, plus a margin for the cycle that ends the recording.
-    m_samples.reserve(static_cast<size_t>(std::ceil(m_spec.duration() * kRateHz)) + 16);
+    const double length = m_spec.duration() - m_spec.resumeTime(m_firstStep);
+    m_samples.reserve(static_cast<size_t>(std::ceil(length * kRateHz)) + 16);
     m_thread.start(); // run() raises its own priority
 }
 
@@ -51,13 +58,15 @@ void PerformanceWorker::stop()
     }
 }
 
-void PerformanceWorker::setStatus(double temperatureC, double busVoltage)
+void PerformanceWorker::setStatus(double temperatureC, double busVoltage, double busCurrent)
 {
     QMutexLocker locker(&m_statusMutex);
     if (!std::isnan(temperatureC))
         m_temperature = temperatureC;
     if (!std::isnan(busVoltage))
         m_busVoltage = busVoltage;
+    if (!std::isnan(busCurrent))
+        m_busCurrent = busCurrent;
 }
 
 TestSamples PerformanceWorker::takeSamples()
@@ -76,7 +85,10 @@ void PerformanceWorker::run()
     const auto period = std::chrono::nanoseconds(1'000'000'000LL / kRateHz);
     const int reportEvery = qMax(1, kRateHz / kSetpointReportHz);
     const double duration = m_spec.duration();
-    const int recordingReserve = static_cast<int>(std::ceil(duration * kRateHz * 1.01)) + 1000;
+    // Where the first step begins on the time axis of the whole stage.
+    const double offset = m_spec.resumeTime(m_firstStep);
+    const int recordingReserve =
+            static_cast<int>(std::ceil((duration - offset) * kRateHz * 1.01)) + 1000;
     const bool watchShaft = m_spec.stage == PerfStage::Stall;
 
     // Every State sample and DYN-200 reading of the run, besides the newest one each
@@ -85,15 +97,15 @@ void PerformanceWorker::run()
     m_bench->startRecording(recordingReserve);
 
     const auto start = clock::now();
+    // The instant t = 0 of the stage's time axis would have had.
     const qint64 startUs =
             std::chrono::duration_cast<std::chrono::microseconds>(start.time_since_epoch())
-                    .count();
+                    .count()
+            - std::llround(offset * 1e6);
     auto nextDeadline = start;
     TrajectoryBatch batch;
     batch.reserve(reportEvery);
     int reportedStep = -1;
-    bool haveLockedPosition = false;
-    double lockedPosition = 0.0;
     bool shaftReported = false;
     bool finished = false;
 
@@ -103,13 +115,14 @@ void PerformanceWorker::run()
         // The set-point is taken at the measured instant rather than at a counted
         // one, so a cycle that overran does not stretch the step.
         const auto stepTime = clock::now();
-        const double t = std::chrono::duration<double>(stepTime - start).count();
+        const double t = offset + std::chrono::duration<double>(stepTime - start).count();
         if (t > duration) {
             finished = true;
             break;
         }
 
         const int step = performance::stepAt(m_spec, t);
+        m_nextStep = step;
         if (step != reportedStep && step < m_spec.stepCount()) {
             reportedStep = step;
             emit stepStarted(step);
@@ -136,19 +149,20 @@ void PerformanceWorker::run()
             sample.position = state.position;
             sample.velocity = state.velocity;
             sample.torque = state.torque;
-            if (watchShaft && !haveLockedPosition) {
-                haveLockedPosition = true;
-                lockedPosition = state.position;
+            if (watchShaft && std::isnan(m_lockedPosition)) {
+                m_lockedPosition = state.position;
             } else if (watchShaft && !shaftReported
-                       && std::abs(state.position - lockedPosition) > m_spec.positionTolerance) {
+                       && std::abs(state.position - m_lockedPosition)
+                               > m_spec.positionTolerance) {
                 shaftReported = true;
-                emit shaftMoved(state.position - lockedPosition);
+                emit shaftMoved(state.position - m_lockedPosition);
             }
         }
         {
             QMutexLocker locker(&m_statusMutex);
             sample.temperature = m_temperature;
             sample.busVoltage = m_busVoltage;
+            sample.busCurrent = m_busCurrent;
         }
         m_samples.push_back(sample);
 
@@ -169,6 +183,8 @@ void PerformanceWorker::run()
     test_recording::fillState(m_samples, startUs, m_link->takeTelemetryRecording());
     test_recording::fillBench(m_samples, startUs, m_bench->takeRecording());
 
-    if (finished)
+    if (finished) {
+        m_nextStep = m_spec.stepCount();
         emit completed();
+    }
 }

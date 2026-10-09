@@ -36,6 +36,8 @@ QString testTypeFolder(TestType type)
     switch (type) {
     case TestType::GetKt:
         return QStringLiteral("get_kt");
+    case TestType::TorqueDeviation:
+        return QStringLiteral("torque_deviation");
     case TestType::Performance:
         return QStringLiteral("performance");
     case TestType::Bandwidth:

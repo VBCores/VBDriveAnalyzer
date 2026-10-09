@@ -30,6 +30,12 @@ class DriveLink;
 /// The recording ends by itself after the last step and completed() is emitted; the
 /// owner then calls stop() to join the thread and takeSamples() to collect the data.
 /// The owner must stop the worker before the link closes.
+///
+/// A worker can start with a later step, which is how a stage paused to let the drive
+/// cool down goes on: its rows keep the time axis of the whole stage, as if it had
+/// never stopped, so the recordings of both workers join into one. A stall that goes
+/// on is given the position it was locked at, so the shaft is watched from where the
+/// stall began rather than from where the pause left it.
 class PerformanceWorker : public QObject
 {
     Q_OBJECT
@@ -39,8 +45,11 @@ public:
 
     /// No parent, for the same reason as TrajectoryWorker: it moves itself to its
     /// thread.
+    /// The recording begins with step `firstStep`; a stall takes `lockedPosition` as
+    /// where the shaft is locked, or its first position when that is NaN.
     PerformanceWorker(quint8 nodeId, DriveLink *link, BenchLink *bench,
-                      const PerfStageSpec &spec);
+                      const PerfStageSpec &spec, int firstStep = 0,
+                      double lockedPosition = TestSample::kNaN);
     ~PerformanceWorker() override;
 
     void start();
@@ -49,10 +58,16 @@ public:
 
     /// The latest 50 Hz status readings, held on the 1 kHz grid until the next ones
     /// arrive. Callable from any thread. NaN leaves a value unknown.
-    void setStatus(double temperatureC, double busVoltage);
+    void setStatus(double temperatureC, double busVoltage, double busCurrent);
 
     /// Everything recorded so far. Only valid once stop() has returned.
     TestSamples takeSamples();
+    /// The step that was running when the worker stopped; stepCount() once the
+    /// recording reached its end. Only valid once stop() has returned.
+    int nextStep() const { return m_nextStep; }
+    /// Where the stall is locked, rad; NaN until known. Only valid once stop() has
+    /// returned.
+    double lockedPosition() const { return m_lockedPosition; }
 
 signals:
     /// Every command sent since the previous report, about 100 times a second.
@@ -72,6 +87,7 @@ private:
     DriveLink *m_link;
     BenchLink *m_bench;
     PerfStageSpec m_spec;
+    int m_firstStep;
 
     QThread m_thread;
     std::atomic_bool m_stopRequested{false};
@@ -79,9 +95,12 @@ private:
     mutable QMutex m_statusMutex;
     double m_temperature = TestSample::kNaN;
     double m_busVoltage = TestSample::kNaN;
+    double m_busCurrent = TestSample::kNaN;
 
     /// Written by the worker thread only; read once it has been joined.
     TestSamples m_samples;
+    int m_nextStep;
+    double m_lockedPosition;
 };
 
 #endif // CONTROL_PERFORMANCE_WORKER_H

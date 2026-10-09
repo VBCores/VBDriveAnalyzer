@@ -3,6 +3,7 @@
 
 #include "control/freq_response_session.h"
 #include "control/get_kt_session.h"
+#include "control/torque_deviation_session.h"
 #include "control/live_test_session.h"
 #include "control/performance_session.h"
 #include "control/safety_monitor.h"
@@ -321,7 +322,8 @@ MainWindow::MainWindow(TranslationController *translation, QWidget *parent)
     // Tagged before the first polish, so the stylesheet picks the variant up without
     // an explicit unpolish/polish round.
     for (QPushButton *button : {ui->connectBtn, ui->StartConnectPushButton,
-                                ui->GetKtRunTestPushButton, ui->PerfRunTestPushButton,
+                                ui->GetKtRunTestPushButton, ui->TorqueDevRunTestPushButton,
+                                ui->PerfRunTestPushButton,
                                 ui->BwRunTestPushButton, ui->FreqRespRunTestPushButton,
                                 ui->TrajRespRunTestPushButton, ui->RunLiveTestPushButton}) {
         button->setProperty("variant", "primary");
@@ -347,6 +349,7 @@ MainWindow::MainWindow(TranslationController *translation, QWidget *parent)
     setupFreqRespUi();
     setupBandwidthUi();
     setupGetKtUi();
+    setupTorqueDevUi();
     setupPerformanceUi();
     setupSaveUi();
     setupRecentResultsUi();
@@ -394,6 +397,8 @@ void MainWindow::setupNavigationUi()
          QT_TRANSLATE_NOOP("MainWindow", "Live Test")},
         {nullptr, ui->page4_newGetKt, ui->closeGetKtPushButton,
          QT_TRANSLATE_NOOP("MainWindow", "Get k_t")},
+        {nullptr, ui->page10_newTorqueDev, ui->closeTorqueDevPushButton,
+         QT_TRANSLATE_NOOP("MainWindow", "Torque Deviation")},
         {nullptr, ui->page5_newPerformance, ui->closePerfPushButton,
          QT_TRANSLATE_NOOP("MainWindow", "Performance")},
         {nullptr, ui->page6_newBandwidth, ui->closeBwPushButton,
@@ -422,6 +427,7 @@ void MainWindow::setupNavigationUi()
     retranslateNewTestButtons();
     // Switching between the test pages leaves the column of conditions in place.
     VerticalScrollArea::shareWidth({ui->LiveTestControlsScrollArea, ui->GetKtConditionsScrollArea,
+                                    ui->TorqueDevConditionsScrollArea,
                                     ui->PerfConditionsScrollArea, ui->BwConditionsScrollArea,
                                     ui->FreqRespConditionsScrollArea,
                                     ui->TrajRespConditionsScrollArea});
@@ -455,6 +461,7 @@ void MainWindow::setupNavigationUi()
 void MainWindow::setupPlotUi()
 {
     m_getKtPlot = new LivePlotController(this);
+    m_torqueDevPlot = new LivePlotController(this);
     m_perfPlot = new LivePlotController(this);
     m_bwPlot = new LivePlotController(this);
     m_freqRespPlot = new LivePlotController(this);
@@ -466,6 +473,7 @@ void MainWindow::setupPlotUi()
     // The placeholders from the .ui are bare native widgets; each controller installs
     // its own layout and QCustomPlot on the one it is given.
     m_getKtPlot->setupPlot(ui->GetKtLivePlotLabel);
+    m_torqueDevPlot->setupPlot(ui->TorqueDevLivePlotLabel);
     m_perfPlot->setupPlot(ui->PerfLivePlotLabel);
     m_bwPlot->setupPlot(ui->BwLivePlotLabel);
     m_freqRespPlot->setupPlot(ui->FreqRespLivePlotLabel);
@@ -485,6 +493,7 @@ void MainWindow::setupPlotUi()
     const QVector<PlotSignal> pageSignals = testPageSignals();
     const QVector<QPair<QComboBox *, LivePlotController *>> pageCombos = {
         {ui->GetKtLiveSignalComboBox, m_getKtPlot},
+        {ui->TorqueDevLiveSignalComboBox, m_torqueDevPlot},
         {ui->PerfLiveSignalComboBox, m_perfPlot},
         {ui->BwLiveSignalComboBox, m_bwPlot},
         {ui->FreqRespLiveSignalComboBox, m_freqRespPlot},
@@ -514,10 +523,12 @@ void MainWindow::setupPlotUi()
     m_freqPreview = new SignalPreview(this);
     m_bwPreview = new SignalPreview(this);
     m_getKtPreview = new SignalPreview(this);
+    m_torqueDevPreview = new SignalPreview(this);
     m_trajPreview->setupPlot(ui->TrajRespPreviewPlotLabel);
     m_freqPreview->setupPlot(ui->FreqRespPreviewPlotLabel);
     m_bwPreview->setupPlot(ui->BwPreviewPlotLabel);
     m_getKtPreview->setupPlot(ui->GetKtPreviewPlotLabel);
+    m_torqueDevPreview->setupPlot(ui->TorqueDevPreviewPlotLabel);
 
     // The previews follow the conditions as they are typed. A burst of changes (a
     // held arrow key, conditions restored from the config) is drawn once.
@@ -526,7 +537,7 @@ void MainWindow::setupPlotUi()
     m_previewTimer->setInterval(50);
     connect(m_previewTimer, &QTimer::timeout, this, &MainWindow::updateSignalPreviews);
     for (QGroupBox *page : {ui->TrajRespGroupBox, ui->FreqRespGroupBox, ui->BwGroupBox,
-                            ui->GetKtGroupBox, ui->PerfGroupBox}) {
+                            ui->GetKtGroupBox, ui->TorqueDevGroupBox, ui->PerfGroupBox}) {
         for (QSpinBox *box : page->findChildren<QSpinBox *>())
             connect(box, &QSpinBox::valueChanged, m_previewTimer, qOverload<>(&QTimer::start));
         for (QDoubleSpinBox *box : page->findChildren<QDoubleSpinBox *>()) {
@@ -599,6 +610,23 @@ void MainWindow::updateSignalPreviews()
         m_getKtPreview->clear();
         ui->GetKtPreviewSummaryLabel->clear();
         ui->GetKtPreviewNoteLabel->clear();
+    }
+
+    const TorqueDevSpec torqueDev = collectTorqueDevSpec();
+    if (validateTorqueDevConditions() && torqueDev.stepCount() > 0) {
+        m_torqueDevPreview->setCurve(SignalPreview::torqueDevCurve(torqueDev),
+                                     SignalPreview::valueLabel(RefValue::Torque, unit),
+                                     SignalPreview::torqueDevWindows(torqueDev));
+        ui->TorqueDevPreviewSummaryLabel->setText(tr("Steps: %1 · Duration: %2")
+                                                          .arg(torqueDev.stepCount())
+                                                          .arg(durationText(torqueDev.duration())));
+        ui->TorqueDevPreviewNoteLabel->setText(
+                tr("Shaded: the averaged part of each direction. The torque is commanded "
+                   "with the kt the actuator holds."));
+    } else {
+        m_torqueDevPreview->clear();
+        ui->TorqueDevPreviewSummaryLabel->clear();
+        ui->TorqueDevPreviewNoteLabel->clear();
     }
 
     // The time the bench is rebuilt by hand before each stage cannot be known.
@@ -872,8 +900,8 @@ void MainWindow::applyUiSettings()
         ThemeManager::applyApplicationTheme(*application, m_config.ui);
 
     const AngleUnit unit = angleUnit();
-    for (LivePlotController *plot : {m_getKtPlot, m_perfPlot, m_bwPlot, m_freqRespPlot,
-                                     m_trajRespPlot, m_liveTestPlot}) {
+    for (LivePlotController *plot : {m_getKtPlot, m_torqueDevPlot, m_perfPlot, m_bwPlot,
+                                     m_freqRespPlot, m_trajRespPlot, m_liveTestPlot}) {
         plot->applySettings(m_config.ui);
         plot->applyTheme(m_config.ui.theme);
         plot->setAngleUnit(unit);
@@ -893,7 +921,8 @@ void MainWindow::applyUiSettings()
     for (RestoreLabel *label : findChildren<RestoreLabel *>())
         label->applyColors(restoreNormal, restoreHover);
 
-    for (SignalPreview *preview : {m_trajPreview, m_freqPreview, m_bwPreview, m_getKtPreview})
+    for (SignalPreview *preview :
+         {m_trajPreview, m_freqPreview, m_bwPreview, m_getKtPreview, m_torqueDevPreview})
         preview->applySettings(m_config.ui);
     updatePauseButton();
     const QIcon closeIcon = ThemeManager::icon(QStringLiteral("close_white"), m_config.ui.theme, 14);
@@ -984,6 +1013,9 @@ QVector<QPair<QSlider *, QDoubleSpinBox *>> MainWindow::conditionSliders() const
         {ui->GetKtFirstTorqueSlider, ui->GetKtFirstTorqueSpinBox},
         {ui->GetKtLastTorqueSlider, ui->GetKtLastTorqueSpinBox},
         {ui->GetKtStepSlider, ui->GetKtStepSpinBox},
+        {ui->TorqueDevFirstTorqueSlider, ui->TorqueDevFirstTorqueSpinBox},
+        {ui->TorqueDevLastTorqueSlider, ui->TorqueDevLastTorqueSpinBox},
+        {ui->TorqueDevStepSlider, ui->TorqueDevStepSpinBox},
         {ui->PerfFirstExtCurrentSlider, ui->PerfFirstExtCurrentSpinBox},
         {ui->PerfLastExtCurrentSlider, ui->PerfLastExtCurrentSpinBox},
         {ui->PerfStepSlider, ui->PerfStepSpinBox},
@@ -1031,6 +1063,7 @@ void MainWindow::refreshDriveDependentRanges()
     refreshTrajRespUnits();
     refreshLiveTestUnits();
     refreshGetKtRanges();
+    refreshTorqueDevRanges();
     spinbox_setup::configureAngularVelocity(ui->PerfRefVelocitySpinBox, angleUnit(),
                                             m_driveLimits, false);
     syncConditionSliders();
@@ -1047,8 +1080,8 @@ void MainWindow::retranslateDynamicTexts()
 {
     updatePauseButton();
     m_previewTimer->start();
-    for (LivePlotController *plot : {m_getKtPlot, m_perfPlot, m_bwPlot, m_freqRespPlot,
-                                     m_trajRespPlot, m_liveTestPlot}) {
+    for (LivePlotController *plot : {m_getKtPlot, m_torqueDevPlot, m_perfPlot, m_bwPlot,
+                                     m_freqRespPlot, m_trajRespPlot, m_liveTestPlot}) {
         plot->retranslate();
     }
     for (ResultPlotController *plot : {m_resultsPlot, m_comparePlot})
@@ -1062,8 +1095,9 @@ void MainWindow::retranslateDynamicTexts()
     // The signal combos are filled from code, so QEvent::LanguageChange does not
     // reach their entries. Rewriting the text keeps the selection and the item data.
     const QVector<QComboBox *> combos = {
-        ui->GetKtLiveSignalComboBox,    ui->PerfLiveSignalComboBox,
-        ui->BwLiveSignalComboBox,       ui->FreqRespLiveSignalComboBox,
+        ui->GetKtLiveSignalComboBox,    ui->TorqueDevLiveSignalComboBox,
+        ui->PerfLiveSignalComboBox,     ui->BwLiveSignalComboBox,
+        ui->FreqRespLiveSignalComboBox,
         ui->TrajRespLiveSignalComboBox, ui->DataTypeLiveSignalComboBox,
     };
     for (QComboBox *combo : combos) {
@@ -1089,6 +1123,7 @@ void MainWindow::retranslateDynamicTexts()
     updateFreqRespTexts();
     updateBandwidthTexts();
     updateGetKtTexts();
+    updateTorqueDevTexts();
     updatePerfTexts();
     ui->verLbl->setText(QStringLiteral("v") + QStringLiteral(VBDRIVEANALYZER_VERSION));
     lockConnectButtonWidth();
@@ -1162,6 +1197,11 @@ void MainWindow::showPage(QWidget *page)
         showRunSide(ui->GetKtRunLayout, ui->GetKtPreviewHeaderLayout,
                     ui->GetKtPreviewPlotLabel, false);
     }
+    if (page == ui->page10_newTorqueDev && previous != page && !m_torqueDevSession->isActive()
+        && !m_torqueDevSaveWatcher->isRunning()) {
+        showRunSide(ui->TorqueDevRunLayout, ui->TorqueDevPreviewHeaderLayout,
+                    ui->TorqueDevPreviewPlotLabel, false);
+    }
     if (page == ui->page5_newPerformance && previous != page && !perfActive()
         && !m_perfSaveWatcher->isRunning()) {
         showRunSide(ui->PerfRunLayout, ui->PerfPreviewHeaderLayout,
@@ -1213,6 +1253,9 @@ void MainWindow::restoreConditions()
     ui->GetKtFirstTorqueSpinBox->setValue(c.get_kt.first_current);
     ui->GetKtLastTorqueSpinBox->setValue(c.get_kt.last_current);
     ui->GetKtStepSpinBox->setValue(c.get_kt.step_current);
+    ui->TorqueDevFirstTorqueSpinBox->setValue(c.torque_deviation.first_torque);
+    ui->TorqueDevLastTorqueSpinBox->setValue(c.torque_deviation.last_torque);
+    ui->TorqueDevStepSpinBox->setValue(c.torque_deviation.step_torque);
 
     ui->PerfFirstExtCurrentSpinBox->setValue(c.performance.first_brake_current);
     ui->PerfLastExtCurrentSpinBox->setValue(c.performance.last_brake_current);
@@ -1305,6 +1348,9 @@ void MainWindow::storeConditions()
     c.get_kt.first_current = ui->GetKtFirstTorqueSpinBox->value();
     c.get_kt.last_current = ui->GetKtLastTorqueSpinBox->value();
     c.get_kt.step_current = ui->GetKtStepSpinBox->value();
+    c.torque_deviation.first_torque = ui->TorqueDevFirstTorqueSpinBox->value();
+    c.torque_deviation.last_torque = ui->TorqueDevLastTorqueSpinBox->value();
+    c.torque_deviation.step_torque = ui->TorqueDevStepSpinBox->value();
 
     c.performance.first_brake_current = ui->PerfFirstExtCurrentSpinBox->value();
     c.performance.last_brake_current = ui->PerfLastExtCurrentSpinBox->value();
@@ -1609,7 +1655,7 @@ void MainWindow::onRunLiveTestClicked()
     }
     if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart
         || m_trajSession->isActive() || m_freqSession->isActive() || m_bwSession->isActive()
-        || m_getKtSession->isActive() || perfActive()) {
+        || m_getKtSession->isActive() || m_torqueDevSession->isActive() || perfActive()) {
         return;
     }
 
@@ -1717,7 +1763,12 @@ void MainWindow::onTelemetry(quint8 nodeId, const TelemetryBatch &samples)
         m_getKtLiveSample = samples.last();
         m_getKtLiveDirty = true;
     }
-    if (m_perfSession->state() == PerformanceSession::State::Running) {
+    if (m_torqueDevSession->isRunPhase()) {
+        m_torqueDevPlot->appendTelemetry(samples);
+        m_torqueDevLiveSample = samples.last();
+        m_torqueDevLiveDirty = true;
+    }
+    if (m_perfSession->isRunPhase()) {
         m_perfPlot->appendTelemetry(samples);
         m_perfLiveSample = samples.last();
         m_perfLiveDirty = true;
@@ -1745,7 +1796,9 @@ void MainWindow::feedLivePlotStatus(const QString &name, const RegisterValue &va
         m_bwPlot->appendStatus(status);
     if (m_getKtSession->isRunPhase())
         m_getKtPlot->appendStatus(status);
-    if (m_perfSession->state() == PerformanceSession::State::Running)
+    if (m_torqueDevSession->isRunPhase())
+        m_torqueDevPlot->appendStatus(status);
+    if (m_perfSession->isRunPhase())
         m_perfPlot->appendStatus(status);
 }
 
@@ -1991,7 +2044,8 @@ void MainWindow::onTrajRespRunClicked()
     }
     if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart
         || m_liveSession->isActive() || m_freqSession->isActive() || m_bwSession->isActive()
-        || m_getKtSession->isActive() || testSaving() || !validateTrajRespConditions()) {
+        || m_getKtSession->isActive() || m_torqueDevSession->isActive() || testSaving()
+        || !validateTrajRespConditions()) {
         return;
     }
     const auto nodeId = static_cast<quint8>(m_currentNode);
@@ -2100,6 +2154,7 @@ bool MainWindow::testSaving() const
             || (m_freqSaveWatcher && m_freqSaveWatcher->isRunning())
             || (m_bwSaveWatcher && m_bwSaveWatcher->isRunning())
             || (m_getKtSaveWatcher && m_getKtSaveWatcher->isRunning())
+            || (m_torqueDevSaveWatcher && m_torqueDevSaveWatcher->isRunning())
             || (m_perfSaveWatcher && m_perfSaveWatcher->isRunning());
 }
 
@@ -2375,7 +2430,8 @@ bool MainWindow::testActive() const
             || (m_trajSession && m_trajSession->isActive())
             || (m_freqSession && m_freqSession->isActive())
             || (m_bwSession && m_bwSession->isActive())
-            || (m_getKtSession && m_getKtSession->isActive()) || perfActive();
+            || (m_getKtSession && m_getKtSession->isActive())
+            || (m_torqueDevSession && m_torqueDevSession->isActive()) || perfActive();
 }
 
 // --- frequency response ---------------------------------------------------------------
@@ -2498,7 +2554,8 @@ void MainWindow::onFreqRespRunClicked()
     }
     if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart
         || m_liveSession->isActive() || m_trajSession->isActive() || m_bwSession->isActive()
-        || m_getKtSession->isActive() || testSaving() || !validateFreqRespConditions()) {
+        || m_getKtSession->isActive() || m_torqueDevSession->isActive() || testSaving()
+        || !validateFreqRespConditions()) {
         return;
     }
     const auto nodeId = static_cast<quint8>(m_currentNode);
@@ -2938,7 +2995,8 @@ void MainWindow::onBandwidthRunClicked()
     }
     if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart
         || m_liveSession->isActive() || m_trajSession->isActive() || m_freqSession->isActive()
-        || m_getKtSession->isActive() || testSaving() || !validateBandwidthConditions()) {
+        || m_getKtSession->isActive() || m_torqueDevSession->isActive() || testSaving()
+        || !validateBandwidthConditions()) {
         return;
     }
     const auto nodeId = static_cast<quint8>(m_currentNode);
@@ -3631,6 +3689,381 @@ void MainWindow::updateGetKtLiveValues()
     ui->GetKtTorqueValueLabel->setText(number(m_getKtLiveSample.torque));
 }
 
+// --- torque deviation ------------------------------------------------------------------
+
+void MainWindow::setupTorqueDevUi()
+{
+    // Characters a folder name cannot hold simply cannot be typed (REQ-FS-06).
+    ui->TorqueDevTestNameLineEdit->setValidator(storage::createTestNameValidator(this));
+    ui->TorqueDevTestNameLineEdit->setMaxLength(storage::kMaxTestNameLength);
+    ui->TorqueDevTestNameLineEdit->setPlaceholderText(storage::defaultTestName());
+    ui->TorqueDevProgressBar->setRange(0, 100);
+    ui->TorqueDevProgressBar->setValue(0);
+
+    // Run Test follows the validity of the conditions as they are typed.
+    for (QDoubleSpinBox *box : {ui->TorqueDevFirstTorqueSpinBox, ui->TorqueDevLastTorqueSpinBox,
+                                ui->TorqueDevStepSpinBox}) {
+        connect(box, &QDoubleSpinBox::valueChanged, this, [this] {
+            if (!m_updatingWidgets)
+                updateUiState();
+        });
+    }
+
+    m_torqueDevSession = new TorqueDevSession(m_link, m_benchLink, this);
+    connect(m_torqueDevSession, &TorqueDevSession::stateChanged, this,
+            &MainWindow::onTorqueDevStateChanged);
+    connect(m_torqueDevSession, &TorqueDevSession::statusText, this,
+            &MainWindow::setTorqueDevStatus);
+    connect(m_torqueDevSession, &TorqueDevSession::stepChanged, this,
+            &MainWindow::onTorqueDevStep);
+    connect(m_torqueDevSession, &TorqueDevSession::setpointsProduced, this,
+            [this](const TrajectoryBatch &outputs) {
+                if (m_torqueDevSession->state() == TorqueDevSession::State::Running)
+                    appendSetpoints(m_torqueDevPlot, outputs);
+            });
+    connect(m_torqueDevSession, &TorqueDevSession::startFailed, this,
+            &MainWindow::onTorqueDevStartFailed);
+    connect(m_torqueDevSession, &TorqueDevSession::finished, this,
+            &MainWindow::onTorqueDevFinished);
+    connect(ui->TorqueDevRunTestPushButton, &QPushButton::clicked, this,
+            &MainWindow::onTorqueDevRunClicked);
+
+    m_torqueDevSaveWatcher = new QFutureWatcher<TorqueDevSaveResult>(this);
+    connect(m_torqueDevSaveWatcher, &QFutureWatcher<TorqueDevSaveResult>::finished, this,
+            &MainWindow::onTorqueDevSaved);
+
+    // The live readings are redrawn with the header, at 30 Hz.
+    connect(m_headerTimer, &QTimer::timeout, this, &MainWindow::updateTorqueDevLiveValues);
+
+    // Nothing has run yet: the progress side of the panel stays hidden until Run Test.
+    m_torqueDevPlot->setLiveMode(false);
+    showRunSide(ui->TorqueDevRunLayout, ui->TorqueDevPreviewHeaderLayout,
+                ui->TorqueDevPreviewPlotLabel, false);
+    updateTorqueDevTexts();
+}
+
+bool MainWindow::validateTorqueDevConditions()
+{
+    const auto check = [](QWidget *field, bool ok, const QString &problem) {
+        setStyleState(field, ok ? "" : "error");
+        field->setToolTip(ok ? QString() : problem);
+        return ok;
+    };
+    const bool firstOk = check(ui->TorqueDevFirstTorqueSpinBox,
+                               ui->TorqueDevFirstTorqueSpinBox->value() > 0.0,
+                               tr("The torque must be greater than zero."));
+    const bool lastOk = check(ui->TorqueDevLastTorqueSpinBox,
+                              ui->TorqueDevLastTorqueSpinBox->value()
+                                      >= ui->TorqueDevFirstTorqueSpinBox->value(),
+                              tr("The last torque must not be below the first one."));
+    const bool stepOk = check(ui->TorqueDevStepSpinBox, ui->TorqueDevStepSpinBox->value() > 0.0,
+                              tr("The step must be greater than zero."));
+    return firstOk && lastOk && stepOk;
+}
+
+TorqueDevSpec MainWindow::collectTorqueDevSpec() const
+{
+    TorqueDevSpec spec;
+    spec.firstTorque = ui->TorqueDevFirstTorqueSpinBox->value();
+    spec.lastTorque = ui->TorqueDevLastTorqueSpinBox->value();
+    spec.stepTorque = ui->TorqueDevStepSpinBox->value();
+    spec.torques = torque_dev::torques(spec.firstTorque, spec.lastTorque, spec.stepTorque);
+    return spec;
+}
+
+void MainWindow::refreshTorqueDevRanges()
+{
+    // Asking for more torque than the drive allows would only measure its limit.
+    for (QDoubleSpinBox *box : {ui->TorqueDevFirstTorqueSpinBox, ui->TorqueDevLastTorqueSpinBox,
+                                ui->TorqueDevStepSpinBox}) {
+        box->setMaximum(m_driveLimits.max_torque);
+    }
+    syncConditionSliders();
+}
+
+void MainWindow::onTorqueDevRunClicked()
+{
+    if (m_torqueDevSession->isActive()) {
+        m_torqueDevSession->stop();
+        return;
+    }
+    if (!m_connected) {
+        offerConnection(tr("Torque Deviation"), ui->page10_newTorqueDev,
+                        ui->TorqueDevRunTestPushButton);
+        return;
+    }
+    if (!m_connected || m_currentNode < 0 || m_registerWriteBatch >= 0 || m_waitingForRestart
+        || testActive() || testSaving() || !validateTorqueDevConditions()) {
+        return;
+    }
+    const QString title = tr("Torque Deviation");
+    const auto nodeId = static_cast<quint8>(m_currentNode);
+    const TorqueDevSpec spec = collectTorqueDevSpec();
+    if (spec.torques.empty())
+        return;
+    // The DYN-200 torque is what this test measures.
+    if (!m_benchTorqueSensorConnected) {
+        QMessageBox::critical(this, title,
+                              tr("The test measures the torque with the DYN-200 torque "
+                                 "sensor, which is not connected.\n\n%1")
+                                      .arg(m_benchLink->missingReason()));
+        return;
+    }
+    if (!checkReadyToStart(title, nodeId, false, spec.duration()))
+        return;
+    const double kt = currentValue(registers::kTorqueConstant).toDouble();
+    if (QMessageBox::question(this, title,
+                              tr("The motor is driven with torque in both directions, and the "
+                                 "brake is not used: make sure the shaft is held.\n\nThe torque "
+                                 "is commanded with the kt the actuator holds now (%1 N·m/A).\n\n"
+                                 "Start the test?")
+                                      .arg(std::isfinite(kt) ? QString::number(kt, 'f', 3)
+                                                             : kNoValue))
+        != QMessageBox::Yes) {
+        return;
+    }
+
+    // What params.yaml says about the run is fixed now, not when it has finished.
+    m_torqueDevRecord = TorqueDevRecord{};
+    m_torqueDevRecord.testName = ui->TorqueDevTestNameLineEdit->text();
+    m_torqueDevRecord.comment = ui->TorqueDevCommentLineEdit->text();
+    m_torqueDevRecord.deviceModel = m_drives.value(nodeId).model;
+    m_torqueDevRecord.firmwareRev = currentValue(registers::kFirmwareRev).toString().trimmed();
+    m_torqueDevRecord.nodeId = nodeId;
+    if (const double gear = currentValue(registers::kGear).toDouble(); std::isfinite(gear))
+        m_torqueDevRecord.gear = gear;
+    if (std::isfinite(kt))
+        m_torqueDevRecord.ktRegister = kt;
+    m_torqueDevRecord.spec = spec;
+
+    m_torqueDevTorque = std::numeric_limits<double>::quiet_NaN();
+    m_torqueDevLiveSample = TelemetrySample{};
+    m_torqueDevLiveDirty = true;
+    ui->TorqueDevProgressBar->setValue(0);
+    m_torqueDevPlot->clear();
+    m_torqueDevPlot->setLiveMode(true);
+    showRunSide(ui->TorqueDevRunLayout, ui->TorqueDevPreviewHeaderLayout,
+                ui->TorqueDevPreviewPlotLabel, true);
+    updateTorqueDevTexts();
+
+    m_torqueDevSession->setSafetyLimits(m_config.safety);
+    m_torqueDevSession->start(nodeId, spec);
+}
+
+void MainWindow::onTorqueDevStateChanged()
+{
+    const bool active = m_torqueDevSession->isActive();
+    switch (m_torqueDevSession->state()) {
+    case TorqueDevSession::State::Preparing:
+        setTorqueDevStatus(tr("Preparing..."));
+        m_torqueDevClockPending = true;
+        break;
+    case TorqueDevSession::State::Finishing:
+        setTorqueDevStatus(tr("Finishing..."));
+        break;
+    case TorqueDevSession::State::Running:
+        // The time axis counts from the start of the recording, and goes on through
+        // the pauses for cooling. The worker starts right after this.
+        if (std::exchange(m_torqueDevClockPending, false))
+            m_torqueDevPlot->restartClock();
+        break;
+    case TorqueDevSession::State::Cooling: // the session reports the temperature
+    case TorqueDevSession::State::Idle:
+        break;
+    }
+    // The conditions describe the run, so they are locked for as long as it lasts
+    // (REQ-UI-RUN-03).
+    if (active == ui->TorqueDevFirstTorqueSpinBox->isEnabled())
+        setTorqueDevConditionsEnabled(!active);
+    updateTorqueDevTexts();
+    updateUiState();
+
+    if (active)
+        return;
+    // Deferred: the state change may come from the link closing.
+    if (m_closePending)
+        QTimer::singleShot(0, this, [this] { close(); });
+    // Queued ahead of the question about the data, which onTorqueDevFinished() defers
+    // too: the link is closed first, then the user decides.
+    if (m_disconnectPending) {
+        QTimer::singleShot(0, this, [this] {
+            if (m_disconnectPending)
+                disconnectLink();
+        });
+    }
+}
+
+void MainWindow::onTorqueDevStep(int index, int total, double torque)
+{
+    if (total <= 0)
+        return;
+    m_torqueDevTorque = torque;
+    ui->TorqueDevProgressBar->setValue(100 * index / total);
+    setTorqueDevStatus(tr("Step %1/%2: %3 N·m")
+                               .arg(index + 1)
+                               .arg(total)
+                               .arg(QString::number(torque, 'f', 3)));
+    updateTorqueDevTexts();
+}
+
+void MainWindow::onTorqueDevStartFailed(const QString &reason)
+{
+    m_torqueDevPlot->setLiveMode(false);
+    if (reason.isEmpty()) {
+        setTorqueDevStatus(tr("Cancelled."));
+        return;
+    }
+    setTorqueDevStatus(tr("The test did not start."));
+    showStatusMessage(reason);
+    // Deferred: the failure may be reported from inside a register answer.
+    QTimer::singleShot(0, this, [this, reason] {
+        QMessageBox::critical(this, tr("Torque Deviation"),
+                              tr("The test did not start: %1").arg(reason));
+    });
+}
+
+void MainWindow::onTorqueDevFinished(const TorqueDevRun &run)
+{
+    // Telemetry still waiting for its set-point is drawn, then the plot stops where
+    // the run ended so that it can be looked at.
+    m_torqueDevPlot->clearSetpoints();
+    m_torqueDevPlot->setLiveMode(false);
+    if (!run.interrupted)
+        ui->TorqueDevProgressBar->setValue(100);
+
+    // Deferred: the run may end inside the link closing, and the questions below are
+    // modal.
+    QTimer::singleShot(0, this, [this, run]() mutable {
+        if (!run.disableError.isEmpty())
+            QMessageBox::warning(this, tr("Torque Deviation"), run.disableError);
+        // Closing the window discards the run; the user agreed to that.
+        if (m_closePending)
+            return;
+        if (run.samples.empty()) {
+            setTorqueDevStatus(run.failure.isEmpty() ? tr("Stopped.")
+                                                     : tr("Stopped: %1").arg(run.failure));
+            return;
+        }
+        if (run.interrupted && !askSaveInterrupted(tr("Torque Deviation stopped"), run.failure)) {
+            setTorqueDevStatus(tr("Stopped; the data were discarded."));
+            return;
+        }
+        saveTorqueDevRun(std::move(run));
+    });
+}
+
+void MainWindow::saveTorqueDevRun(TorqueDevRun run)
+{
+    TorqueDevRecord record = m_torqueDevRecord;
+    record.started = run.started;
+    record.spec = run.spec;
+    record.interrupted = run.interrupted;
+
+    const QString root = ConfigManager::resolveRecentTestsPath(m_config.storage);
+    const int logRateHz = m_config.storage.log_rate_hz;
+    setTorqueDevStatus(tr("Calculating..."));
+    m_torqueDevSaveWatcher->setFuture(QtConcurrent::run([this, record, run = std::move(run),
+                                                         root, logRateHz] {
+        TorqueDevRecord complete = record;
+        complete.analysis = analysis::analyzeTorqueDeviation(run.spec, run.samples);
+        QMetaObject::invokeMethod(
+                this, [this] { setTorqueDevStatus(tr("Saving...")); }, Qt::QueuedConnection);
+        TorqueDevSaveResult result;
+        result.results = complete.analysis.results;
+        result.folder = storage::saveTorqueDeviation(root, complete, run.samples, logRateHz,
+                                                     &result.error);
+        return result;
+    }));
+    updateUiState();
+}
+
+void MainWindow::onTorqueDevSaved()
+{
+    const TorqueDevSaveResult result = m_torqueDevSaveWatcher->result();
+    if (result.folder.isEmpty()) {
+        setTorqueDevStatus(tr("The test could not be saved."));
+        QMessageBox::critical(this, tr("Torque Deviation"),
+                              tr("The test could not be saved: %1").arg(result.error));
+        updateUiState();
+        return;
+    }
+
+    const TorqueDevResults &r = result.results;
+    const auto number = [this](const std::optional<double> &value) {
+        return value ? QString::number(*value, 'f', m_config.ui.result_decimals) : kNoValue;
+    };
+    QString status = tr("Done: %1").arg(QFileInfo(result.folder).fileName());
+    status += QLatin1Char('\n')
+            + tr("Max deviation: %1 N·m (%2 %) CW, %3 N·m (%4 %) CCW")
+                      .arg(number(r.maxAbsPlus), number(r.maxRelPlus), number(r.maxAbsMinus),
+                           number(r.maxRelMinus));
+    if (!r.maxAbsPlus && !r.maxAbsMinus) {
+        status += QLatin1Char('\n') + tr("The torque could not be measured in either direction.");
+    }
+    setTorqueDevStatus(status);
+    showStatusMessage(tr("Test saved to %1.").arg(QDir::toNativeSeparators(result.folder)));
+    // The finished test joins the list and its card opens (REQ-TEST-10).
+    QString error;
+    if (const auto entry =
+                storage::readTestEntry(result.folder, TestType::TorqueDeviation, &error))
+        addTestToList(*entry, true);
+    else
+        showStatusMessage(error);
+    updateUiState();
+}
+
+void MainWindow::setTorqueDevConditionsEnabled(bool enabled)
+{
+    const QList<QWidget *> fields = {ui->TorqueDevTestNameLineEdit, ui->TorqueDevCommentLineEdit,
+                                     ui->TorqueDevFirstTorqueSpinBox,
+                                     ui->TorqueDevLastTorqueSpinBox, ui->TorqueDevStepSpinBox};
+    for (QWidget *field : fields)
+        field->setEnabled(enabled);
+    syncConditionSliders();
+}
+
+void MainWindow::setTorqueDevStatus(const QString &text)
+{
+    m_torqueDevStatusText = text;
+    ui->TorqueDevStatusLabel->setText(text);
+}
+
+void MainWindow::updateTorqueDevTexts()
+{
+    QString caption = tr("Run Test");
+    if (m_torqueDevSession && m_torqueDevSession->isActive()) {
+        caption = m_torqueDevSession->state() == TorqueDevSession::State::Finishing
+                ? tr("Stopping...")
+                : tr("Stop Test");
+    }
+    ui->TorqueDevRunTestPushButton->setText(caption);
+    ui->TorqueDevStatusLabel->setText(m_torqueDevStatusText.isEmpty() ? tr("Ready")
+                                                                      : m_torqueDevStatusText);
+    ui->TorqueDevCurTorqueValueLabel->setText(std::isfinite(m_torqueDevTorque)
+                                                      ? QString::number(m_torqueDevTorque, 'f', 3)
+                                                      : kNoValue);
+
+    const AngleUnit unit = angleUnit();
+    ui->TorqueDevPositionUnitLabel->setText(units::angleUnitText(unit));
+    ui->TorqueDevVelocityUnitLabel->setText(units::angularVelocityUnitText(unit));
+    m_torqueDevLiveDirty = true;
+    updateTorqueDevLiveValues();
+}
+
+void MainWindow::updateTorqueDevLiveValues()
+{
+    if (!m_torqueDevLiveDirty)
+        return;
+    m_torqueDevLiveDirty = false;
+    const AngleUnit unit = angleUnit();
+    const auto number = [](double value) { return QString::number(value, 'f', 3); };
+    ui->TorqueDevPositionValueLabel->setText(
+            number(units::fromRadians(m_torqueDevLiveSample.position, unit)));
+    ui->TorqueDevVelocityValueLabel->setText(
+            number(units::fromRadians(m_torqueDevLiveSample.velocity, unit)));
+    ui->TorqueDevTorqueValueLabel->setText(number(m_torqueDevLiveSample.torque));
+}
+
 // --- performance -----------------------------------------------------------------------
 
 void MainWindow::setupPerformanceUi()
@@ -3968,16 +4401,21 @@ void MainWindow::onPerfStateChanged()
     switch (m_perfSession->state()) {
     case PerformanceSession::State::Preparing:
         setPerfStageStatus(tr("Preparing..."));
+        m_perfClockPending = true;
         break;
     case PerformanceSession::State::Finishing:
         setPerfStageStatus(tr("Finishing..."));
         break;
     case PerformanceSession::State::Running:
-        // The time axis counts from the start of the stage. The worker starts right
-        // after this.
-        m_perfPlot->restartClock();
+        // The time axis counts from the start of the stage, and goes on through the
+        // pauses for cooling. The worker starts right after this.
+        if (std::exchange(m_perfClockPending, false))
+            m_perfPlot->restartClock();
         break;
-    case PerformanceSession::State::Cooling: // Performance does not pause
+    case PerformanceSession::State::Cooling: // the session reports the temperature
+        // The pause releases the brake; the step that goes on sets it again.
+        m_perfBrakeCurrent = 0.0;
+        break;
     case PerformanceSession::State::Idle:
         break;
     }
@@ -4697,6 +5135,9 @@ void MainWindow::onRunAgainClicked()
     case TestType::GetKt:
         runAgainGetKt(params, &adjusted);
         break;
+    case TestType::TorqueDeviation:
+        runAgainTorqueDev(params, &adjusted);
+        break;
     case TestType::Performance:
         runAgainPerformance(params, &adjusted);
         break;
@@ -4881,6 +5322,26 @@ void MainWindow::runAgainGetKt(const storage::TestParams &params, QStringList *a
     // The comment is kept.
     ui->GetKtTestNameLineEdit->setText(rerunName(params));
     ui->GetKtCommentLineEdit->setText(params.comment);
+    m_updatingWidgets = false;
+}
+
+void MainWindow::runAgainTorqueDev(const storage::TestParams &params, QStringList *adjusted)
+{
+    showPage(ui->page10_newTorqueDev);
+
+    const auto number = [&params](const char *key) {
+        return params.conditionNumber(QString::fromLatin1(key));
+    };
+    m_updatingWidgets = true;
+    putStoredValue(ui->TorqueDevFirstTorqueSpinBox, number("first_torque"), "first_torque",
+                   adjusted);
+    putStoredValue(ui->TorqueDevLastTorqueSpinBox, number("last_torque"), "last_torque",
+                   adjusted);
+    putStoredValue(ui->TorqueDevStepSpinBox, number("step_torque"), "step_torque", adjusted);
+
+    // The comment is kept.
+    ui->TorqueDevTestNameLineEdit->setText(rerunName(params));
+    ui->TorqueDevCommentLineEdit->setText(params.comment);
     m_updatingWidgets = false;
 }
 
@@ -5200,6 +5661,7 @@ void MainWindow::applyConfig(const AppConfig &config)
     m_freqSession->setSafetyLimits(m_config.safety);
     m_bwSession->setSafetyLimits(m_config.safety);
     m_getKtSession->setSafetyLimits(m_config.safety);
+    m_torqueDevSession->setSafetyLimits(m_config.safety);
     m_perfSession->setSafetyLimits(m_config.safety);
     // The DYN-200 factors and the brake conversion apply at once; the ports wait for the
     // next connection, which the dialog enforces by locking them.
@@ -5444,7 +5906,7 @@ void MainWindow::requestDisconnect()
         return;
     const bool automatedActive = m_trajSession->isActive() || m_freqSession->isActive()
             || m_bwSession->isActive() || m_getKtSession->isActive()
-            || m_perfSession->isActive();
+            || m_torqueDevSession->isActive() || m_perfSession->isActive();
     if (!m_liveSession->isActive() && !automatedActive) {
         disconnectLink();
         return;
@@ -5460,6 +5922,7 @@ void MainWindow::requestDisconnect()
         m_freqSession->stop();
         m_bwSession->stop();
         m_getKtSession->stop();
+        m_torqueDevSession->stop();
         m_perfSession->stop();
         showStatusMessage(tr("Stopping the test before disconnecting..."));
     } else {
@@ -5559,7 +6022,9 @@ void MainWindow::onBenchSamples(const BenchBatch &samples)
         m_trajRespPlot->appendBench(samples);
     if (m_getKtSession->isRunPhase())
         m_getKtPlot->appendBench(samples);
-    if (m_perfSession->state() == PerformanceSession::State::Running)
+    if (m_torqueDevSession->isRunPhase())
+        m_torqueDevPlot->appendBench(samples);
+    if (m_perfSession->isRunPhase())
         m_perfPlot->appendBench(samples);
 }
 
@@ -6220,8 +6685,10 @@ void MainWindow::updateUiState()
     const bool freqActive = m_freqSession && m_freqSession->isActive();
     const bool bwActive = m_bwSession && m_bwSession->isActive();
     const bool getKtActive = m_getKtSession && m_getKtSession->isActive();
+    const bool torqueDevActive = m_torqueDevSession && m_torqueDevSession->isActive();
     const bool perfActive = this->perfActive();
-    const bool automatedActive = trajActive || freqActive || bwActive || getKtActive || perfActive;
+    const bool automatedActive =
+            trajActive || freqActive || bwActive || getKtActive || torqueDevActive || perfActive;
     // One test is written at a time, and none starts while one is being written.
     const bool saving = testSaving();
     const bool anyTest = liveActive || automatedActive;
@@ -6249,29 +6716,41 @@ void MainWindow::updateUiState()
     ui->TrajRespRunTestPushButton->setEnabled(
             trajActive ? m_trajSession->state() != TrajRespSession::State::Finishing
                        : canStart && !liveActive && !freqActive && !bwActive
-                               && !getKtActive && !perfActive && !saving && m_trajConditionsValid);
+                               && !getKtActive && !torqueDevActive && !perfActive && !saving
+                               && m_trajConditionsValid);
     m_freqConditionsValid = validateFreqRespConditions();
     ui->FreqRespRunTestPushButton->setEnabled(
             freqActive ? m_freqSession->state() != FreqRespSession::State::Finishing
                        : canStart && !liveActive && !trajActive && !bwActive
-                               && !getKtActive && !perfActive && !saving && m_freqConditionsValid);
+                               && !getKtActive && !torqueDevActive && !perfActive && !saving
+                               && m_freqConditionsValid);
     m_bwConditionsValid = validateBandwidthConditions();
     ui->BwRunTestPushButton->setEnabled(
             bwActive ? m_bwSession->state() != FreqRespSession::State::Finishing
                      : canStart && !liveActive && !trajActive && !freqActive
-                               && !getKtActive && !perfActive && !saving && m_bwConditionsValid);
+                               && !getKtActive && !torqueDevActive && !perfActive && !saving
+                               && m_bwConditionsValid);
     m_getKtConditionsValid = validateGetKtConditions();
     ui->GetKtRunTestPushButton->setEnabled(
             getKtActive ? m_getKtSession->state() != GetKtSession::State::Finishing
                         : canStart && !liveActive && !trajActive && !freqActive
-                                && !bwActive && !perfActive && !saving && m_getKtConditionsValid);
+                                && !bwActive && !torqueDevActive && !perfActive && !saving
+                                && m_getKtConditionsValid);
+    m_torqueDevConditionsValid = validateTorqueDevConditions();
+    ui->TorqueDevRunTestPushButton->setEnabled(
+            torqueDevActive
+                    ? m_torqueDevSession->state() != TorqueDevSession::State::Finishing
+                    : canStart && !liveActive && !trajActive && !freqActive && !bwActive
+                            && !getKtActive && !perfActive && !saving
+                            && m_torqueDevConditionsValid);
     m_perfConditionsValid = validatePerfConditions();
     // Between stages the session is idle while the instruction is open; the button is
     // Stop Test all the same.
     ui->PerfRunTestPushButton->setEnabled(
             perfActive ? m_perfSession->state() != PerformanceSession::State::Finishing
                        : canStart && !liveActive && !trajActive && !freqActive
-                               && !bwActive && !getKtActive && !saving && m_perfConditionsValid);
+                               && !bwActive && !getKtActive && !torqueDevActive && !saving
+                               && m_perfConditionsValid);
     // Why Run Test cannot be pressed, under the button itself.
     const auto showRunHint = [](QLabel *label, const QString &reason) {
         label->setText(reason);
@@ -6281,27 +6760,38 @@ void MainWindow::updateUiState()
                 trajActive ? QString()
                            : runBlockedReason(m_trajConditionsValid,
                                               liveActive || freqActive || bwActive
-                                                      || getKtActive || perfActive));
+                                                      || getKtActive || torqueDevActive
+                                                      || perfActive));
     showRunHint(ui->FreqRespRunHintLabel,
                 freqActive ? QString()
                            : runBlockedReason(m_freqConditionsValid,
                                               liveActive || trajActive || bwActive
-                                                      || getKtActive || perfActive));
+                                                      || getKtActive || torqueDevActive
+                                                      || perfActive));
     showRunHint(ui->BwRunHintLabel,
                 bwActive ? QString()
                          : runBlockedReason(m_bwConditionsValid,
                                             liveActive || trajActive || freqActive
-                                                    || getKtActive || perfActive));
+                                                    || getKtActive || torqueDevActive
+                                                    || perfActive));
     showRunHint(ui->GetKtRunHintLabel,
                 getKtActive ? QString()
                             : runBlockedReason(m_getKtConditionsValid,
                                                liveActive || trajActive || freqActive
-                                                       || bwActive || perfActive));
+                                                       || bwActive || torqueDevActive
+                                                       || perfActive));
+    showRunHint(ui->TorqueDevRunHintLabel,
+                torqueDevActive ? QString()
+                                : runBlockedReason(m_torqueDevConditionsValid,
+                                                   liveActive || trajActive || freqActive
+                                                           || bwActive || getKtActive
+                                                           || perfActive));
     showRunHint(ui->PerfRunHintLabel,
                 perfActive ? QString()
                            : runBlockedReason(m_perfConditionsValid,
                                               liveActive || trajActive || freqActive
-                                                      || bwActive || getKtActive));
+                                                      || bwActive || getKtActive
+                                                      || torqueDevActive));
 
     // Run doubles as Stop, so it stays usable while starting; only the moment the
     // drive is being switched off leaves nothing to press.
@@ -6429,8 +6919,10 @@ void MainWindow::closeEvent(QCloseEvent *event)
     const bool freqActive = m_freqSession->isActive();
     const bool bwActive = m_bwSession->isActive();
     const bool getKtActive = m_getKtSession->isActive();
+    const bool torqueDevActive = m_torqueDevSession->isActive();
     const bool perfRunning = m_perfSession->isActive();
-    const bool automatedActive = trajActive || freqActive || bwActive || getKtActive || perfRunning;
+    const bool automatedActive =
+            trajActive || freqActive || bwActive || getKtActive || torqueDevActive || perfRunning;
     if ((m_liveSession->isActive() || automatedActive) && !m_closeWaitExpired) {
         if (!m_closePending) {
             if (trajActive
@@ -6469,6 +6961,15 @@ void MainWindow::closeEvent(QCloseEvent *event)
                 event->ignore();
                 return;
             }
+            if (torqueDevActive
+                && QMessageBox::question(this, tr("Torque Deviation"),
+                                         tr("A Torque Deviation test is running. Stop it and "
+                                            "close the program? The data collected so far will "
+                                            "be discarded."))
+                        != QMessageBox::Yes) {
+                event->ignore();
+                return;
+            }
             if (perfRunning
                 && QMessageBox::question(this, tr("Performance"),
                                          tr("A Performance test is running. Stop it and close "
@@ -6484,6 +6985,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
             m_freqSession->stop();
             m_bwSession->stop();
             m_getKtSession->stop();
+            m_torqueDevSession->stop();
             m_perfSession->stop();
             showStatusMessage(automatedActive ? tr("Stopping the test before closing...")
                                               : tr("Stopping Live Test before closing..."));
@@ -6502,6 +7004,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
     m_freqSaveWatcher->waitForFinished();
     m_bwSaveWatcher->waitForFinished();
     m_getKtSaveWatcher->waitForFinished();
+    m_torqueDevSaveWatcher->waitForFinished();
     m_perfSaveWatcher->waitForFinished();
     saveSettings();
     // The link below closes with its signals blocked, so a session the wait above
@@ -6511,6 +7014,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
     m_freqSession->shutdown();
     m_bwSession->shutdown();
     m_getKtSession->shutdown();
+    m_torqueDevSession->shutdown();
     m_perfSession->shutdown();
     // Nothing is shown for a link closed on the way out.
     {

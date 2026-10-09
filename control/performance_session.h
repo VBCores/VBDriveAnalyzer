@@ -47,6 +47,9 @@ struct PerfStageRun
 /// DYN-200 there, or the DYN-200 during a stall, stops the stage: the test measures
 /// with them. A shaft that moves away from where the stall began is not locked, and
 /// stops it too.
+///
+/// A stator over its limit pauses the stage for cooling (RegisterTestSession), the
+/// brake released, and the step it cut short is recorded again from its start.
 class PerformanceSession : public RegisterTestSession
 {
     Q_OBJECT
@@ -73,12 +76,22 @@ protected:
     void statusUpdated() override;
     /// is_on is never written: the drive is stopped by zeroing every MIT field.
     bool switchesDrive() const override { return false; }
+    bool pausesForCooling() const override { return true; }
+    bool pauseMotion() override;
 
 private:
     void onBenchAvailabilityChanged(bool brake, bool sensor);
 
+    /// Joins the worker, if there is one, and adds its rows to the run - only those
+    /// before step `keepBefore`.
+    void takeWorkerSamples(int keepBefore);
+
     std::unique_ptr<PerformanceWorker> m_worker;
     PerfStageRun m_run;
+    /// The step the next worker starts with.
+    int m_resumeStep = 0;
+    /// Where the stall is locked, rad, for the worker that goes on after a pause.
+    double m_lockedPosition = TestSample::kNaN;
 };
 
 Q_DECLARE_METATYPE(PerfStageRun)

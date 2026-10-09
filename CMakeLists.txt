@@ -58,6 +58,8 @@ set(PROJECT_SOURCES
     analysis/performance_analysis.h
     analysis/transient_analysis.cpp
     analysis/transient_analysis.h
+    analysis/torque_deviation_analysis.cpp
+    analysis/torque_deviation_analysis.h
     analysis/traj_resp_analysis.cpp
     analysis/traj_resp_analysis.h
     analysis/window_mean.h
@@ -92,6 +94,12 @@ set(PROJECT_SOURCES
     control/safety_monitor.h
     control/test_recording.cpp
     control/test_recording.h
+    control/torque_deviation.cpp
+    control/torque_deviation.h
+    control/torque_deviation_session.cpp
+    control/torque_deviation_session.h
+    control/torque_deviation_worker.cpp
+    control/torque_deviation_worker.h
     control/traj_response.cpp
     control/traj_response.h
     control/traj_response_session.cpp
@@ -125,6 +133,8 @@ set(PROJECT_SOURCES
     storage/test_params.h
     storage/test_storage.cpp
     storage/test_storage.h
+    storage/torque_deviation_files.cpp
+    storage/torque_deviation_files.h
     storage/traj_resp_files.cpp
     storage/traj_resp_files.h
 
@@ -184,6 +194,8 @@ set(PROJECT_SOURCES
     ui/performance_view.h
     ui/perf_preview.cpp
     ui/perf_preview.h
+    ui/torque_deviation_view.cpp
+    ui/torque_deviation_view.h
     ui/traj_resp_view.cpp
     ui/traj_resp_view.h
     ui/transient_loader.cpp

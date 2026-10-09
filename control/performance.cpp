@@ -29,6 +29,11 @@ double PerfStageSpec::stepStart(int index) const
     return offset + index * stepDuration();
 }
 
+double PerfStageSpec::resumeTime(int index) const
+{
+    return index > 0 ? stepStart(index) : 0.0;
+}
+
 double PerfStageSpec::duration() const
 {
     return stepStart(stepCount());

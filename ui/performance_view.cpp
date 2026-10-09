@@ -147,8 +147,8 @@ public:
 
 private:
     /// Velocity, current, mechanical power and efficiency over the DYN-200 torque, a
-    /// point per Loaded step, each against a Y axis of its own as in performance.py
-    /// (REQ-UI-RESULTS-07).
+    /// point per Loaded step and the No-load point, each against a Y axis of its own as in
+    /// performance.py (REQ-UI-RESULTS-07).
     static PlotPicture curvesPicture(const storage::CsvTable &table, AngleUnit unit)
     {
         PlotPicture picture;

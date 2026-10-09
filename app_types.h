@@ -13,13 +13,13 @@
 /// and never lands in a saved file.
 enum class AngleUnit { Radians, Degrees };
 
-/// The five kinds of test the program can run and store. The enumerator names match
-/// the recent_tests subfolder names, which are part of the on-disk format and are
-/// never translated.
-enum class TestType { GetKt, Performance, Bandwidth, FreqResp, TrajResp };
+/// The kinds of test the program can run and store, in the order the test type combo
+/// lists them. Only their recent_tests subfolder names (storage::testTypeFolder()) are
+/// part of the on-disk format, never the numbers.
+enum class TestType { GetKt, TorqueDeviation, Performance, Bandwidth, FreqResp, TrajResp };
 
 /// Number of entries in TestType, for array sizing and range loops.
-inline constexpr int kTestTypeCount = 5;
+inline constexpr int kTestTypeCount = 6;
 
 /// Kind of set-point driven onto the actuator. The numeric values are the ref_value
 /// encoding written to params.yaml and must not be renumbered.
@@ -210,6 +210,13 @@ struct GetKtConditions
     double step_current = 0.25;
 };
 
+struct TorqueDeviationConditions
+{
+    double first_torque = 0.5;
+    double last_torque = 2.0;
+    double step_torque = 0.25;
+};
+
 struct PerformanceConditions
 {
     double first_brake_current = 0.0;
@@ -279,6 +286,7 @@ struct LiveTestConditions
 struct LastConditions
 {
     GetKtConditions get_kt;
+    TorqueDeviationConditions torque_deviation;
     PerformanceConditions performance;
     BandwidthConditions bandwidth;
     FreqRespConditions freq_resp;

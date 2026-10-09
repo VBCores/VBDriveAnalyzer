@@ -66,7 +66,7 @@ public:
 
     /// A run paused by over-temperature goes on once the stator has dropped to this
     /// fraction of its limit, in degrees Celsius.
-    static constexpr double kCoolDownFraction = 0.7;
+    static constexpr double kCoolDownFraction = 0.6;
 
     explicit FreqRespSession(DriveLink *link, QObject *parent = nullptr);
     ~FreqRespSession() override;

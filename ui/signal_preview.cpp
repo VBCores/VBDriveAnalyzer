@@ -2,6 +2,7 @@
 
 #include "control/freq_response.h"
 #include "control/get_kt.h"
+#include "control/torque_deviation.h"
 #include "control/traj_response.h"
 #include "core/units.h"
 #include "third_party/qcustomplot/qcustomplot.h"
@@ -193,6 +194,45 @@ SignalPreview::Curve SignalPreview::getKtWindows(const GetKtSpec &spec)
             const double value = forward ? current : -current;
             const double end = s + get_kt::windowEnd(forward);
             out.t << s + get_kt::windowStart(forward) << end << end;
+            out.value << value << value << qQNaN();
+        }
+    }
+    return out;
+}
+
+SignalPreview::Curve SignalPreview::torqueDevCurve(const TorqueDevSpec &spec)
+{
+    // Only the corners, as for Get k_t.
+    Curve out;
+    for (int k = 0; k < spec.stepCount(); ++k) {
+        const double s = k * TorqueDevSpec::stepDuration();
+        const double torque = spec.torques[static_cast<size_t>(k)];
+        out.t << s << s + TorqueDevSpec::kIdleS;
+        out.value << 0.0 << 0.0;
+        for (int half = 0; half < TorqueDevSpec::kHalfWaves; ++half) {
+            const double from = s + TorqueDevSpec::kIdleS + half * TorqueDevSpec::kHalfWaveS;
+            const double value = half % 2 == 0 ? torque : -torque;
+            out.t << from << from + TorqueDevSpec::kHalfWaveS;
+            out.value << value << value;
+        }
+        const double end = s + TorqueDevSpec::stepDuration();
+        out.t << end - TorqueDevSpec::kIdleS << end;
+        out.value << 0.0 << 0.0;
+    }
+    return out;
+}
+
+SignalPreview::Curve SignalPreview::torqueDevWindows(const TorqueDevSpec &spec)
+{
+    Curve out;
+    for (int k = 0; k < spec.stepCount(); ++k) {
+        const double s = k * TorqueDevSpec::stepDuration();
+        const double torque = spec.torques[static_cast<size_t>(k)];
+        // In time order: the forward window comes first.
+        for (const bool forward : {true, false}) {
+            const double value = forward ? torque : -torque;
+            const double end = s + torque_dev::windowEnd(forward);
+            out.t << s + torque_dev::windowStart(forward) << end << end;
             out.value << value << value << qQNaN();
         }
     }
