@@ -21,6 +21,9 @@ int main(int argc, char *argv[])
     app.setOrganizationName(QStringLiteral("Voltbro"));
     app.setApplicationName(QStringLiteral("VBDriveAnalyzer"));
     app.setApplicationVersion(QStringLiteral(VBDRIVEANALYZER_VERSION));
+    // Matches VBDriveAnalyzer.desktop: on Wayland (and GNOME's dock on X11) the taskbar
+    // icon comes from that entry, so the app id has to be set for it to be found.
+    app.setDesktopFileName(QStringLiteral("VBDriveAnalyzer"));
     app.setWindowIcon(QIcon(QStringLiteral(":/icons/icon.png")));
 
     // These cross thread boundaries through queued connections.

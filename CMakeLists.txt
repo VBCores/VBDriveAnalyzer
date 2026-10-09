@@ -2,6 +2,14 @@ cmake_minimum_required(VERSION 3.16)
 
 # The single definition of the application version: configure_file() turns it into
 # version.h, which is what verLbl shows. Never hard-code it in the sources.
+
+# Publishing a release on GitHub (.github/workflows/deb.yml attaches the .deb to it):
+# 1. Bump the version below: project(VBDriveAnalyzer VERSION 0.0.2 ...)
+#    git commit -am "release: 0.0.1"
+#    git push origin main
+# 2. Tag that commit with the same version:
+#    git tag -a v0.0.1 -m "VBDriveAnalyzer 0.0.1"
+#    git push origin v0.0.1
 project(VBDriveAnalyzer VERSION 0.0.1 LANGUAGES C CXX)
 
 set(CMAKE_AUTOUIC ON)
@@ -266,6 +274,54 @@ qt_add_translations(VBDriveAnalyzer
 )
 
 include(GNUInstallDirs)
+# Debian policy expects 0755 directories; otherwise the build umask leaks into the package.
+set(CMAKE_INSTALL_DEFAULT_DIRECTORY_PERMISSIONS
+    OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
 install(TARGETS VBDriveAnalyzer RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+# GNOME/KDE take the dock and launcher icon from the .desktop entry matched by the
+# window's app id (see setDesktopFileName in main.cpp), not from setWindowIcon.
+if(UNIX AND NOT APPLE)
+    install(FILES VBDriveAnalyzer.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+    # hicolor only looks in the size directories its index.theme lists, so the icon
+    # has to go into one of them (512x512 is the largest); icon.png is 1254x1254.
+    install(FILES icons/icon_512.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/512x512/apps
+            RENAME VBDriveAnalyzer.png)
+endif()
 
 qt_finalize_executable(VBDriveAnalyzer)
+
+# Packaging (Debian/Ubuntu)
+if(UNIX AND NOT APPLE)
+    set(CPACK_GENERATOR "DEB")
+    set(CPACK_PACKAGE_NAME "vbdriveanalyzer")
+    set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+    set(CPACK_PACKAGE_CONTACT "Voltbro <info@voltbro.com>")
+    set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Test bench GUI for Voltbro VBDrive actuators")
+    # CPack indents continuation lines itself, so no leading spaces here.
+    set(CPACK_DEBIAN_PACKAGE_DESCRIPTION
+"Desktop GUI for testing Voltbro VBDrive servo drives on a load bench over
+Cyphal/CAN: live telemetry, trajectory and frequency response, bandwidth,
+torque constant, performance curves and torque deviation tests, with the
+results stored as CSV and plotted for comparison.
+.
+The 1 kHz test loops need real-time priority; the package grants
+CAP_SYS_NICE to the executable on installation.")
+    set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://github.com/VBCores/VBDriveAnalyzer")
+    set(CPACK_DEBIAN_PACKAGE_SECTION "utils")
+    set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
+    # Without this CPack stages under /usr/local, where desktop entries and
+    # icons are not guaranteed to be picked up.
+    set(CPACK_PACKAGING_INSTALL_PREFIX "/usr")
+    set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
+    set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+    # The SVG icon/image plugins are loaded at runtime, so dpkg-shlibdeps cannot see
+    # them; icons.qrc is mostly SVG. postinst runs setcap from libcap2-bin.
+    set(CPACK_DEBIAN_PACKAGE_DEPENDS "libqt6svg6, libcap2-bin")
+    set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "qt6-wayland, qt6-gtk-platformtheme")
+    set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA
+        "${CMAKE_CURRENT_SOURCE_DIR}/packaging/debian/postinst"
+        "${CMAKE_CURRENT_SOURCE_DIR}/packaging/debian/postrm")
+    set(CPACK_DEBIAN_PACKAGE_CONTROL_STRICT_PERMISSION ON)
+    set(CPACK_STRIP_FILES ON)
+    include(CPack)
+endif()

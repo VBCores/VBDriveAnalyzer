@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=VBDrive Analyzer
+Comment=Test bench GUI for Voltbro VBDrive actuators
+Exec=VBDriveAnalyzer
+Icon=VBDriveAnalyzer
+Terminal=false
+Categories=Development;Utility;
+StartupWMClass=VBDriveAnalyzer

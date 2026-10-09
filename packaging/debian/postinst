@@ -1,0 +1,28 @@
+#!/bin/sh
+set -e
+
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database -q /usr/share/applications || true
+fi
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -q -f -t /usr/share/icons/hicolor || true
+fi
+
+# The 1 kHz test loops run under SCHED_FIFO; without it the recordings get gaps of
+# several milliseconds. dpkg drops file capabilities on every unpack, so this runs
+# on each install and upgrade.
+if [ "$1" = "configure" ]; then
+    if ! setcap cap_sys_nice+ep /usr/bin/VBDriveAnalyzer 2>/dev/null; then
+        cat <<EOF
+
+Could not grant CAP_SYS_NICE to /usr/bin/VBDriveAnalyzer, so the 1 kHz test loops
+will run at normal priority. To allow real-time priority, add this line to
+/etc/security/limits.conf and log out and back in:
+
+    ${SUDO_USER:-<user>}    -    rtprio    99
+
+EOF
+    fi
+fi
+
+exit 0
