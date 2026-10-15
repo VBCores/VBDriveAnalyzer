@@ -41,7 +41,7 @@ public:
     /// Blocks until the thread has finished, so no command can follow it.
     void stop();
 
-    /// The latest 50 Hz status readings, held on the 1 kHz grid until the next ones
+    /// The latest polled status readings, held on the 1 kHz grid until the next ones
     /// arrive. Callable from any thread. NaN leaves a value unknown.
     void setStatus(double temperatureC, double busVoltage);
 

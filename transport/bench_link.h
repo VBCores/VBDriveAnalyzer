@@ -10,6 +10,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <limits>
 #include <memory>
 
 class CyphalInterface;
@@ -67,6 +68,9 @@ public:
 
     /// Raw readings are multiplied by these to get N*m and rad/s. Applies at once.
     void setScales(double torqueScale, double velocityScale);
+    /// Torque readings beyond ±`limit` N*m, the sensor's physical range, are dropped.
+    /// Applies at once.
+    void setTorqueLimit(double limit);
 
     /// The board's heartbeat is alive: the brake can be commanded.
     bool brakeAvailable() const { return m_brakeAvailable; }
@@ -122,6 +126,7 @@ private:
 
     std::atomic<double> m_torqueScale{1.0};
     std::atomic<double> m_velocityScale{1.0};
+    std::atomic<double> m_torqueLimit{std::numeric_limits<double>::infinity()};
 
     /// Written on the RX thread. 0 means never.
     std::atomic<qint64> m_lastHeartbeatUs{0};

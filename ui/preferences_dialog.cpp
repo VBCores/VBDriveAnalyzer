@@ -136,6 +136,7 @@ void PreferencesDialog::setConfig(const AppConfig &config)
     ui->BrakeSubjectSpinBox->setValue(can.brake_command_subject_id);
     ui->TorqueScaleSpinBox->setValue(config.bench.torque_scale);
     ui->VelocityScaleSpinBox->setValue(config.bench.velocity_scale);
+    ui->TorqueLimitSpinBox->setValue(config.bench.torque_limit);
     ui->BrakeOffsetSpinBox->setValue(config.bench.brake_offset);
     ui->BrakeDivisorSpinBox->setValue(config.bench.brake_divisor);
     ui->MaxBrakeCurrentSpinBox->setValue(config.bench.max_brake_current);
@@ -213,6 +214,7 @@ void PreferencesDialog::applyChanges()
     }
     m_config.bench.torque_scale = ui->TorqueScaleSpinBox->value();
     m_config.bench.velocity_scale = ui->VelocityScaleSpinBox->value();
+    m_config.bench.torque_limit = ui->TorqueLimitSpinBox->value();
     m_config.bench.brake_offset = ui->BrakeOffsetSpinBox->value();
     m_config.bench.brake_divisor = ui->BrakeDivisorSpinBox->value();
     m_config.bench.max_brake_current = ui->MaxBrakeCurrentSpinBox->value();

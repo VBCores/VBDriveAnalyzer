@@ -154,6 +154,11 @@ private:
     void openBenchLink();
     void onBenchAvailabilityChanged(bool brake, bool sensor);
     void onBenchSamples(const BenchBatch &samples);
+    /// Hands the DYN-200 factors of Preferences to the board link, times m_benchSign.
+    void applyBenchScales();
+    /// The ang_dir of the current actuator, or empty - and the user is told so - when
+    /// it is not known.
+    std::optional<int> driveAngleDirection(const QString &title);
     /// After discovery: what of the testbench and the actuator is missing, and why.
     void reportMissingDevices(bool noActuator);
     void onDiscoveryFinished(const QVector<DriveProbe> &drives, const QList<quint8> &otherNodes);
@@ -173,7 +178,7 @@ private:
     void updateConnectionDot();
 
     // --- header -----------------------------------------------------------------
-    /// 50 Hz: re-reads the status registers of the selected actuator.
+    /// 100 Hz: re-reads the status registers of the selected actuator.
     void onPollTick();
     /// 30 Hz: shows the latest register values in HeaderGroupBox.
     void updateHeaderLabels();
@@ -245,7 +250,7 @@ private:
     /// at zero gets no reference line.
     static void appendSetpoints(LivePlotController *plot, const TrajectoryBatch &outputs);
     void onTelemetry(quint8 nodeId, const TelemetryBatch &samples);
-    /// Feeds the 50 Hz status registers to the live plots that are showing the drive.
+    /// Feeds the polled status registers to the live plots that are showing the drive.
     void feedLivePlotStatus(const QString &name, const RegisterValue &value);
     /// Reads kt, kp, ki and kd into RegistersGroupBox.
     void refreshLiveRegisters();
@@ -554,12 +559,17 @@ private:
     /// State of the testbench board devices, as BenchLink last reported it.
     bool m_benchTorqueSensorConnected = false;
     bool m_benchBrakeConnected = false;
+    /// What the DYN-200 readings are multiplied by on top of their factors: -1 while a
+    /// Get k_t or Torque Deviation run turns them into the frame of a drive whose
+    /// ang_dir is not the one the bench is set up for, 1 otherwise.
+    double m_benchSign = 1.0;
     /// The Live Test plot signal the user picked, or that was restored. The combo
     /// falls back to Torque while the DYN-200 is missing and returns to this one when
     /// it is back; it is also what is saved.
     int m_liveSignalPreferred = -1;
 
-    QTimer *m_pollTimer = nullptr;   ///< 50 Hz register poll
+    QTimer *m_pollTimer = nullptr;   ///< 100 Hz register poll
+    int m_pollTick = 0;              ///< rounds sent; every second one reads the slow registers
     QTimer *m_headerTimer = nullptr; ///< 30 Hz header refresh
 
     LiveTestSession *m_liveSession = nullptr;

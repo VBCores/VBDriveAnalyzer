@@ -48,7 +48,7 @@ void GetKtSession::onBenchAvailabilityChanged(bool brake, bool sensor)
 void GetKtSession::startMotion()
 {
     m_worker = std::make_unique<GetKtWorker>(m_nodeId, m_link, m_bench, m_run.spec,
-                                             m_resumeStep);
+                                             m_resumeStep, coolDownTemperature());
     m_worker->setStatus(m_temperature, m_busVoltage, m_busCurrent);
     // Queued signals from a worker already stopped may still arrive; the state checks
     // below drop them.
@@ -64,6 +64,12 @@ void GetKtSession::startMotion()
                     emit stepChanged(index, m_run.spec.stepCount(),
                                      m_run.spec.currents[static_cast<size_t>(index)]);
                 }
+            },
+            Qt::QueuedConnection);
+    connect(m_worker.get(), &GetKtWorker::coolingNeeded, this,
+            [this] {
+                if (state() == State::Running)
+                    pauseForCooling();
             },
             Qt::QueuedConnection);
     connect(m_worker.get(), &GetKtWorker::completed, this,

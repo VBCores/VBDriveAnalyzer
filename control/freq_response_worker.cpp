@@ -16,11 +16,12 @@ constexpr int kSetpointReportHz = 100;
 } // namespace
 
 FreqRespWorker::FreqRespWorker(quint8 nodeId, DriveLink *link, const FreqRespPlan &plan,
-                               FreqRespPosition from)
+                               FreqRespPosition from, double coolDownC)
     : m_nodeId(nodeId)
     , m_link(link)
     , m_plan(plan)
     , m_from(from)
+    , m_coolDownC(coolDownC)
     , m_next(from)
 {
     moveToThread(&m_thread);
@@ -79,12 +80,14 @@ void FreqRespWorker::run()
         const int count = static_cast<int>(spec.frequencies.size());
         const int first = s == m_from.sweep ? qMax(0, m_from.index) : 0;
         m_next = {s, first};
-        if (first < count && !settle(spec))
+        if (first < count && (!readyForStep() || !settle(spec)))
             return;
         for (int i = first; i < count; ++i) {
             m_next = {s, i};
-            if (m_stopRequested.load(std::memory_order_relaxed))
+            if (m_stopRequested.load(std::memory_order_relaxed)
+                || (i > first && !readyForStep())) {
                 return;
+            }
             bool finished = false;
             const FreqRespPoint point =
                     runStep(spec, s, i, spec.frequencies[static_cast<size_t>(i)], &finished);
@@ -265,4 +268,17 @@ void FreqRespWorker::sendHold(const FreqRespSpec &spec)
                            static_cast<float>(hold.velocity), static_cast<float>(hold.torque),
                            static_cast<float>(hold.positionGain),
                            static_cast<float>(hold.velocityGain));
+}
+
+bool FreqRespWorker::readyForStep()
+{
+    double temperature;
+    {
+        QMutexLocker locker(&m_statusMutex);
+        temperature = m_temperature;
+    }
+    if (!(temperature > m_coolDownC))
+        return true;
+    emit coolingNeeded();
+    return false;
 }

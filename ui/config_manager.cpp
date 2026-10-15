@@ -179,6 +179,8 @@ void ConfigManager::sanitize(AppConfig *config)
         bench.torque_scale = defaults.bench.torque_scale;
     if (!std::isfinite(bench.velocity_scale) || bench.velocity_scale == 0.0)
         bench.velocity_scale = defaults.bench.velocity_scale;
+    if (!std::isfinite(bench.torque_limit) || bench.torque_limit <= 0.0)
+        bench.torque_limit = defaults.bench.torque_limit;
     if (!std::isfinite(bench.brake_offset))
         bench.brake_offset = defaults.bench.brake_offset;
     // Zero cannot be divided by, and a negative divisor would turn the current around.
@@ -258,6 +260,7 @@ AppConfig ConfigManager::loadConfig(const QString &path, QString *message, LoadS
                 bench.torque_scale = readDouble(benchNode, "torque_scale", bench.torque_scale);
                 bench.velocity_scale =
                         readDouble(benchNode, "velocity_scale", bench.velocity_scale);
+                bench.torque_limit = readDouble(benchNode, "torque_limit", bench.torque_limit);
                 bench.brake_offset = readDouble(benchNode, "brake_offset", bench.brake_offset);
                 bench.brake_divisor =
                         readDouble(benchNode, "brake_divisor", bench.brake_divisor);
@@ -444,12 +447,14 @@ bool ConfigManager::saveConfig(const QString &path, const AppConfig &config, QSt
         << "  last_node_id: " << can.last_node_id << '\n'
         << "  auto_connect: " << (can.auto_connect ? "true" : "false") << '\n';
 
-    out << "\n# Raw DYN-200 readings are multiplied by these to get SI units. The brake\n"
+    out << "\n# Raw DYN-200 readings are multiplied by these to get SI units; torque readings\n"
+        << "# beyond torque_limit (N*m) either way are dropped as not physical. The brake\n"
         << "# regulator gets (current + brake_offset) / brake_divisor, with the current\n"
         << "# entered no higher than max_brake_current.\n"
         << "bench:\n"
         << "  torque_scale: " << bench.torque_scale << '\n'
         << "  velocity_scale: " << bench.velocity_scale << '\n'
+        << "  torque_limit: " << bench.torque_limit << '\n'
         << "  brake_offset: " << bench.brake_offset << '\n'
         << "  brake_divisor: " << bench.brake_divisor << '\n'
         << "  max_brake_current: " << bench.max_brake_current << '\n';

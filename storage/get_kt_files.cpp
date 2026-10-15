@@ -30,6 +30,7 @@ std::string paramsYaml(const GetKtRecord &record)
     emitNumber(out, "plus", r.ktPlus);
     emitNumber(out, "minus", r.ktMinus);
     emitNumber(out, "mean", r.ktMean);
+    emitNumber(out, "max_rel_error", r.maxRelError);
     out << YAML::EndMap;
     out << YAML::EndMap;
     out << YAML::EndMap;
@@ -47,7 +48,7 @@ bool writeSummary(const QString &path, const GetKtAnalysis &analysis, QString *e
     if (!csv.open({QStringLiteral("current"), QStringLiteral("torque_dyno"),
                    QStringLiteral("kt_plus"), QStringLiteral("kt_minus"),
                    QStringLiteral("torque_approx"), QStringLiteral("current_minus"),
-                   QStringLiteral("torque_minus")},
+                   QStringLiteral("torque_minus"), QStringLiteral("kt_step")},
                   error)) {
         return false;
     }
@@ -62,6 +63,7 @@ bool writeSummary(const QString &path, const GetKtAnalysis &analysis, QString *e
         // card to plot both directions.
         csv.addValue(valueOrNaN(step.iMinus));
         csv.addValue(valueOrNaN(step.tauMinus));
+        csv.addValue(valueOrNaN(step.ktStep));
         csv.endRow();
     }
     return csv.commit(error);

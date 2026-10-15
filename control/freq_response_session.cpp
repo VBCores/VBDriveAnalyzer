@@ -10,13 +10,6 @@ namespace {
 /// Pause between the zero command and is_on = false (or the second zero command), as
 /// in the prototype (REQ-TEST-11).
 constexpr int kSettleMs = 500;
-
-/// Whether the stator, degrees Celsius, is cool enough to go on; a temperature not
-/// read yet does not hold the run.
-bool cooledDown(double celsius, double limitC)
-{
-    return !(celsius > FreqRespSession::kCoolDownFraction * limitC);
-}
 } // namespace
 
 FreqRespSession::FreqRespSession(DriveLink *link, QObject *parent)
@@ -104,7 +97,7 @@ void FreqRespSession::onRegisterRead(quint8 nodeId, const QString &name,
     Q_UNUSED(error)
     if (nodeId != m_run.nodeId || !ok || !isActive())
         return;
-    // The 50 Hz status is held on the recording's 1 kHz grid (REQ-RATE-03). It is
+    // The polled status is held on the recording's 1 kHz grid (REQ-RATE-03). It is
     // followed from the start, so the first rows of the recording already have it.
     if (name == QLatin1String(registers::kTempStator))
         m_temperature = units::kelvinToCelsius(value.toDouble());
@@ -120,7 +113,8 @@ void FreqRespSession::onRegisterRead(quint8 nodeId, const QString &name,
 
 void FreqRespSession::startMotion()
 {
-    m_worker = std::make_unique<FreqRespWorker>(m_run.nodeId, m_link, m_run.plan, m_resumeAt);
+    m_worker = std::make_unique<FreqRespWorker>(m_run.nodeId, m_link, m_run.plan, m_resumeAt,
+                                                coolDownTemperature());
     m_worker->setStatus(m_temperature, m_busVoltage);
     // Queued signals from a worker already stopped may still arrive; the state checks
     // below drop them.
@@ -147,6 +141,12 @@ void FreqRespSession::startMotion()
                     emit stepFinished(sweep, index, point);
             },
             Qt::QueuedConnection);
+    connect(m_worker.get(), &FreqRespWorker::coolingNeeded, this,
+            [this] {
+                if (m_state == State::Running)
+                    pauseForCooling();
+            },
+            Qt::QueuedConnection);
     connect(m_worker.get(), &FreqRespWorker::completed, this,
             [this] {
                 if (m_state == State::Running)
@@ -160,6 +160,11 @@ void FreqRespSession::startMotion()
 }
 
 // --- cooling ------------------------------------------------------------------------
+
+double FreqRespSession::coolDownTemperature() const
+{
+    return m_safety->coolDownTemperature();
+}
 
 void FreqRespSession::pauseForCooling()
 {
@@ -189,11 +194,11 @@ void FreqRespSession::pauseForCooling()
 
 void FreqRespSession::checkCooling()
 {
-    const SafetySettings &limits = m_safety->limits();
-    if (!cooledDown(m_temperature, limits.max_stator_temp_c)) {
+    // A temperature not read yet does not hold the run.
+    if (m_temperature > coolDownTemperature()) {
         emit statusText(tr("Cooling down: stator %1 → %2 °C")
                                 .arg(m_temperature, 0, 'f', 1)
-                                .arg(kCoolDownFraction * limits.max_stator_temp_c, 0, 'f', 1));
+                                .arg(coolDownTemperature(), 0, 'f', 1));
         return;
     }
     // Waiting for is_on = false to be answered, or is_on = true already on its way.

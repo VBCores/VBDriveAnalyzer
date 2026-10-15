@@ -99,8 +99,10 @@ constexpr int kTrajRespAmplitudeDecimals = 2;
 /// How long a status bar message stays up.
 constexpr int kStatusMessageMs = 6000;
 
-/// Status registers are polled at 50 Hz, the header is redrawn at 30 Hz.
-constexpr int kRegisterPollHz = 50;
+/// The bus registers are polled at 100 Hz, the other status registers on every second
+/// tick, at 50 Hz; the header is redrawn at 30 Hz.
+constexpr int kRegisterPollHz = 100;
+constexpr int kSlowPollDivider = 2;
 constexpr int kHeaderRefreshHz = 30;
 
 /// Shown in the header for a value that is not known.
@@ -151,6 +153,17 @@ constexpr double kMaxStartVelocity = 0.5; // rad/s
 /// shaft to the absolute zero its reference starts from.
 constexpr double kPositionStartWarning = 0.1; // rad
 
+/// The ang_dir of the drive the sign of the DYN-200 torque scale was set up with: on it
+/// the sensor and the drive agree.
+constexpr int kBenchAngleDirection = -1;
+
+/// What the DYN-200 readings are multiplied by to be in the frame of a drive with
+/// `angDir`: tau_drive = -ang_dir * tau_DYN-200.
+double dynoSign(int angDir)
+{
+    return angDir == kBenchAngleDirection ? 1.0 : -1.0;
+}
+
 /// Registers read whenever an actuator becomes the selected one.
 QStringList identityRegisters()
 {
@@ -159,7 +172,7 @@ QStringList identityRegisters()
             QString::fromLatin1(registers::kMinAngle),   QString::fromLatin1(registers::kMaxAngle),
             QString::fromLatin1(registers::kMaxSpeed),   QString::fromLatin1(registers::kMaxTorque),
             QString::fromLatin1(registers::kMaxCurrent), QString::fromLatin1(registers::kRatedMaxTorque),
-            QString::fromLatin1(registers::kRatedMaxCurrent)};
+            QString::fromLatin1(registers::kRatedMaxCurrent), QString::fromLatin1(registers::kAngleDirection)};
 }
 
 /// Registers edited in RegistersGroupBox of the Live Test panel.
@@ -170,12 +183,23 @@ QStringList liveTestRegisters()
             QString::fromLatin1(registers::kCurrentKd)};
 }
 
-/// Registers polled at 50 Hz. None of them is carried by the telemetry message.
+/// Registers polled on every tick, at 100 Hz.
+QStringList busRegisters()
+{
+    return {QString::fromLatin1(registers::kBusVoltage), QString::fromLatin1(registers::kBusCurrent)};
+}
+
+/// Registers polled on every second tick, at 50 Hz.
+QStringList slowStatusRegisters()
+{
+    return {QString::fromLatin1(registers::kTempStator), QString::fromLatin1(registers::kTempMcu),
+            QString::fromLatin1(registers::kIsFault)};
+}
+
+/// All the polled registers. None of them is carried by the telemetry message.
 QStringList statusRegisters()
 {
-    return {QString::fromLatin1(registers::kBusVoltage), QString::fromLatin1(registers::kTempStator),
-            QString::fromLatin1(registers::kTempMcu),    QString::fromLatin1(registers::kIsFault),
-            QString::fromLatin1(registers::kBusCurrent)};
+    return busRegisters() + slowStatusRegisters();
 }
 
 /// What every field of `page` shows, to notice that something has changed them.
@@ -202,8 +226,8 @@ void setStyleState(QWidget *widget, const char *state)
 /// The signals every test page can plot, per [REQ-UI-RUN-04].
 QVector<PlotSignal> testPageSignals()
 {
-    return {PlotSignal::Position,    PlotSignal::Velocity,    PlotSignal::Torque,
-            PlotSignal::ExtTorque,   PlotSignal::Current,     PlotSignal::Temperature,
+    return {PlotSignal::Position,  PlotSignal::Velocity,   PlotSignal::Torque,
+            PlotSignal::ExtTorque, PlotSignal::BusCurrent, PlotSignal::Temperature,
             PlotSignal::BusVoltage};
 }
 
@@ -227,8 +251,8 @@ QString plotSignalName(PlotSignal signal)
         return MainWindow::tr("Torque (DYN-200)");
     case PlotSignal::ExtVelocity:
         return MainWindow::tr("Velocity (DYN-200)");
-    case PlotSignal::Current:
-        return MainWindow::tr("Current");
+    case PlotSignal::BusCurrent:
+        return MainWindow::tr("Bus Current");
     case PlotSignal::Temperature:
         return MainWindow::tr("Motor Temp");
     case PlotSignal::BusVoltage:
@@ -3420,6 +3444,9 @@ void MainWindow::onGetKtRunClicked()
     }
     if (!checkReadyToStart(title, nodeId, false, spec.duration()))
         return;
+    const std::optional<int> angDir = driveAngleDirection(title);
+    if (!angDir)
+        return;
     if (QMessageBox::question(this, title,
                               tr("The motor is driven with current in both directions, and the "
                                  "brake is not used: make sure the shaft is held.\n\nkt is set "
@@ -3438,6 +3465,7 @@ void MainWindow::onGetKtRunClicked()
     m_getKtRecord.nodeId = nodeId;
     if (const double gear = currentValue(registers::kGear).toDouble(); std::isfinite(gear))
         m_getKtRecord.gear = gear;
+    m_getKtRecord.angDir = angDir;
     m_getKtRecord.spec = spec;
 
     m_getKtDriveLost = false;
@@ -3451,6 +3479,10 @@ void MainWindow::onGetKtRunClicked()
                 true);
     updateGetKtTexts();
 
+    // The test compares the DYN-200 with the drive, so for the run its readings come in
+    // the drive's frame: the recording, the files and the plots alike.
+    m_benchSign = dynoSign(*angDir);
+    applyBenchScales();
     m_getKtSession->setSafetyLimits(m_config.safety);
     m_getKtSession->start(nodeId, spec);
 }
@@ -3485,6 +3517,9 @@ void MainWindow::onGetKtStateChanged()
 
     if (active)
         return;
+    // The recording is over: the DYN-200 is read as the bench sees it again.
+    m_benchSign = 1.0;
+    applyBenchScales();
     // The header shows kt as the drive holds it after the restore, not as it was read
     // during the run.
     if (m_link->isOpen() && m_drives.contains(m_getKtSession->nodeId()))
@@ -3618,8 +3653,9 @@ void MainWindow::onGetKtSaved()
     };
     QString status = tr("Done: %1").arg(QFileInfo(result.folder).fileName());
     status += QLatin1Char('\n')
-            + tr("k_t: %1 (+), %2 (-), mean %3 N·m/A")
-                      .arg(number(r.ktPlus), number(r.ktMinus), number(r.ktMean));
+            + tr("k_t: %1 N·m/A (max error %2 %), %3 (+), %4 (-)")
+                      .arg(number(r.ktMean), number(r.maxRelError), number(r.ktPlus),
+                           number(r.ktMinus));
     if (!r.ktMean) {
         status += QLatin1Char('\n')
                 + tr("The torque constant could not be measured in both directions.");
@@ -3811,6 +3847,9 @@ void MainWindow::onTorqueDevRunClicked()
     }
     if (!checkReadyToStart(title, nodeId, false, spec.duration()))
         return;
+    const std::optional<int> angDir = driveAngleDirection(title);
+    if (!angDir)
+        return;
     const double kt = currentValue(registers::kTorqueConstant).toDouble();
     if (QMessageBox::question(this, title,
                               tr("The motor is driven with torque in both directions, and the "
@@ -3834,6 +3873,7 @@ void MainWindow::onTorqueDevRunClicked()
         m_torqueDevRecord.gear = gear;
     if (std::isfinite(kt))
         m_torqueDevRecord.ktRegister = kt;
+    m_torqueDevRecord.angDir = angDir;
     m_torqueDevRecord.spec = spec;
 
     m_torqueDevTorque = std::numeric_limits<double>::quiet_NaN();
@@ -3846,6 +3886,10 @@ void MainWindow::onTorqueDevRunClicked()
                 ui->TorqueDevPreviewPlotLabel, true);
     updateTorqueDevTexts();
 
+    // The test compares the DYN-200 with the drive, so for the run its readings come in
+    // the drive's frame: the recording, the files and the plots alike.
+    m_benchSign = dynoSign(*angDir);
+    applyBenchScales();
     m_torqueDevSession->setSafetyLimits(m_config.safety);
     m_torqueDevSession->start(nodeId, spec);
 }
@@ -3880,6 +3924,9 @@ void MainWindow::onTorqueDevStateChanged()
 
     if (active)
         return;
+    // The recording is over: the DYN-200 is read as the bench sees it again.
+    m_benchSign = 1.0;
+    applyBenchScales();
     // Deferred: the state change may come from the link closing.
     if (m_closePending)
         QTimer::singleShot(0, this, [this] { close(); });
@@ -5665,7 +5712,7 @@ void MainWindow::applyConfig(const AppConfig &config)
     m_perfSession->setSafetyLimits(m_config.safety);
     // The DYN-200 factors and the brake conversion apply at once; the ports wait for the
     // next connection, which the dialog enforces by locking them.
-    m_benchLink->setScales(m_config.bench.torque_scale, m_config.bench.velocity_scale);
+    applyBenchScales();
     m_benchLink->setBrakeConversion(m_config.bench.brake_offset, m_config.bench.brake_divisor);
     applyUiSettings();
     updateHeaderLabels();
@@ -5954,7 +6001,7 @@ void MainWindow::reportConnectionProblem(const QString &title, const QString &me
 void MainWindow::openBenchLink()
 {
     const CanSettings &can = m_config.can;
-    m_benchLink->setScales(m_config.bench.torque_scale, m_config.bench.velocity_scale);
+    applyBenchScales();
     m_benchLink->setBrakeConversion(m_config.bench.brake_offset, m_config.bench.brake_divisor);
     BenchPorts ports;
     ports.nodeId = static_cast<quint8>(can.bench_node_id);
@@ -6024,8 +6071,32 @@ void MainWindow::onBenchSamples(const BenchBatch &samples)
         m_getKtPlot->appendBench(samples);
     if (m_torqueDevSession->isRunPhase())
         m_torqueDevPlot->appendBench(samples);
-    if (m_perfSession->isRunPhase())
-        m_perfPlot->appendBench(samples);
+    if (m_perfSession->isRunPhase()) {
+        // Performance shows the DYN-200 torque by its size, as it records it.
+        BenchBatch sizes = samples;
+        for (BenchSample &sample : sizes)
+            sample.torque = std::abs(sample.torque);
+        m_perfPlot->appendBench(sizes);
+    }
+}
+
+void MainWindow::applyBenchScales()
+{
+    m_benchLink->setScales(m_benchSign * m_config.bench.torque_scale,
+                           m_benchSign * m_config.bench.velocity_scale);
+    m_benchLink->setTorqueLimit(m_config.bench.torque_limit);
+}
+
+std::optional<int> MainWindow::driveAngleDirection(const QString &title)
+{
+    const RegisterValue value = currentValue(registers::kAngleDirection);
+    const int angDir = value.isEmpty() ? 0 : value.toInt32();
+    if (angDir == 1 || angDir == -1)
+        return angDir;
+    QMessageBox::critical(this, title,
+                          tr("The direction of the actuator (ang_dir) is not known, so the sign "
+                             "of the DYN-200 torque cannot be matched to it."));
+    return std::nullopt;
 }
 
 void MainWindow::reportMissingDevices(bool noActuator)
@@ -6232,8 +6303,8 @@ void MainWindow::onRegisterRead(quint8 nodeId, const QString &name, const Regist
     const bool trajRefreshing = nodeId == m_currentNode && m_trajRegistersToRefresh.remove(name);
 
     if (!ok) {
-        // A failed status poll is retried 50 times a second; only the one-off reads
-        // are worth a message. The header keeps the last value it had.
+        // A failed status poll is retried up to 100 times a second; only the one-off
+        // reads are worth a message. The header keeps the last value it had.
         if (nodeId == m_currentNode && !statusRegisters().contains(name))
             showStatusMessage(tr("Could not read '%1': %2").arg(name, error));
         if (refreshing)
@@ -6436,7 +6507,10 @@ void MainWindow::onPollTick()
     // one round trip through a CAN gateway is about as long as the poll period.
     if (m_link->hasQueuedAccess(nodeId))
         return;
-    m_link->readRegisters(nodeId, statusRegisters());
+    QStringList names = busRegisters();
+    if (++m_pollTick % kSlowPollDivider == 0)
+        names += slowStatusRegisters();
+    m_link->readRegisters(nodeId, names);
 }
 
 void MainWindow::applyDriveLimits()

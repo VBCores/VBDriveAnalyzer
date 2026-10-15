@@ -11,13 +11,21 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 
 namespace {
 constexpr double kYAxisMargin = 1.2;
 /// A telemetry sample delivered this much later than the offset predicts is not late:
-/// its clock has restarted, and the offset is re-estimated.
-constexpr double kTelemetryResyncS = 1.0;
+/// the drive's clock has restarted or wrapped, and the offset is taken afresh.
+constexpr double kTelemetryResyncUs = 1e6;
+/// How fast the drive-to-host offset may rise, in host microseconds per microsecond.
+/// The drive's clock runs unevenly while it follows MIT commands, and an offset that
+/// could only fall would keep its lowest value for good: every later sample would be
+/// drawn ahead of its time. Rising at 5 % lets it follow a drive clock up to that much
+/// slow, and between two least-delayed samples (one per ~10 ms burst at worst) adds
+/// no more than half a millisecond.
+constexpr double kDriveOffsetRise = 0.05;
 /// How much set-point history is kept for interpolation. Only the span between the
 /// oldest unresolved telemetry sample and now is really needed - one batch interval -
 /// so a second is generous and keeps the buffer small.
@@ -26,6 +34,13 @@ constexpr double kSetpointHistoryS = 1.0;
 /// come every 10 ms, so only a set-point stream that has stopped runs into this; the
 /// sample is then drawn with a gap in the reference instead of being held back.
 constexpr double kSetpointWaitS = 0.2;
+
+qint64 steadyNowUs()
+{
+    return std::chrono::duration_cast<std::chrono::microseconds>(
+                   std::chrono::steady_clock::now().time_since_epoch())
+            .count();
+}
 } // namespace
 
 LivePlotController::LivePlotController(QObject *parent)
@@ -75,7 +90,7 @@ void LivePlotController::setupPlot(QWidget *hostWidget)
 
     m_layout->addWidget(m_plot);
 
-    m_clock.start();
+    m_clockStartUs = steadyNowUs();
     m_initialized = true;
 
     configureForSignal();
@@ -176,7 +191,7 @@ QString LivePlotController::primaryName() const
         return tr("Torque (DYN-200)");
     case PlotSignal::ExtVelocity:
         return tr("Velocity (DYN-200)");
-    case PlotSignal::Current:
+    case PlotSignal::BusCurrent:
         return tr("Bus current");
     case PlotSignal::Temperature:
         return tr("Motor temperature");
@@ -213,8 +228,8 @@ QString LivePlotController::yAxisLabel() const
     case PlotSignal::ExtVelocity:
         return tr("Velocity, %1")
                 .arg(units::angularVelocityUnitText(m_angleUnit));
-    case PlotSignal::Current:
-        return tr("Current, A");
+    case PlotSignal::BusCurrent:
+        return tr("Bus current, A");
     case PlotSignal::Temperature:
         return tr("Temperature, %1C").arg(QChar(0x00B0));
     case PlotSignal::BusVoltage:
@@ -238,7 +253,7 @@ QString LivePlotController::csvColumn() const
     case PlotSignal::ExtVelocity:
         return degrees ? QStringLiteral("velocity_dyno_deg_s")
                        : QStringLiteral("velocity_dyno_rad_s");
-    case PlotSignal::Current:
+    case PlotSignal::BusCurrent:
         return QStringLiteral("bus_current_a");
     case PlotSignal::Temperature:
         return QStringLiteral("temperature_c");
@@ -357,12 +372,9 @@ void LivePlotController::clear()
     m_pending.clear();
     m_unpaired.clear();
     m_haveLastKey = false;
-    m_haveTelemetryOffset = false;
-    m_haveBenchOffset = false;
+    m_haveDriveToHost = false;
     m_lastKey = 0.0;
     m_setpoints.clear();
-    m_haveSetpointOffset = false;
-    m_setpointOffset = 0.0;
     if (!m_initialized)
         return;
     m_primary->data()->clear();
@@ -373,41 +385,52 @@ void LivePlotController::clear()
 
 void LivePlotController::restartClock()
 {
-    // The offsets and the last key belong to the old time base; clear() drops them.
+    // The last key belongs to the old time base; clear() drops it.
     clear();
-    m_clock.restart();
+    m_clockStartUs = steadyNowUs();
 }
 
 void LivePlotController::clearSetpoints()
 {
     releaseTelemetry(true);
     m_setpoints.clear();
-    m_haveSetpointOffset = false;
-    m_setpointOffset = 0.0;
 }
 
 // --- ingest -------------------------------------------------------------------------
 
 double LivePlotController::nowKey() const
 {
-    return static_cast<double>(m_clock.nsecsElapsed()) * 1e-9;
+    return hostKey(static_cast<double>(steadyNowUs()));
 }
 
-double LivePlotController::mapToPlotClock(qint64 t_us, double *offset, bool *haveOffset) const
+double LivePlotController::hostKey(double steadyUs) const
 {
-    // The sample clock (the drive's on CAN, the host's on Serial and for set-points)
-    // is mapped onto the plot clock by the smallest delivery delay seen: delivery
-    // never runs ahead of sampling, so the minimum is the best estimate of the offset
-    // between the two, and with it a steady sample rate comes out as evenly spaced
-    // points. A delay that jumps far beyond that estimate means the sample clock
-    // restarted, and the offset is taken afresh so the trace continues from "now".
-    const double seconds = static_cast<double>(t_us) * 1e-6;
-    const double delay = nowKey() - seconds;
-    if (!*haveOffset || delay < *offset || delay - *offset > kTelemetryResyncS) {
-        *offset = delay;
-        *haveOffset = true;
+    return (steadyUs - static_cast<double>(m_clockStartUs)) * 1e-6;
+}
+
+double LivePlotController::driveToHost(const TelemetrySample &sample, qint64 arrivalUs)
+{
+    // The drive's clock spaces the samples truly, but behind the CAN gateway they reach
+    // the host in bursts, so it is mapped onto the host's by the smallest delivery
+    // delay: delivery never comes before sampling, and the least delayed sample is the
+    // one received closest to its instant. That clock drifts both ways while the drive
+    // follows MIT commands, so the offset follows the lower envelope of the delay but
+    // may rise by kDriveOffsetRise, as test_recording::fillState() re-anchors it every
+    // stretch. A delay far beyond the offset means the drive's clock restarted or
+    // wrapped, and the offset is taken afresh.
+    const qint64 receivedUs = sample.host_us != 0 ? sample.host_us : arrivalUs;
+    const double delayUs = static_cast<double>(receivedUs - sample.t_us);
+    if (!m_haveDriveToHost || delayUs - m_driveToHostUs > kTelemetryResyncUs) {
+        m_driveToHostUs = delayUs;
+        m_haveDriveToHost = true;
+    } else {
+        const double riseUs =
+                static_cast<double>(qMax<qint64>(0, receivedUs - m_driveToHostAtUs))
+                * kDriveOffsetRise;
+        m_driveToHostUs = std::min(m_driveToHostUs + riseUs, delayUs);
     }
-    return seconds + *offset;
+    m_driveToHostAtUs = receivedUs;
+    return static_cast<double>(sample.t_us) + m_driveToHostUs;
 }
 
 bool LivePlotController::setpointAt(double key, double *value) const
@@ -458,10 +481,8 @@ void LivePlotController::appendTelemetry(const TelemetryBatch &samples)
     }
 
     // A batch carries several samples produced over the whole batch interval, so each
-    // is keyed by its own timestamp rather than by the moment the batch landed. The
-    // offset is estimated from the newest sample, which has the smallest delay.
-    mapToPlotClock(samples.last().t_us, &m_telemetryOffset, &m_haveTelemetryOffset);
-
+    // is keyed by its own timestamp rather than by the moment the batch landed.
+    const qint64 arrivalUs = steadyNowUs();
     for (const TelemetrySample &sample : samples) {
         double value = 0.0;
         switch (m_signal) {
@@ -478,7 +499,7 @@ void LivePlotController::appendTelemetry(const TelemetryBatch &samples)
             break;
         }
         Unpaired unpaired;
-        unpaired.key = static_cast<double>(sample.t_us) * 1e-6 + m_telemetryOffset;
+        unpaired.key = hostKey(driveToHost(sample, arrivalUs));
         unpaired.value = value;
         m_unpaired.push_back(unpaired);
     }
@@ -511,14 +532,14 @@ void LivePlotController::releaseTelemetry(bool flush)
 
 void LivePlotController::appendStatus(const DeviceStatus &status)
 {
-    // These three come from the 50 Hz register poll, not from telemetry, so they are
+    // These three come from the register poll, not from telemetry, so they are
     // keyed at arrival: the poll carries no timestamp of its own.
     double value = 0.0;
     switch (m_signal) {
     case PlotSignal::Temperature:
         value = status.tempStator;
         break;
-    case PlotSignal::Current:
+    case PlotSignal::BusCurrent:
         value = status.busCurrent;
         break;
     case PlotSignal::BusVoltage:
@@ -545,8 +566,8 @@ void LivePlotController::appendBench(const BenchSample &sample)
     default:
         return;
     }
-    const double key = mapToPlotClock(sample.t_us, &m_benchOffset, &m_haveBenchOffset);
-    push(key, value * displayScale(), false, 0.0);
+    // Stamped on the host's steady clock at arrival, the plot clock's own.
+    push(hostKey(static_cast<double>(sample.t_us)), value * displayScale(), false, 0.0);
 }
 
 void LivePlotController::appendBench(const BenchBatch &samples)
@@ -555,8 +576,6 @@ void LivePlotController::appendBench(const BenchBatch &samples)
         || (m_signal != PlotSignal::ExtTorque && m_signal != PlotSignal::ExtVelocity)) {
         return;
     }
-    // As with telemetry, the newest sample has the smallest delay and sets the offset.
-    mapToPlotClock(samples.last().t_us, &m_benchOffset, &m_haveBenchOffset);
     for (const BenchSample &sample : samples)
         appendBench(sample);
 }
@@ -570,12 +589,12 @@ void LivePlotController::appendSetpoint(PlotSignal signal, double value, qint64 
         return;
 
     SetpointSample sample;
-    sample.key = mapToPlotClock(t_us, &m_setpointOffset, &m_haveSetpointOffset);
+    // Produced on the host's steady clock, the plot clock's own, so the key is exact.
+    sample.key = hostKey(static_cast<double>(t_us));
     sample.value = value;
 
-    // Shrinking the offset estimate can pull a key back behind the previous one; the
-    // history has to stay sorted for setpointAt(), so such a report replaces the last
-    // one instead of being appended out of order.
+    // The history has to stay sorted for setpointAt(), so a report stamped no later
+    // than the previous one replaces it instead of being appended out of order.
     if (!m_setpoints.isEmpty() && sample.key <= m_setpoints.last().key)
         m_setpoints.last().value = sample.value;
     else

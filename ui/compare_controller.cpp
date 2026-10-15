@@ -578,6 +578,7 @@ void CompareController::showPicture(const PlotKind &kind, PlotSignal signal,
             } else {
                 switch (one.role) {
                 case ResultPlotController::Role::Measured:
+                case ResultPlotController::Role::Derived:
                     one.name = name;
                     break;
                 case ResultPlotController::Role::Reference:

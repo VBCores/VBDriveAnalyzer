@@ -27,6 +27,7 @@ const Entry kEntries[] = {
     {"gear", QT_TRANSLATE_NOOP("metric_names", "Gear ratio"), Quantity::None},
     {"kt_register", QT_TRANSLATE_NOOP("metric_names", "Torque constant before the test"),
      Quantity::TorqueConstant},
+    {"ang_dir", QT_TRANSLATE_NOOP("metric_names", "Angle direction"), Quantity::None},
 
     {"amplitude", QT_TRANSLATE_NOOP("metric_names", "Amplitude"), Quantity::ReferenceQuantity},
     {"frequency", QT_TRANSLATE_NOOP("metric_names", "Frequency"), Quantity::Frequency},
@@ -84,13 +85,17 @@ const Entry kEntries[] = {
      Quantity::TorqueConstant},
     {"k_t.minus", QT_TRANSLATE_NOOP("metric_names", "Torque constant (CCW)"),
      Quantity::TorqueConstant},
-    {"k_t.mean", QT_TRANSLATE_NOOP("metric_names", "Torque constant (mean)"),
+    {"k_t.mean", QT_TRANSLATE_NOOP("metric_names", "Torque constant"),
      Quantity::TorqueConstant},
+    {"k_t.max_rel_error",
+     QT_TRANSLATE_NOOP("metric_names", "Torque constant max relative error"), Quantity::Percent},
     {"kt_plus", QT_TRANSLATE_NOOP("metric_names", "Torque constant (CW)"),
      Quantity::TorqueConstant},
     {"kt_minus", QT_TRANSLATE_NOOP("metric_names", "Torque constant (CCW)"),
      Quantity::TorqueConstant},
     {"kt_mean", QT_TRANSLATE_NOOP("metric_names", "Torque constant (mean)"),
+     Quantity::TorqueConstant},
+    {"kt_step", QT_TRANSLATE_NOOP("metric_names", "Torque constant (step)"),
      Quantity::TorqueConstant},
     {"max_abs_deviation.plus", QT_TRANSLATE_NOOP("metric_names", "Max deviation (CW)"),
      Quantity::Torque},
@@ -303,7 +308,8 @@ QString unitText(Quantity quantity, AngleUnit unit)
 bool isInteger(const QString &path)
 {
     return path == QLatin1String("n_periods") || path == QLatin1String("node_id")
-            || path == QLatin1String("gear") || path == QLatin1String("stall_steps");
+            || path == QLatin1String("gear") || path == QLatin1String("stall_steps")
+            || path == QLatin1String("ang_dir");
 }
 
 QString refValueName(RefValue ref)

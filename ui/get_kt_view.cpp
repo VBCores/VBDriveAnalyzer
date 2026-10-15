@@ -10,7 +10,9 @@
 #include <QDir>
 #include <QFileInfo>
 
+#include <algorithm>
 #include <cmath>
+#include <limits>
 #include <optional>
 
 namespace get_kt_view {
@@ -102,11 +104,24 @@ public:
         return translated(QT_TRANSLATE_NOOP("get_kt_view", "Get k_t"));
     }
 
+    QVector<storage::ParamValue> shownNumResults(const storage::TestParams &params) const override
+    {
+        // The regressions of each direction stay in params.yaml for reference; the
+        // card shows the value the drive gets and how far it can be off.
+        const QStringList dropped = {QStringLiteral("k_t.plus"), QStringLiteral("k_t.minus")};
+        QVector<storage::ParamValue> results;
+        for (const storage::ParamValue &value : params.numResults) {
+            if (!dropped.contains(value.path))
+                results << value;
+        }
+        return results;
+    }
+
     QVector<PlotSignal> plotSignals() const override
     {
-        // The steps drive a current, recorded with its set-point.
+        // The bus current is recorded with every step.
         return {PlotSignal::Position, PlotSignal::Velocity, PlotSignal::Torque,
-                PlotSignal::Current, PlotSignal::Temperature, PlotSignal::BusVoltage};
+                PlotSignal::BusCurrent, PlotSignal::Temperature, PlotSignal::BusVoltage};
     }
 
     QVector<PlotKind> plotKinds(const storage::TestParams &params,
@@ -163,7 +178,7 @@ public:
         if (kind.id == kTorqueCurrentId)
             return torqueCurrent(table, params);
         if (kind.id == kKtCurrentId)
-            return ktCurrent(table);
+            return ktCurrent(table, params);
         if (kind.id == kDeviationId)
             return deviation(table);
 
@@ -248,19 +263,24 @@ private:
         return picture;
     }
 
-    /// The k_t of each step over its measured current, each direction over its own
-    /// current when the file has it, the backward current mirrored.
-    static PlotPicture ktCurrent(const storage::CsvTable &table)
+    /// The k_t of each step over its current, each direction over its own current, the
+    /// backward one mirrored, and both directions together over half the swing of the
+    /// step's current, with the line of k_t.mean (REQ-UI-RESULTS-07). Tests saved
+    /// before get_kt.csv had kt_step show the directions alone.
+    static PlotPicture ktCurrent(const storage::CsvTable &table,
+                                 const storage::TestParams &params)
     {
         PlotPicture picture = currentPicture(
                 translated(QT_TRANSLATE_NOOP("get_kt_view", "k_t, N%1m/A")).arg(QChar(0x00B7)));
         const QVector<double> forward = table.column(QStringLiteral("current"));
         const QVector<double> backward = table.column(QStringLiteral("current_minus"));
+        QVector<double> keys;
         if (std::optional<Series> plus = points(forward, table.column(QStringLiteral("kt_plus")))) {
             plus->name = forwardTag();
             plus->tag = forwardTag();
             plus->csvColumn = QStringLiteral("kt_plus");
             picture.series << *plus;
+            keys << plus->keys;
         }
         if (std::optional<Series> minus =
                     points(anyFinite(backward) ? negated(backward) : forward,
@@ -270,7 +290,43 @@ private:
             minus->csvColumn = QStringLiteral("kt_minus");
             minus->role = Role::Auxiliary;
             picture.series << *minus;
+            keys << minus->keys;
         }
+        if (anyFinite(backward)) {
+            QVector<double> swing = forward;
+            for (int i = 0; i < swing.size() && i < backward.size(); ++i)
+                swing[i] = (forward.at(i) - backward.at(i)) / 2.0;
+            if (std::optional<Series> both =
+                        points(swing, table.column(QStringLiteral("kt_step")))) {
+                both->name = forwardTag() + QLatin1Char('+') + backwardTag();
+                both->tag = both->name;
+                both->csvColumn = QStringLiteral("kt_step");
+                both->role = Role::Derived;
+                picture.series << *both;
+                keys << both->keys;
+            }
+        }
+
+        // Across the currents of the steps.
+        const std::optional<double> kt = numResult(params, QStringLiteral("k_t.mean"));
+        double lo = std::numeric_limits<double>::infinity();
+        double hi = -lo;
+        for (double key : keys) {
+            if (std::isfinite(key)) {
+                lo = std::min(lo, key);
+                hi = std::max(hi, key);
+            }
+        }
+        if (!kt || !std::isfinite(*kt) || !(lo <= hi))
+            return picture;
+        Series line;
+        line.name = QStringLiteral("k_t");
+        line.tag = line.name;
+        line.csvColumn = QStringLiteral("kt_mean");
+        line.keys = {lo, hi};
+        line.values = {*kt, *kt};
+        line.role = Role::Reference;
+        picture.series << line;
         return picture;
     }
 

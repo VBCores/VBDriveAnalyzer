@@ -34,6 +34,10 @@ inline constexpr auto kMaxCurrent = "max_i";
 inline constexpr auto kRatedMaxTorque = "rated_max_torque";
 inline constexpr auto kRatedMaxCurrent = "rated_max_current";
 
+// +1 or -1: the direction the drive counts angle, velocity and torque in. The DYN-200
+// measures the shaft whatever it is.
+inline constexpr auto kAngleDirection = "ang_dir";
+
 // Output-shaft torque per ampere (tau = Iq * kt, gear is not part of it) and the
 // current-loop gains.
 inline constexpr auto kTorqueConstant = "kt";
@@ -44,7 +48,8 @@ inline constexpr auto kCurrentKd = "kd";
 // Runtime control.
 inline constexpr auto kIsOn = "is_on";
 
-// Read-only status, polled at 50 Hz: none of it is in the telemetry message.
+// Read-only status, polled at 100 Hz (bus) and 50 Hz (the rest): none of it is in the
+// telemetry message.
 inline constexpr auto kBusVoltage = "bus_voltage";
 inline constexpr auto kBusCurrent = "bus_current";
 inline constexpr auto kTempMcu = "temp_mcu";       ///< kelvin
@@ -64,6 +69,8 @@ inline RegisterType expectedType(const QString &name)
         return RegisterType::String;
     if (is(kGear))
         return RegisterType::UInt32;
+    if (is(kAngleDirection))
+        return RegisterType::Int32;
     if (is(kIsOn) || is(kIsFault))
         return RegisterType::Bool;
     for (const char *real : {kMinAngle, kMaxAngle, kMaxSpeed, kMaxTorque, kMaxCurrent,

@@ -54,6 +54,8 @@ void emitHeaderConditions(YAML::Emitter &out, const TestRecordHeader &header)
     else
         out << YAML::Null;
     emitNumber(out, "kt_register", header.ktRegister);
+    if (header.angDir)
+        out << YAML::Key << "ang_dir" << YAML::Value << *header.angDir;
 }
 
 std::string finishParams(const YAML::Emitter &out)

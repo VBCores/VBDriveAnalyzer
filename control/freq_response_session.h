@@ -49,8 +49,10 @@ struct FreqRespRun
 ///
 /// A stator temperature over its limit does not end the run but pauses it: the sine
 /// stops, the drive gets a zero command (and is_on = false), and once the stator is
-/// back to kCoolDownFraction of its limit the run goes on with the step it was in,
-/// recorded again from its start. The microcontroller limit still ends the run.
+/// back to SafetyMonitor::kCoolDownFraction of its limit the run goes on with the step
+/// it was in, recorded again from its start. A step does not begin either while the
+/// stator is above that threshold: the run pauses the same way and goes on with that
+/// step. The microcontroller limit still ends the run.
 class FreqRespSession : public QObject
 {
     Q_OBJECT
@@ -64,9 +66,6 @@ public:
         Finishing, ///< zero command, is_on = false
     };
 
-    /// A run paused by over-temperature goes on once the stator has dropped to this
-    /// fraction of its limit, in degrees Celsius.
-    static constexpr double kCoolDownFraction = 0.6;
 
     explicit FreqRespSession(DriveLink *link, QObject *parent = nullptr);
     ~FreqRespSession() override;
@@ -111,7 +110,11 @@ private:
     void onWriteBatchFinished(quint8 nodeId, int batchId, bool ok, const QString &error);
 
     void startMotion();
-    /// Stops the sine at a stator over-temperature and lets the drive cool down.
+    /// The stator temperature a cooling pause waits for, degrees Celsius
+    /// (SafetyMonitor::coolDownTemperature()).
+    double coolDownTemperature() const;
+    /// Stops the sine and lets the drive cool down. Called at a stator
+    /// over-temperature, and by the worker before a step while the stator is warm.
     void pauseForCooling();
     /// While cooling: the status line, and the resume once the drive is cool.
     void checkCooling();

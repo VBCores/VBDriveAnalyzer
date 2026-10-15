@@ -58,7 +58,8 @@ void PerformanceSession::onBenchAvailabilityChanged(bool brake, bool sensor)
 void PerformanceSession::startMotion()
 {
     m_worker = std::make_unique<PerformanceWorker>(m_nodeId, m_link, m_bench, m_run.spec,
-                                                   m_resumeStep, m_lockedPosition);
+                                                   m_resumeStep, m_lockedPosition,
+                                                   coolDownTemperature());
     m_worker->setStatus(m_temperature, m_busVoltage, m_busCurrent);
     // Queued signals from a worker already stopped may still arrive; the state checks
     // below drop them.
@@ -86,6 +87,12 @@ void PerformanceSession::startMotion()
                 }
             },
             Qt::QueuedConnection);
+    connect(m_worker.get(), &PerformanceWorker::coolingNeeded, this,
+            [this] {
+                if (state() == State::Running)
+                    pauseForCooling();
+            },
+            Qt::QueuedConnection);
     connect(m_worker.get(), &PerformanceWorker::completed, this,
             [this] {
                 if (state() == State::Running)
@@ -108,10 +115,12 @@ bool PerformanceSession::pauseMotion()
         return false;
     m_worker->stop();
     m_resumeStep = m_worker->nextStep();
-    // The step the pause cut short is recorded again from its start, and sets its
-    // brake current again then.
+    // The step the pause cut short is recorded again from its start. Its brake current
+    // is held through the pause: a brake left without current for the whole of it
+    // takes about half a second of turning to build its torque up again, which skews
+    // the step that follows.
     takeWorkerSamples(m_resumeStep);
-    m_bench->releaseBrake();
+    m_bench->setBrakeCurrent(performance::brakeCurrent(m_run.spec, m_resumeStep));
     return m_resumeStep < m_run.spec.stepCount();
 }
 

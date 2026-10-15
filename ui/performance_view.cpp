@@ -27,6 +27,15 @@ QString translated(const char *text)
 
 const QString kCurvesId = QStringLiteral("curves");
 
+std::optional<double> numResult(const storage::TestParams &params, const QString &path)
+{
+    for (const storage::ParamValue &value : params.numResults) {
+        if (value.path == path)
+            return value.number;
+    }
+    return std::nullopt;
+}
+
 /// The recording of one Loaded step, as the folder has it.
 struct BrakeFile
 {
@@ -78,9 +87,9 @@ public:
 
     QVector<PlotSignal> plotSignals() const override
     {
-        // The motor current is recorded with every step, and the Stall stage drives it.
+        // The bus current is recorded with every step.
         return {PlotSignal::Position, PlotSignal::Velocity, PlotSignal::Torque,
-                PlotSignal::Current, PlotSignal::Temperature, PlotSignal::BusVoltage};
+                PlotSignal::BusCurrent, PlotSignal::Temperature, PlotSignal::BusVoltage};
     }
 
     QVector<PlotKind> plotKinds(const storage::TestParams &,
@@ -134,7 +143,7 @@ public:
                         AngleUnit unit) const override
     {
         if (kind.id == kCurvesId)
-            return curvesPicture(table, unit);
+            return curvesPicture(table, params, unit);
         const view::SignalPlot plot = view::signalPlot(table, params, signal, unit);
         PlotPicture picture;
         picture.xLabel = plot.xLabel;
@@ -147,9 +156,10 @@ public:
 
 private:
     /// Velocity, current, mechanical power and efficiency over the DYN-200 torque, a
-    /// point per Loaded step and the No-load point, each against a Y axis of its own as in
-    /// performance.py (REQ-UI-RESULTS-07).
-    static PlotPicture curvesPicture(const storage::CsvTable &table, AngleUnit unit)
+    /// point per Loaded step, the No-load point and the Stall point, each against a Y axis
+    /// of its own as in performance.py (REQ-UI-RESULTS-07).
+    static PlotPicture curvesPicture(const storage::CsvTable &table,
+                                     const storage::TestParams &params, AngleUnit unit)
     {
         PlotPicture picture;
         const QChar dot(0x00B7);
@@ -187,7 +197,27 @@ private:
                  QStringLiteral("efficiency_pct"), 1.0},
         };
 
-        const QVector<double> torque = table.column(QStringLiteral("torque"));
+        QVector<double> torque = table.column(QStringLiteral("torque"));
+        QVector<double> columns[4];
+        for (int axis = 0; axis < 4; ++axis)
+            columns[axis] = table.column(quantities[axis].column);
+        // The curves end where the shaft stands: the stall torque and current, with no
+        // speed, power or efficiency. performance.csv has only the turning steps.
+        const std::optional<double> stallTorque =
+                numResult(params, QStringLiteral("stall.stall_torque"));
+        const std::optional<double> stallCurrent =
+                numResult(params, QStringLiteral("stall.stall_current"));
+        if (stallTorque && stallCurrent && std::isfinite(*stallTorque)
+            && std::isfinite(*stallCurrent)) {
+            // Tables shorter than the torque column read as NaN in pickRows().
+            for (QVector<double> &column : columns)
+                column.resize(torque.size(), qQNaN());
+            torque << std::abs(*stallTorque);
+            columns[0] << 0.0;
+            columns[1] << std::abs(*stallCurrent);
+            columns[2] << 0.0;
+            columns[3] << 0.0;
+        }
         const QVector<int> rows = view::sortedRows(torque);
         if (rows.isEmpty())
             return picture;
@@ -195,7 +225,7 @@ private:
         for (int axis = 0; axis < 4; ++axis) {
             const Quantity &quantity = quantities[axis];
             picture.axisLabels << quantity.label;
-            QVector<double> values = view::pickRows(table.column(quantity.column), rows);
+            QVector<double> values = view::pickRows(columns[axis], rows);
             for (double &value : values)
                 value *= quantity.scale;
             ResultPlotController::Series series;

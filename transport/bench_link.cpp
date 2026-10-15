@@ -186,6 +186,11 @@ void BenchLink::setScales(double torqueScale, double velocityScale)
     m_velocityScale.store(velocityScale);
 }
 
+void BenchLink::setTorqueLimit(double limit)
+{
+    m_torqueLimit.store(limit);
+}
+
 void BenchLink::subscribeAll()
 {
     const CanardNodeID boardId = m_ports.nodeId;
@@ -219,6 +224,12 @@ void BenchLink::subscribeAll()
                                sample.torque =
                                        static_cast<double>(message.value) * m_torqueScale.load();
                                m_lastTorqueUs.store(sample.t_us);
+                               // Now and then the board relays a failed read as 0xFFFF
+                               // (±655.35 N*m). Such a reading is dropped rather than
+                               // clipped: the recording and the plots interpolate over
+                               // the gap, while a clipped one would still be a spike.
+                               if (std::abs(sample.torque) > m_torqueLimit.load())
+                                   return;
 
                                QMutexLocker locker(&m_mutex);
                                sample.velocity = m_lastVelocity;

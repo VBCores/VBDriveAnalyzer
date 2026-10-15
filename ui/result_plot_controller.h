@@ -60,6 +60,8 @@ public:
         Measured,  ///< solid
         Reference, ///< dashed, in the set-point colour
         Auxiliary, ///< a further measurement of the same quantity, e.g. the DYN-200
+        Derived,   ///< worked out from the measured curves, e.g. the k_t of both
+                   ///< directions of a k_t sweep together
     };
 
     /// One curve. Keys are whatever the plot type is indexed by: seconds for a

@@ -49,7 +49,10 @@ struct PerfStageRun
 /// stops it too.
 ///
 /// A stator over its limit pauses the stage for cooling (RegisterTestSession), the
-/// brake released, and the step it cut short is recorded again from its start.
+/// brake held at the current of the step it cut short, and that step is recorded again
+/// from its start. A step does not begin either while the stator is above the
+/// threshold a cooling pause waits for (temporary): the stage pauses the same way and
+/// goes on with that step.
 class PerformanceSession : public RegisterTestSession
 {
     Q_OBJECT

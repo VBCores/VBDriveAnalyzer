@@ -23,7 +23,9 @@ struct TestSample
     double position = kNaN;
     double velocity = kNaN;
     double torque = kNaN;
-    double torqueDyno = kNaN;  ///< DYN-200, through the testbench board
+    /// DYN-200, through the testbench board; in the drive's frame (ang_dir) for Get k_t
+    /// and Torque Deviation.
+    double torqueDyno = kNaN;
     double temperature = kNaN; ///< temp_stator, degrees Celsius, held between polls
     double busVoltage = kNaN;  ///< held between polls
     double busCurrent = kNaN;  ///< held between polls; recorded by Get k_t, Torque Deviation and Performance

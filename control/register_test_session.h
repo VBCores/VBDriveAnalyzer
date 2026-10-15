@@ -43,8 +43,8 @@ class SafetyMonitor;
 ///
 /// A subclass that pausesForCooling() is not stopped by a stator over its limit but
 /// paused: the thread is joined (pauseMotion()), the drive gets a zero command (and
-/// is_on = false), and once the stator is back to kCoolDownFraction of its limit
-/// startMotion() goes on with the step that was cut short. The microcontroller limit
+/// is_on = false), and once the stator is back to SafetyMonitor::kCoolDownFraction of
+/// its limit startMotion() goes on with the step that was cut short. The microcontroller limit
 /// still ends the run.
 class RegisterTestSession : public QObject
 {
@@ -59,9 +59,6 @@ public:
         Finishing, ///< zero command, register restore, is_on = false
     };
 
-    /// A run paused by over-temperature goes on once the stator has dropped to this
-    /// fraction of its limit, in degrees Celsius.
-    static constexpr double kCoolDownFraction = 0.7;
 
     /// A register and the value the run needs in it.
     using RegisterTarget = QPair<QString, double>;
@@ -115,7 +112,7 @@ protected:
     virtual void collectSamples() = 0;
     /// Emits the subclass's finished() with the run that has just ended.
     virtual void emitFinished() = 0;
-    /// The 50 Hz status readings below have changed.
+    /// The polled status readings below have changed.
     virtual void statusUpdated() {}
     /// Whether the run writes is_on = true before it starts and is_on = false at the
     /// end; SafetySettings::use_is_on as it was when the run started. A run that does
@@ -136,6 +133,12 @@ protected:
     void finish(bool completed, const QString &failure);
     /// What a register held before the run, or NaN when it was not read.
     double originalValue(const char *name) const;
+    /// The stator temperature a cooling pause waits for, degrees Celsius
+    /// (SafetyMonitor::coolDownTemperature()).
+    double coolDownTemperature() const;
+    /// Stops the motion and lets the drive cool down. Called at a stator
+    /// over-temperature, and by a subclass that wants the stator cool before it goes on.
+    void pauseForCooling();
 
     DriveLink *m_link;
     BenchLink *m_bench;
@@ -173,8 +176,6 @@ private:
     void onWriteBatchFinished(quint8 nodeId, int batchId, bool ok, const QString &error);
     void onDeviceLost(quint8 nodeId);
     void onDeviceReappeared(quint8 nodeId);
-    /// Stops the motion at a stator over-temperature and lets the drive cool down.
-    void pauseForCooling();
     /// While cooling: the status line, and the resume once the stator is cool.
     void checkCooling();
 

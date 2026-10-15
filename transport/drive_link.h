@@ -35,7 +35,7 @@ struct DriveProbe
 /// answers are correlated by transfer id. Unlike the Wizard, which keeps one request
 /// in flight, reads are pipelined: behind a CAN-over-Ethernet gateway every round trip
 /// costs its aggregation period (10 ms by default), and five status registers read
-/// one after another could not be refreshed at 50 Hz. Writes still go one at a time,
+/// one after another could not be refreshed at 50-100 Hz. Writes still go one at a time,
 /// with nothing else in flight, so a batch reaches the drive strictly in order.
 ///
 /// Connecting opens the interface and listens for heartbeats for five seconds. Every
@@ -84,7 +84,7 @@ public:
     /// is never reported. For the last word before the link closes, when a queued
     /// write would be dropped with everything else still waiting behind the reads.
     void writeRegisterNow(quint8 nodeId, const QString &name, const RegisterValue &value);
-    /// True while register requests for `nodeId` wait to be sent. The 50 Hz poll
+    /// True while register requests for `nodeId` wait to be sent. The status poll
     /// skips a tick while this holds, so the queue can never grow without bound;
     /// requests merely in flight do not hold it back, or every poll would wait out a
     /// full round trip before the next could start.

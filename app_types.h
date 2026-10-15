@@ -42,7 +42,7 @@ enum class PlotSignal {
     Torque,
     ExtTorque,   ///< DYN-200 torque
     ExtVelocity, ///< DYN-200 angular velocity
-    Current,     ///< bus_current register; the firmware exposes no phase current
+    BusCurrent,  ///< bus_current register; the firmware exposes no phase current
     Temperature, ///< temp_stator register
     BusVoltage,
 };
@@ -76,8 +76,9 @@ inline qint64 hostTimeUs()
 /// sample.
 using TelemetryBatch = QVector<TelemetrySample>;
 
-/// Values polled from the drive's registers at 50 Hz. None of these are present in
-/// the telemetry message, so the register poll is the only source.
+/// Values polled from the drive's registers: the bus at 100 Hz, the rest at 50 Hz.
+/// None of these are present in the telemetry message, so the register poll is the
+/// only source.
 struct DeviceStatus
 {
     static constexpr double kUnknown = std::numeric_limits<double>::quiet_NaN();
@@ -148,6 +149,8 @@ struct CanSettings
 struct BenchSettings
 {
     double torque_scale = 1.0; ///< raw DYN-200 reading (N*m) to N*m
+    /// The sensor's physical range, N*m: readings beyond ±this are dropped as glitches.
+    double torque_limit = 50.0;
     /// Raw DYN-200 reading to rad/s; the board reports rpm, hence 2*pi/60.
     double velocity_scale = 0.10471975511965977;
     /// The brake current typed in is sent to the regulator as

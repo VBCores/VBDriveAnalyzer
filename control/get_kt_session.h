@@ -47,7 +47,9 @@ struct GetKtRun
 /// torque sensor goes away.
 ///
 /// A stator over its limit pauses the run for cooling (RegisterTestSession), and the
-/// step it cut short is recorded again from its start.
+/// step it cut short is recorded again from its start. A step does not begin either
+/// while the stator is above the threshold a cooling pause waits for: the run pauses
+/// the same way and goes on with that step.
 class GetKtSession : public RegisterTestSession
 {
     Q_OBJECT

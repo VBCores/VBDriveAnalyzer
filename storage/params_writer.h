@@ -30,6 +30,9 @@ struct TestRecordHeader
     std::optional<double> gear;
     /// kt in the drive when the test started, before a test that writes it did so.
     std::optional<double> ktRegister;
+    /// ang_dir of the drive, for a test whose DYN-200 torque was recorded in the drive's
+    /// frame (tau_drive = -ang_dir * tau_DYN-200); empty for the others.
+    std::optional<int> angDir;
     bool interrupted = false;
 };
 
@@ -42,8 +45,8 @@ void emitString(YAML::Emitter &out, const char *key, const QString &value);
 /// caller closes the map. Numbers keep nine significant digits, so a value typed into
 /// a spin box stays as it was typed instead of its full binary expansion.
 void beginParams(YAML::Emitter &out, TestType type, const TestRecordHeader &header);
-/// test_name, comment, date, time, device_model, firmware_rev, node_id, gear and
-/// kt_register, inside an open conditions map.
+/// test_name, comment, date, time, device_model, firmware_rev, node_id, gear,
+/// kt_register and, when it is set, ang_dir, inside an open conditions map.
 void emitHeaderConditions(YAML::Emitter &out, const TestRecordHeader &header);
 /// The finished document, ending with a line break.
 std::string finishParams(const YAML::Emitter &out);

@@ -8,7 +8,8 @@
 #include <QString>
 
 /// What params.yaml of a Get k_t test records besides its results. The header's
-/// kt_register is kt in the drive before the run set it to 1.0 (REQ-KT-09).
+/// kt_register is kt in the drive before the run set it to 1.0 (REQ-KT-09); its ang_dir
+/// is the frame torque_dyno was recorded in.
 struct GetKtRecord : storage::TestRecordHeader
 {
     GetKtSpec spec;
@@ -18,7 +19,8 @@ struct GetKtRecord : storage::TestRecordHeader
 namespace storage {
 
 /// One row per step: the forward direction and the kt of both (REQ-KT-10), then the
-/// backward direction's current_minus and torque_minus.
+/// backward direction's current_minus and torque_minus, then kt_step, the kt of both
+/// directions together.
 inline constexpr char kGetKtSummaryFile[] = "get_kt.csv";
 /// One row per step: the torque in each direction (REQ-KT-11).
 inline constexpr char kGetKtDeviationFile[] = "deviation.csv";

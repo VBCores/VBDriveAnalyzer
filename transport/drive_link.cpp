@@ -308,8 +308,8 @@ void DriveLink::pump(quint8 nodeId)
             break;
         }
 
-        // Transfer ids wrap every 32 requests, which the 50 Hz poll gets through in
-        // about a tenth of a second. An answer carries nothing but its id - not the
+        // Transfer ids wrap every 32 requests, which the status poll gets through in
+        // under a tenth of a second. An answer carries nothing but its id - not the
         // register's name - so an id is never reused while an answer to it may still
         // arrive; with none free, the queue waits.
         const int transferId = allocateTransferId(node);

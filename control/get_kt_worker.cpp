@@ -17,12 +17,13 @@ constexpr int kSetpointReportHz = 100;
 } // namespace
 
 GetKtWorker::GetKtWorker(quint8 nodeId, DriveLink *link, BenchLink *bench, const GetKtSpec &spec,
-                         int firstStep)
+                         int firstStep, double coolDownC)
     : m_nodeId(nodeId)
     , m_link(link)
     , m_bench(bench)
     , m_spec(spec)
     , m_firstStep(std::clamp(firstStep, 0, spec.stepCount()))
+    , m_coolDownC(coolDownC)
     , m_nextStep(m_firstStep)
 {
     moveToThread(&m_thread);
@@ -120,6 +121,15 @@ void GetKtWorker::run()
         const int step = get_kt::stepAt(m_spec, t);
         m_nextStep = step;
         if (step != reportedStep && step < m_spec.stepCount()) {
+            double temperature;
+            {
+                QMutexLocker locker(&m_statusMutex);
+                temperature = m_temperature;
+            }
+            if (temperature > m_coolDownC) {
+                emit coolingNeeded();
+                break;
+            }
             reportedStep = step;
             emit stepStarted(step);
         }

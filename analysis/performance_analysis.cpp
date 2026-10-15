@@ -19,6 +19,15 @@ std::optional<double> product(const std::optional<double> &a, const std::optiona
     return *a * *b;
 }
 
+/// The size of a window mean. The drive reports velocity and torque in the frame of its
+/// ang_dir while the DYN-200 measures the shaft, so their signs depend on how the
+/// actuator is configured; sizes do not. The mean is taken first, so noise around zero
+/// does not add up. The DYN-200 torque is recorded by its size already (PerformanceWorker).
+std::optional<double> magnitude(const std::optional<double> &value)
+{
+    return value ? std::optional<double>(std::abs(*value)) : std::nullopt;
+}
+
 PerfPoint averagePoint(const PerfStageRecording &recording, int index)
 {
     const PerfStageSpec &spec = recording.spec;
@@ -30,11 +39,13 @@ PerfPoint averagePoint(const PerfStageRecording &recording, int index)
     p.index = index;
     p.brakeCurrent = performance::brakeCurrent(spec, index);
     p.start = spec.stepStart(index);
-    p.torque = windowMean(samples, from, to, [](const TestSample &s) { return s.torqueDyno; });
-    p.velocity = windowMean(samples, from, to, [](const TestSample &s) { return s.velocity; });
-    p.current = windowMean(samples, from, to, [&spec](const TestSample &s) {
+    p.torque = magnitude(
+            windowMean(samples, from, to, [](const TestSample &s) { return s.torqueDyno; }));
+    p.velocity = magnitude(
+            windowMean(samples, from, to, [](const TestSample &s) { return s.velocity; }));
+    p.current = magnitude(windowMean(samples, from, to, [&spec](const TestSample &s) {
         return performance::measuredCurrent(spec, s);
-    });
+    }));
     p.busVoltage =
             windowMean(samples, from, to, [](const TestSample &s) { return s.busVoltage; });
     p.busCurrent =
@@ -141,11 +152,11 @@ PerformanceAnalysis analyzePerformance(const PerfRecordings &recordings)
             step.index = i;
             step.refCurrent = spec.stallCurrents[static_cast<size_t>(i)];
             step.start = spec.stepStart(i);
-            step.current = windowMean(stall.samples, from, to, [&spec](const TestSample &s) {
+            step.current = magnitude(windowMean(stall.samples, from, to, [&spec](const TestSample &s) {
                 return performance::measuredCurrent(spec, s);
-            });
-            step.torque = windowMean(stall.samples, from, to,
-                                     [](const TestSample &s) { return s.torqueDyno; });
+            }));
+            step.torque = magnitude(windowMean(stall.samples, from, to,
+                                               [](const TestSample &s) { return s.torqueDyno; }));
             step.complete = lastT + kEndSlackS >= to && step.current && step.torque;
             out.stallSteps.push_back(step);
         }

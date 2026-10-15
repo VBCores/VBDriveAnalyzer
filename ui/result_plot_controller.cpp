@@ -443,6 +443,11 @@ void ResultPlotController::applyPens(const QString &theme)
             case Role::Auxiliary:
                 colour = ThemeManager::secondaryColor(theme);
                 break;
+            case Role::Derived:
+                // Purple, apart from the measured, set-point and secondary colours
+                // of both themes.
+                colour = ThemeManager::seriesColor(theme, 3);
+                break;
             }
         }
         QPen pen(colour, m_settings.plot_line_width);
@@ -450,6 +455,8 @@ void ResultPlotController::applyPens(const QString &theme)
             pen.setStyle(Qt::DashLine);
         else if (m_comparison && series.role == Role::Auxiliary)
             pen.setStyle(Qt::DotLine);
+        else if (m_comparison && series.role == Role::Derived)
+            pen.setStyle(Qt::DashDotLine);
         setGraphPen(m_graphs.at(i), pen);
     }
     for (int i = 0; axesColoured && i < m_valueAxes.size(); ++i) {
@@ -513,12 +520,14 @@ void ResultPlotController::setSeries(const QVector<Series> &series)
         if (one.markers || !one.line) {
             // Beside the dashes, the second test of a plot of several axes is told
             // by its marks; a further measurement, e.g. the other direction of a k_t
-            // sweep, by triangles.
+            // sweep, by triangles; a curve worked out from them by diamonds.
             QCPScatterStyle::ScatterShape shape = QCPScatterStyle::ssCircle;
             if (!m_valueAxes.isEmpty() && m_comparison && one.dataset != 0)
                 shape = QCPScatterStyle::ssSquare;
             else if (one.role == Role::Auxiliary)
                 shape = QCPScatterStyle::ssTriangle;
+            else if (one.role == Role::Derived)
+                shape = QCPScatterStyle::ssDiamond;
             graph->setScatterStyle(QCPScatterStyle(shape, kMarkerSize));
         }
         if (!one.line)

@@ -605,13 +605,45 @@
           </widget>
          </item>
          <item row="13" column="0">
+          <widget class="QLabel" name="TorqueLimitCaption">
+           <property name="text">
+            <string>Torque sensor limit:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="13" column="1">
+          <widget class="QDoubleSpinBox" name="TorqueLimitSpinBox">
+           <property name="suffix">
+            <string> N·m</string>
+           </property>
+           <property name="decimals">
+            <number>2</number>
+           </property>
+           <property name="minimum">
+            <double>0.01</double>
+           </property>
+           <property name="maximum">
+            <double>10000</double>
+           </property>
+           <property name="singleStep">
+            <double>1</double>
+           </property>
+           <property name="value">
+            <double>50</double>
+           </property>
+           <property name="toolTip">
+            <string>The physical range of the torque sensor. Readings beyond ±this value are glitches and are dropped.</string>
+           </property>
+          </widget>
+         </item>
+         <item row="14" column="0">
           <widget class="QLabel" name="BrakeOffsetCaption">
            <property name="text">
             <string>Brake current offset:</string>
            </property>
           </widget>
          </item>
-         <item row="13" column="1">
+         <item row="14" column="1">
           <widget class="QDoubleSpinBox" name="BrakeOffsetSpinBox">
            <property name="suffix">
             <string> A</string>
@@ -633,14 +665,14 @@
            </property>
           </widget>
          </item>
-         <item row="14" column="0">
+         <item row="15" column="0">
           <widget class="QLabel" name="BrakeDivisorCaption">
            <property name="text">
             <string>Brake current divisor:</string>
            </property>
           </widget>
          </item>
-         <item row="14" column="1">
+         <item row="15" column="1">
           <widget class="QDoubleSpinBox" name="BrakeDivisorSpinBox">
            <property name="decimals">
             <number>4</number>
@@ -662,14 +694,14 @@
            </property>
           </widget>
          </item>
-         <item row="15" column="0">
+         <item row="16" column="0">
           <widget class="QLabel" name="MaxBrakeCurrentCaption">
            <property name="text">
             <string>Maximum brake current:</string>
            </property>
           </widget>
          </item>
-         <item row="15" column="1">
+         <item row="16" column="1">
           <widget class="QDoubleSpinBox" name="MaxBrakeCurrentSpinBox">
            <property name="suffix">
             <string> A</string>

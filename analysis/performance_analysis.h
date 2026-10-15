@@ -9,7 +9,9 @@
 /// One averaged step of a No-load or Loaded stage (REQ-PERF-06). Each measured value
 /// is the mean over the step's window and is empty when the window holds too few
 /// readings: a step cut short, or a gap in the drive or DYN-200 stream. A derived
-/// value is empty when one it needs is.
+/// value is empty when one it needs is. Velocity and current are the sizes of their
+/// means, and the torque the mean of the sizes the recording holds, so the results do
+/// not depend on the ang_dir of the actuator.
 struct PerfPoint
 {
     int index = 0;
@@ -26,7 +28,7 @@ struct PerfPoint
     std::optional<double> heatLosses;     ///< W, electricPower - mechPower
 };
 
-/// One step of the Stall stage.
+/// One step of the Stall stage. Current and torque are sizes, as in PerfPoint.
 struct PerfStallStep
 {
     int index = 0;

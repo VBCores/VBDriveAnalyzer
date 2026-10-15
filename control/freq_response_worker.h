@@ -43,6 +43,11 @@ struct FreqRespPosition
 ///
 /// A worker can start part way into the plan, which is how a run paused to let the
 /// drive cool down goes on: next() tells where the stopped one got to.
+///
+/// No step begins while the stator is warmer than the cooling threshold: the worker
+/// stops before the step - before the settling pause, for the first step of a sweep -
+/// and reports coolingNeeded(), and the owner pauses for cooling and goes on with that
+/// step, so that every step is recorded at a similar temperature.
 class FreqRespWorker : public QObject
 {
     Q_OBJECT
@@ -50,16 +55,17 @@ class FreqRespWorker : public QObject
 public:
     static constexpr int kRateHz = 1000;
 
-    /// No parent: it moves itself to its thread. The run begins with step `from`.
+    /// No parent: it moves itself to its thread. The run begins with step `from`. A
+    /// step does not begin above `coolDownC` degrees Celsius; NaN never holds one.
     FreqRespWorker(quint8 nodeId, DriveLink *link, const FreqRespPlan &plan,
-                   FreqRespPosition from = {});
+                   FreqRespPosition from = {}, double coolDownC = TestSample::kNaN);
     ~FreqRespWorker() override;
 
     void start();
     /// Blocks until the thread has finished, so no command can follow it.
     void stop();
 
-    /// The latest 50 Hz status readings, held on the 1 kHz grid until the next ones
+    /// The latest polled status readings, held on the 1 kHz grid until the next ones
     /// arrive. Callable from any thread. NaN leaves a value unknown.
     void setStatus(double temperatureC, double busVoltage);
 
@@ -78,6 +84,8 @@ signals:
     void stepStarted(int sweep, int index, double frequency);
     /// Step `index` of sweep `sweep` has been recorded and analysed.
     void stepFinished(int sweep, int index, const FreqRespPoint &point);
+    /// The run stopped before step next(): the stator must cool down first.
+    void coolingNeeded();
     /// The last step of the plan has finished.
     void completed();
 
@@ -93,11 +101,15 @@ private:
     /// unrecorded; false when stop() cut it short.
     bool settle(const FreqRespSpec &spec);
     void sendHold(const FreqRespSpec &spec);
+    /// Whether the stator is cool enough for the next step; emits coolingNeeded() when
+    /// it is not.
+    bool readyForStep();
 
     quint8 m_nodeId;
     DriveLink *m_link;
     FreqRespPlan m_plan;
     FreqRespPosition m_from;
+    double m_coolDownC;
 
     QThread m_thread;
     std::atomic_bool m_stopRequested{false};

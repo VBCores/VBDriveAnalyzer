@@ -47,7 +47,7 @@ void TorqueDevSession::onBenchAvailabilityChanged(bool brake, bool sensor)
 void TorqueDevSession::startMotion()
 {
     m_worker = std::make_unique<TorqueDevWorker>(m_nodeId, m_link, m_bench, m_run.spec,
-                                             m_resumeStep);
+                                             m_resumeStep, coolDownTemperature());
     m_worker->setStatus(m_temperature, m_busVoltage, m_busCurrent);
     // Queued signals from a worker already stopped may still arrive; the state checks
     // below drop them.
@@ -63,6 +63,12 @@ void TorqueDevSession::startMotion()
                     emit stepChanged(index, m_run.spec.stepCount(),
                                      m_run.spec.torques[static_cast<size_t>(index)]);
                 }
+            },
+            Qt::QueuedConnection);
+    connect(m_worker.get(), &TorqueDevWorker::coolingNeeded, this,
+            [this] {
+                if (state() == State::Running)
+                    pauseForCooling();
             },
             Qt::QueuedConnection);
     connect(m_worker.get(), &TorqueDevWorker::completed, this,

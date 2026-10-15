@@ -18,12 +18,13 @@ constexpr int kSetpointReportHz = 100;
 
 PerformanceWorker::PerformanceWorker(quint8 nodeId, DriveLink *link, BenchLink *bench,
                                      const PerfStageSpec &spec, int firstStep,
-                                     double lockedPosition)
+                                     double lockedPosition, double coolDownC)
     : m_nodeId(nodeId)
     , m_link(link)
     , m_bench(bench)
     , m_spec(spec)
     , m_firstStep(std::clamp(firstStep, 0, spec.stepCount()))
+    , m_coolDownC(coolDownC)
     , m_nextStep(m_firstStep)
     , m_lockedPosition(lockedPosition)
 {
@@ -124,6 +125,15 @@ void PerformanceWorker::run()
         const int step = performance::stepAt(m_spec, t);
         m_nextStep = step;
         if (step != reportedStep && step < m_spec.stepCount()) {
+            double temperature;
+            {
+                QMutexLocker locker(&m_statusMutex);
+                temperature = m_temperature;
+            }
+            if (temperature > m_coolDownC) {
+                emit coolingNeeded();
+                break;
+            }
             reportedStep = step;
             emit stepStarted(step);
         }
@@ -182,6 +192,10 @@ void PerformanceWorker::run()
     // than the newest sample it happened to see.
     test_recording::fillState(m_samples, startUs, m_link->takeTelemetryRecording());
     test_recording::fillBench(m_samples, startUs, m_bench->takeRecording());
+    // Performance takes the DYN-200 torque by its size alone, whichever way the
+    // actuator and the sensor are turned.
+    for (TestSample &sample : m_samples)
+        sample.torqueDyno = std::abs(sample.torqueDyno);
 
     if (finished) {
         m_nextStep = m_spec.stepCount();

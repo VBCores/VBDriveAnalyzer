@@ -63,8 +63,8 @@ QString signalName(PlotSignal signal)
         return translated(QT_TRANSLATE_NOOP("traj_resp_view", "Velocity"));
     case PlotSignal::Torque:
         return translated(QT_TRANSLATE_NOOP("traj_resp_view", "Torque"));
-    case PlotSignal::Current:
-        return translated(QT_TRANSLATE_NOOP("traj_resp_view", "Current"));
+    case PlotSignal::BusCurrent:
+        return translated(QT_TRANSLATE_NOOP("traj_resp_view", "Bus Current"));
     case PlotSignal::Temperature:
         return translated(QT_TRANSLATE_NOOP("traj_resp_view", "Temperature"));
     case PlotSignal::BusVoltage:
@@ -84,8 +84,8 @@ QString fileTag(PlotSignal signal)
         return QStringLiteral("Velocity");
     case PlotSignal::Torque:
         return QStringLiteral("Torque");
-    case PlotSignal::Current:
-        return QStringLiteral("Current");
+    case PlotSignal::BusCurrent:
+        return QStringLiteral("Bus_Current");
     case PlotSignal::Temperature:
         return QStringLiteral("Temperature");
     case PlotSignal::BusVoltage:
@@ -348,14 +348,11 @@ SignalPlot signalPlot(const storage::CsvTable &table, const storage::TestParams 
         csvName = QStringLiteral("torque_nm");
         plot.yLabel = translated(QT_TRANSLATE_NOOP("traj_resp_view", "Torque, N%1m")).arg(QChar(0x00B7));
         break;
-    case PlotSignal::Current:
-        // The motor current Get k_t and Performance record, with the set-point of
-        // the runs that drive one.
-        measuredColumn = QStringLiteral("current");
-        referenceColumn = QStringLiteral("current_ref");
-        name = translated(QT_TRANSLATE_NOOP("traj_resp_view", "Current"));
-        csvName = QStringLiteral("current_a");
-        plot.yLabel = translated(QT_TRANSLATE_NOOP("traj_resp_view", "Current, A"));
+    case PlotSignal::BusCurrent:
+        measuredColumn = QStringLiteral("bus_current");
+        name = translated(QT_TRANSLATE_NOOP("traj_resp_view", "Bus current"));
+        csvName = QStringLiteral("bus_current_a");
+        plot.yLabel = translated(QT_TRANSLATE_NOOP("traj_resp_view", "Bus current, A"));
         break;
     case PlotSignal::Temperature:
         measuredColumn = QStringLiteral("temperature");

@@ -10,7 +10,7 @@
 class BenchLink;
 class DriveLink;
 
-/// Watches the 50 Hz status registers of the drive a test is moving and reports the
+/// Watches the polled status registers of the drive a test is moving and reports the
 /// first over-temperature or fault.
 ///
 /// Every session that powers the drive - Live Test and the automated tests - arms one
@@ -25,12 +25,19 @@ class SafetyMonitor : public QObject
     Q_OBJECT
 
 public:
+    /// A run paused by over-temperature goes on once the stator has dropped to this
+    /// fraction of its limit. One value for every test that pauses for cooling.
+    static constexpr double kCoolDownFraction = 0.7;
+
     /// `bench` may be null for a test that does not use the testbench.
     explicit SafetyMonitor(DriveLink *link, BenchLink *bench = nullptr,
                            QObject *parent = nullptr);
 
     void setLimits(const SafetySettings &limits) { m_limits = limits; }
     const SafetySettings &limits() const { return m_limits; }
+    /// The stator temperature a cooling pause waits for: kCoolDownFraction of its
+    /// limit, degrees Celsius.
+    double coolDownTemperature() const { return kCoolDownFraction * m_limits.max_stator_temp_c; }
     /// With this on, a stator temperature over its limit is reported by overheated()
     /// instead of tripped(), on every reading while it lasts, and the monitor stays
     /// armed: the session pauses the run until the stator has cooled down. The

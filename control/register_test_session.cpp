@@ -18,13 +18,6 @@ constexpr int kWriteGraceMs = DriveLink::kHeartbeatTimeoutMs + 3000;
 /// prototype (REQ-TEST-11).
 constexpr int kSettleMs = 500;
 
-/// Whether the stator, degrees Celsius, is cool enough to go on; a temperature not
-/// read yet does not hold the run.
-bool cooledDown(double celsius, double limitC)
-{
-    return !(celsius > RegisterTestSession::kCoolDownFraction * limitC);
-}
-
 /// Registers are real32 on the wire, so a value typed with more digits than a float
 /// holds comes back slightly different and must not count as a change.
 bool sameValue(double a, double b)
@@ -101,6 +94,11 @@ double RegisterTestSession::originalValue(const char *name) const
     return it != m_originals.constEnd() ? it->toDouble() : kNaN;
 }
 
+double RegisterTestSession::coolDownTemperature() const
+{
+    return m_safety->coolDownTemperature();
+}
+
 // --- start --------------------------------------------------------------------------
 
 void RegisterTestSession::startSession(quint8 nodeId, const QVector<RegisterTarget> &targets)
@@ -166,7 +164,7 @@ void RegisterTestSession::onRegisterRead(quint8 nodeId, const QString &name,
     if (nodeId != m_nodeId)
         return;
 
-    // The 50 Hz status is held on the recording's 1 kHz grid (REQ-RATE-03). It is
+    // The polled status is held on the recording's 1 kHz grid (REQ-RATE-03). It is
     // followed from the start, so the first rows of the recording already have it.
     if (ok && isActive()) {
         if (name == QLatin1String(registers::kTempStator))
@@ -364,11 +362,11 @@ void RegisterTestSession::pauseForCooling()
 
 void RegisterTestSession::checkCooling()
 {
-    const double limitC = m_safety->limits().max_stator_temp_c;
-    if (!cooledDown(m_temperature, limitC)) {
+    // A temperature not read yet does not hold the run.
+    if (m_temperature > coolDownTemperature()) {
         emit statusText(tr("Cooling down: stator %1 → %2 °C")
                                 .arg(m_temperature, 0, 'f', 1)
-                                .arg(kCoolDownFraction * limitC, 0, 'f', 1));
+                                .arg(coolDownTemperature(), 0, 'f', 1));
         return;
     }
     // Waiting for is_on = false to be answered, or is_on = true already on its way.

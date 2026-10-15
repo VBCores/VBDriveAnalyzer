@@ -36,6 +36,11 @@ class DriveLink;
 /// never stopped, so the recordings of both workers join into one. A stall that goes
 /// on is given the position it was locked at, so the shaft is watched from where the
 /// stall began rather than from where the pause left it.
+///
+/// No step begins while the stator is warmer than the cooling threshold: the worker
+/// stops before the step's first command and reports coolingNeeded(), and the owner
+/// pauses for cooling and goes on with that step (temporary, so that every step is
+/// recorded at a similar temperature).
 class PerformanceWorker : public QObject
 {
     Q_OBJECT
@@ -46,17 +51,19 @@ public:
     /// No parent, for the same reason as TrajectoryWorker: it moves itself to its
     /// thread.
     /// The recording begins with step `firstStep`; a stall takes `lockedPosition` as
-    /// where the shaft is locked, or its first position when that is NaN.
+    /// where the shaft is locked, or its first position when that is NaN. A step does
+    /// not begin above `coolDownC` degrees Celsius; NaN never holds one.
     PerformanceWorker(quint8 nodeId, DriveLink *link, BenchLink *bench,
                       const PerfStageSpec &spec, int firstStep = 0,
-                      double lockedPosition = TestSample::kNaN);
+                      double lockedPosition = TestSample::kNaN,
+                      double coolDownC = TestSample::kNaN);
     ~PerformanceWorker() override;
 
     void start();
     /// Blocks until the thread has finished, so no command can follow it.
     void stop();
 
-    /// The latest 50 Hz status readings, held on the 1 kHz grid until the next ones
+    /// The latest polled status readings, held on the 1 kHz grid until the next ones
     /// arrive. Callable from any thread. NaN leaves a value unknown.
     void setStatus(double temperatureC, double busVoltage, double busCurrent);
 
@@ -76,6 +83,8 @@ signals:
     void stepStarted(int index);
     /// The shaft has moved by `displacement` rad while it should be locked.
     void shaftMoved(double displacement);
+    /// The recording stopped before step nextStep(): the stator must cool down first.
+    void coolingNeeded();
     /// The recording reached its end on its own.
     void completed();
 
@@ -88,6 +97,7 @@ private:
     BenchLink *m_bench;
     PerfStageSpec m_spec;
     int m_firstStep;
+    double m_coolDownC;
 
     QThread m_thread;
     std::atomic_bool m_stopRequested{false};

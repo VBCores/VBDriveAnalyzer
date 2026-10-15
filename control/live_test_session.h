@@ -28,7 +28,7 @@ class TrajectoryWorker;
 /// taken off on every way out. Losing the testbench board while the brake holds a
 /// current aborts the run: the brake can then be neither changed nor released.
 ///
-/// A SafetyMonitor watches the 50 Hz status registers while the drive may be moving
+/// A SafetyMonitor watches the polled status registers while the drive may be moving
 /// and aborts the run on an over-temperature, a drive fault or a testbench board that
 /// reports an error. No watchdog on the
 /// set-point is kept: Live Test is a service mode and the specification asks for none.

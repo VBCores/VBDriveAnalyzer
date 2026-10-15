@@ -8,7 +8,8 @@
 #include <QString>
 
 /// What params.yaml of a Torque Deviation test records besides its results. The
-/// header's kt_register is the kt the torque was commanded with.
+/// header's kt_register is the kt the torque was commanded with; its ang_dir is the frame
+/// torque_dyno was recorded in.
 struct TorqueDevRecord : storage::TestRecordHeader
 {
     TorqueDevSpec spec;
