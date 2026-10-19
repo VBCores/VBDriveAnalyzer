@@ -431,7 +431,7 @@ TrajRespRunTestPushButton - начало/прекращение проверки
 
 После завершения проверки в папку recent_tests/traj_resp/<имя_проверки> сохраняются:
  - params.yaml - условия проверки (секция conditions) и численные результаты (секция num_results)
- - transient_response.csv - переходный процесс с колонками time, position, position_ref, velocity, velocity_ref, torque, torque_ref, torque_dyno, temperature, bus_voltage
+ - transient_response.csv - переходный процесс с колонками time, position, position_ref, velocity, velocity_ref, torque, torque_ref, torque_dyno, temperature, bus_voltage, bus_current
 
 ## Общие требования к Reference Value
 

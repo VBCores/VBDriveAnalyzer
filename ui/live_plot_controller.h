@@ -9,19 +9,23 @@
 #include <QTimer>
 #include <QVector>
 
+#include <optional>
+
 QT_BEGIN_NAMESPACE
 class QVBoxLayout;
 class QWidget;
 QT_END_NAMESPACE
 
+class PlotCrosshairTool;
 class QCPGraph;
 class QCustomPlot;
 
 /// The realtime chart shown while a test runs, and on the Live Test panel.
 ///
 /// Exactly one signal is plotted at a time, with at most two traces (the measured
-/// value and its set-point, where one is formed). Nothing is buffered or drawn for
-/// signals that are not selected, so switching away from a signal costs nothing.
+/// value and its set-point, where one is formed), plus the DYN-200 reading of the same
+/// quantity where the bench overlay is on. Nothing is buffered or drawn for signals
+/// that are not selected, so switching away from a signal costs nothing.
 ///
 /// One instance drives one plot; the five test pages and Live Test each own theirs.
 class LivePlotController : public QObject
@@ -45,6 +49,10 @@ public:
     PlotSignal currentSignal() const { return m_signal; }
     void setSignal(PlotSignal signal);
     void setAngleUnit(AngleUnit unit);
+    /// Draws the DYN-200 velocity or torque over the drive's own as a third trace.
+    /// Only the Live Test plot does, while the torque sensor answers; its signal list
+    /// has no DYN-200 entries of its own.
+    void setBenchOverlay(bool enabled);
 
     /// Pause stops ingesting samples and hands range control back to the user.
     void setLiveMode(bool enabled);
@@ -54,6 +62,13 @@ public:
     /// the second a pair, the third starts over. Only the Live Test plot measures.
     void setMeasurementEnabled(bool enabled);
     void clearMeasurement();
+
+    /// A cursor line that reads the traces out, live or paused; see PlotCrosshairTool.
+    /// Off by default.
+    void setCrosshairEnabled(bool enabled);
+    /// Fits the axes to everything in the buffer. Only a paused plot: a live one has
+    /// its axes driven by the time window.
+    void fitToData();
 
     void clear();
     /// Clears the plot and starts its time axis again from zero now, so that a test
@@ -108,6 +123,13 @@ private:
         bool hasSecondary = false;
     };
 
+    /// A DYN-200 reading of the overlay trace, waiting for the next frame.
+    struct BenchPoint
+    {
+        double key = 0.0;    ///< plot-clock seconds
+        double value = 0.0;  ///< display units
+    };
+
     void configureForSignal();
     /// Seconds on the plot clock, the key for anything sampled right now.
     double nowKey() const;
@@ -124,16 +146,22 @@ private:
     /// releases the rest too, with a gap where nothing was reported.
     void releaseTelemetry(bool flush);
     void push(double key, double primary, bool hasSecondary, double secondary);
+    /// Autoscales the value axis to the traces on show between `left` and `right`.
+    void rescaleValueAxis(double left, double right);
+    void pushBench(double key, double value);
     /// Multiplies every buffered and plotted value, and the value axis, by `factor`.
     void rescaleValues(double factor);
     double displayScale() const;
-    QString primaryName() const;
+    QString traceName(PlotSignal signal) const;
     QString secondaryName() const;
     /// The signal has a companion trace: a set-point or a second measurement.
     bool hasSecondary() const { return !secondaryName().isEmpty(); }
+    /// The DYN-200 quantity drawn over the selected signal: ExtVelocity over Velocity,
+    /// ExtTorque over Torque. Nothing without the bench overlay or for other signals.
+    std::optional<PlotSignal> benchSignal() const;
     QString yAxisLabel() const;
-    /// Untranslated column name of the selected signal, with its unit, for CSV.
-    QString csvColumn() const;
+    /// Untranslated column name of `signal`, with its unit, for CSV.
+    QString csvColumn(PlotSignal signal) const;
     bool signalUsesSetpoint() const;
     void applyPens(const QString &theme);
     /// Seconds of history kept, from "maximum time in live plot" in Preferences.
@@ -143,7 +171,9 @@ private:
     QVBoxLayout *m_layout = nullptr;
     QCPGraph *m_primary = nullptr;
     QCPGraph *m_secondary = nullptr;
+    QCPGraph *m_bench = nullptr;
     PlotMeasurementTool *m_measure = nullptr;
+    PlotCrosshairTool *m_crosshair = nullptr;
 
     UiSettings m_settings;
     QString m_theme = QStringLiteral("dark");
@@ -153,18 +183,24 @@ private:
     bool m_liveMode = true;
     bool m_initialized = false;
     bool m_measurementEnabled = false;
+    bool m_benchOverlay = false;
     bool m_dirty = false;
     /// Traces the user hid by clicking their name in the legend.
     bool m_primaryHidden = false;
     bool m_secondaryHidden = false;
+    bool m_benchHidden = false;
 
     QVector<Pending> m_pending;
+    QVector<BenchPoint> m_pendingBench;
     QTimer m_drawTimer;
     /// Host steady clock (microseconds) at which the plot's time axis starts. Set-points
     /// and DYN-200 readings are stamped on that clock, so they need no estimate at all.
     qint64 m_clockStartUs = 0;
     double m_lastKey = 0.0;
     bool m_haveLastKey = false;
+    /// The overlay trace has keys of its own: the DYN-200 reads at its own instants.
+    double m_lastBenchKey = 0.0;
+    bool m_haveLastBenchKey = false;
     int m_ticksSinceRescale = 0;
     int m_rescaleIntervalTicks = 15;
 

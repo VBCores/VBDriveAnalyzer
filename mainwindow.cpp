@@ -231,11 +231,12 @@ QVector<PlotSignal> testPageSignals()
             PlotSignal::BusVoltage};
 }
 
-/// The Live Test panel also exposes the raw DYN-200 velocity.
+/// The Live Test panel draws the DYN-200 velocity and torque over the drive's own
+/// (LivePlotController::setBenchOverlay()) instead of listing them.
 QVector<PlotSignal> liveTestSignals()
 {
-    return {PlotSignal::Position,    PlotSignal::Velocity,    PlotSignal::Torque,
-            PlotSignal::ExtVelocity, PlotSignal::ExtTorque,   PlotSignal::Temperature};
+    return {PlotSignal::Position,   PlotSignal::Velocity,    PlotSignal::Torque,
+            PlotSignal::BusCurrent, PlotSignal::Temperature, PlotSignal::BusVoltage};
 }
 
 QString plotSignalName(PlotSignal signal)
@@ -513,6 +514,10 @@ void MainWindow::setupPlotUi()
             &ResultPlotController::resetView);
     connect(ui->FitPushButton_2, &QPushButton::clicked, m_comparePlot,
             &ResultPlotController::resetView);
+    connect(ui->CrosshairPltBtn, &QPushButton::toggled, m_liveTestPlot,
+            &LivePlotController::setCrosshairEnabled);
+    connect(ui->FitPltBtn, &QPushButton::clicked, m_liveTestPlot,
+            &LivePlotController::fitToData);
 
     const QVector<PlotSignal> pageSignals = testPageSignals();
     const QVector<QPair<QComboBox *, LivePlotController *>> pageCombos = {
@@ -532,16 +537,13 @@ void MainWindow::setupPlotUi()
     fillLiveSignalCombo(ui->DataTypeLiveSignalComboBox, liveTestSignals());
     connect(ui->DataTypeLiveSignalComboBox, &QComboBox::currentIndexChanged, this,
             [this] { onLiveSignalChanged(ui->DataTypeLiveSignalComboBox, m_liveTestPlot); });
-    // Only a pick from the popup is the user's choice; a fallback to Torque is not.
-    connect(ui->DataTypeLiveSignalComboBox, &QComboBox::activated, this, [this] {
-        m_liveSignalPreferred = ui->DataTypeLiveSignalComboBox->currentData().toInt();
-    });
 
     // Measuring by clicking the plot is only allowed while it is paused, so pause is
     // wired here and the measurement itself arrives with the Live Test panel.
     ui->PausePltBtn->setCheckable(true);
     connect(ui->PausePltBtn, &QPushButton::toggled, this, &MainWindow::setLivePlotPaused);
     setMeasurementReadoutVisible(ui->PausePltBtn->isChecked());
+    ui->FitPltBtn->setEnabled(ui->PausePltBtn->isChecked());
 
     m_trajPreview = new SignalPreview(this);
     m_freqPreview = new SignalPreview(this);
@@ -960,11 +962,13 @@ void MainWindow::applyUiSettings()
             ThemeManager::icon(QStringLiteral("crosshair_white"), m_config.ui.theme, 20);
     const QIcon fitIcon = ThemeManager::icon(QStringLiteral("home_white"), m_config.ui.theme, 20);
     const QIcon saveIcon = ThemeManager::icon(QStringLiteral("save_white"), m_config.ui.theme, 20);
-    for (QPushButton *button : {ui->SaveAsPushButton, ui->CompareSaveAsPushButton})
+    for (QPushButton *button :
+         {ui->SaveAsPushButton, ui->CompareSaveAsPushButton, ui->SavePltBtn})
         button->setIcon(saveIcon);
-    for (QPushButton *button : {ui->CrosshairPushButton, ui->CrosshairPushButton_2})
+    for (QPushButton *button :
+         {ui->CrosshairPushButton, ui->CrosshairPushButton_2, ui->CrosshairPltBtn})
         button->setIcon(crosshairIcon);
-    for (QPushButton *button : {ui->FitPushButton, ui->FitPushButton_2})
+    for (QPushButton *button : {ui->FitPushButton, ui->FitPushButton_2, ui->FitPltBtn})
         button->setIcon(fitIcon);
     // The fold arrow of Drive registers points down while the section is open.
     QIcon foldArrow;
@@ -1351,12 +1355,15 @@ void MainWindow::restoreConditions()
     ui->MitTrajKdDoubleSpinBox->setValue(c.live_test.kd);
     ui->MitTrajFreqDoubleSpinBox->setValue(c.live_test.frequency);
 
-    const int signalIndex =
-            ui->DataTypeLiveSignalComboBox->findData(c.live_test.plot_signal);
-    if (signalIndex >= 0) {
+    // The DYN-200 entries of older configs are drawn over the drive's own now.
+    int liveSignal = c.live_test.plot_signal;
+    if (liveSignal == static_cast<int>(PlotSignal::ExtTorque))
+        liveSignal = static_cast<int>(PlotSignal::Torque);
+    else if (liveSignal == static_cast<int>(PlotSignal::ExtVelocity))
+        liveSignal = static_cast<int>(PlotSignal::Velocity);
+    const int signalIndex = ui->DataTypeLiveSignalComboBox->findData(liveSignal);
+    if (signalIndex >= 0)
         ui->DataTypeLiveSignalComboBox->setCurrentIndex(signalIndex);
-        m_liveSignalPreferred = c.live_test.plot_signal;
-    }
 
     m_updatingWidgets = false;
 
@@ -1442,10 +1449,7 @@ void MainWindow::storeConditions()
     c.live_test.kd = stepPage ? ui->MitStepKdDoubleSpinBox->value()
                               : ui->MitTrajKdDoubleSpinBox->value();
     c.live_test.frequency = ui->MitTrajFreqDoubleSpinBox->value();
-    // What the user chose, not the Torque the combo fell back to without the DYN-200.
-    c.live_test.plot_signal = m_liveSignalPreferred >= 0
-            ? m_liveSignalPreferred
-            : ui->DataTypeLiveSignalComboBox->currentData().toInt();
+    c.live_test.plot_signal = ui->DataTypeLiveSignalComboBox->currentData().toInt();
 }
 
 // --- reference value --------------------------------------------------------------------
@@ -1907,11 +1911,13 @@ void MainWindow::updateBenchAvailability()
     ui->BrakeHintLabel->setText(brakeReason);
     ui->BrakeHintLabel->setVisible(!m_benchBrakeConnected);
 
+    m_liveTestPlot->setBenchOverlay(m_benchTorqueSensorConnected);
+
     const QString reason =
             tr("The DYN-200 torque sensor is not connected: the testbench board does not answer.");
-    for (QComboBox *combo : {ui->DataTypeLiveSignalComboBox, ui->GetKtLiveSignalComboBox,
-                             ui->PerfLiveSignalComboBox, ui->BwLiveSignalComboBox,
-                             ui->FreqRespLiveSignalComboBox, ui->TrajRespLiveSignalComboBox}) {
+    for (QComboBox *combo : {ui->GetKtLiveSignalComboBox, ui->PerfLiveSignalComboBox,
+                             ui->BwLiveSignalComboBox, ui->FreqRespLiveSignalComboBox,
+                             ui->TrajRespLiveSignalComboBox}) {
         for (PlotSignal signal : {PlotSignal::ExtVelocity, PlotSignal::ExtTorque}) {
             setComboItemEnabled(combo, combo->findData(static_cast<int>(signal)),
                                 m_benchTorqueSensorConnected, reason);
@@ -5642,25 +5648,26 @@ void MainWindow::setLivePlotPaused(bool paused)
     m_liveTestPlot->setLiveMode(!paused);
     updatePauseButton();
     setMeasurementReadoutVisible(paused);
+    // A live plot has its axes driven by the time window.
+    ui->FitPltBtn->setEnabled(paused);
 }
 
 void MainWindow::updatePauseButton()
 {
-    // Worded like Save Plot beside it; the icon shows what a click does.
+    // Icon-only like the plot tools beside it; the icon shows what a click does.
     const bool paused = ui->PausePltBtn->isChecked();
     ui->PausePltBtn->setIcon(ThemeManager::icon(
             paused ? QStringLiteral("play_white") : QStringLiteral("pause_white"),
-            m_config.ui.theme));
-    ui->PausePltBtn->setText(paused ? tr("Resume") : tr("Pause"));
+            m_config.ui.theme, 20));
+    ui->PausePltBtn->setToolTip(paused ? tr("Resume") : tr("Pause"));
 }
 
 void MainWindow::setMeasurementReadoutVisible(bool visible)
 {
     // Points can only be picked on a paused plot, so a running one has nothing to show.
-    const QList<QWidget *> readout = {ui->line,   ui->label,   ui->PlotXPosLabel,
-                                      ui->line_2, ui->label_3, ui->PlotYPosLabel,
-                                      ui->line_3, ui->label_5, ui->PlotDistLabel,
-                                      ui->line_4, ui->label_6, ui->PlotDistLabel_2};
+    const QList<QWidget *> readout = {ui->label,   ui->PlotXPosLabel, ui->label_3,
+                                      ui->PlotYPosLabel, ui->line_3,  ui->label_5,
+                                      ui->PlotDistLabel, ui->label_6, ui->PlotDistLabel_2};
     for (QWidget *widget : readout)
         widget->setVisible(visible);
 }
@@ -6018,7 +6025,6 @@ void MainWindow::onBenchAvailabilityChanged(bool brake, bool sensor)
 {
     const bool sensorLost = m_benchTorqueSensorConnected && !sensor;
     const bool brakeLost = m_benchBrakeConnected && !brake;
-    const bool sensorBack = !m_benchTorqueSensorConnected && sensor;
     m_benchBrakeConnected = brake;
     m_benchTorqueSensorConnected = sensor;
 
@@ -6029,10 +6035,8 @@ void MainWindow::onBenchAvailabilityChanged(bool brake, bool sensor)
             return signal == PlotSignal::ExtTorque || signal == PlotSignal::ExtVelocity;
         };
         const bool extShown = sensorLost
-                && ((ui->MainStackedWidget->currentWidget() == ui->page9_newLiveTest
-                     && showsExt(ui->DataTypeLiveSignalComboBox))
-                    || (ui->MainStackedWidget->currentWidget() == ui->page8_newTrajResp
-                        && showsExt(ui->TrajRespLiveSignalComboBox)));
+                && ui->MainStackedWidget->currentWidget() == ui->page8_newTrajResp
+                && showsExt(ui->TrajRespLiveSignalComboBox);
         const QString text = brakeLost
                 ? tr("The connection to the testbench board was lost: %1")
                           .arg(m_benchLink->missingReason())
@@ -6049,13 +6053,6 @@ void MainWindow::onBenchAvailabilityChanged(bool brake, bool sensor)
     }
 
     updateUiState();  // greys out the brake and the DYN-200 signals, or enables them
-
-    // A DYN-200 signal the combo had to give up comes back with the sensor.
-    if (sensorBack && m_liveSignalPreferred >= 0) {
-        const int row = ui->DataTypeLiveSignalComboBox->findData(m_liveSignalPreferred);
-        if (row >= 0 && row != ui->DataTypeLiveSignalComboBox->currentIndex())
-            ui->DataTypeLiveSignalComboBox->setCurrentIndex(row);
-    }
 }
 
 void MainWindow::onBenchSamples(const BenchBatch &samples)
@@ -6064,7 +6061,11 @@ void MainWindow::onBenchSamples(const BenchBatch &samples)
         return;
     // Like the drive telemetry, the Live Test plot follows the board whether or not a
     // test runs; a test page shows its run only.
-    m_liveTestPlot->appendBench(samples);
+    BenchBatch live = samples;
+    const double torqueSign = liveDynoTorqueSign();
+    for (BenchSample &sample : live)
+        sample.torque *= torqueSign;
+    m_liveTestPlot->appendBench(live);
     if (m_trajSession->state() == TrajRespSession::State::Running)
         m_trajRespPlot->appendBench(samples);
     if (m_getKtSession->isRunPhase())
@@ -6097,6 +6098,15 @@ std::optional<int> MainWindow::driveAngleDirection(const QString &title)
                           tr("The direction of the actuator (ang_dir) is not known, so the sign "
                              "of the DYN-200 torque cannot be matched to it."));
     return std::nullopt;
+}
+
+double MainWindow::liveDynoTorqueSign() const
+{
+    const RegisterValue value = currentValue(registers::kAngleDirection);
+    const int angDir = value.isEmpty() ? 0 : value.toInt32();
+    if (angDir != 1 && angDir != -1)
+        return 1.0;
+    return dynoSign(angDir) * m_benchSign;
 }
 
 void MainWindow::reportMissingDevices(bool noActuator)
@@ -6950,6 +6960,7 @@ void MainWindow::updateUiState()
     // Always available, connection or not.
     ui->PausePltBtn->setEnabled(true);
     ui->SavePltBtn->setEnabled(true);
+    ui->CrosshairPltBtn->setEnabled(true);
 }
 
 QString MainWindow::runBlockedReason(bool conditionsValid, bool otherTestActive) const

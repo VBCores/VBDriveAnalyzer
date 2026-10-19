@@ -28,7 +28,7 @@ struct TestSample
     double torqueDyno = kNaN;
     double temperature = kNaN; ///< temp_stator, degrees Celsius, held between polls
     double busVoltage = kNaN;  ///< held between polls
-    double busCurrent = kNaN;  ///< held between polls; recorded by Get k_t, Torque Deviation and Performance
+    double busCurrent = kNaN;  ///< held between polls; recorded by Trajectory Response, Get k_t, Torque Deviation and Performance
 };
 
 using TestSamples = std::vector<TestSample>;

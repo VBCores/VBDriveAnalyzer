@@ -159,6 +159,11 @@ private:
     /// The ang_dir of the current actuator, or empty - and the user is told so - when
     /// it is not known.
     std::optional<int> driveAngleDirection(const QString &title);
+    /// What the Live Test plot multiplies the DYN-200 torque by to show it in the frame
+    /// of the current actuator: -1 for ang_dir = 1 (CCW), 1 for -1 (CW) or while
+    /// ang_dir is unknown. A Get k_t or Torque Deviation run turns the readings into
+    /// that frame already (m_benchSign), and then this is 1.
+    double liveDynoTorqueSign() const;
     /// After discovery: what of the testbench and the actuator is missing, and why.
     void reportMissingDevices(bool noActuator);
     void onDiscoveryFinished(const QVector<DriveProbe> &drives, const QList<quint8> &otherNodes);
@@ -563,10 +568,6 @@ private:
     /// Get k_t or Torque Deviation run turns them into the frame of a drive whose
     /// ang_dir is not the one the bench is set up for, 1 otherwise.
     double m_benchSign = 1.0;
-    /// The Live Test plot signal the user picked, or that was restored. The combo
-    /// falls back to Torque while the DYN-200 is missing and returns to this one when
-    /// it is back; it is also what is saved.
-    int m_liveSignalPreferred = -1;
 
     QTimer *m_pollTimer = nullptr;   ///< 100 Hz register poll
     int m_pollTick = 0;              ///< rounds sent; every second one reads the slow registers

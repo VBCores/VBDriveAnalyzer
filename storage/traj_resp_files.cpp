@@ -81,7 +81,8 @@ bool writeTransient(const QString &path, const TrajRespSamples &samples, int log
                    QStringLiteral("position_ref"), QStringLiteral("velocity"),
                    QStringLiteral("velocity_ref"), QStringLiteral("torque"),
                    QStringLiteral("torque_ref"), QStringLiteral("torque_dyno"),
-                   QStringLiteral("temperature"), QStringLiteral("bus_voltage")},
+                   QStringLiteral("temperature"), QStringLiteral("bus_voltage"),
+                   QStringLiteral("bus_current")},
                   error)) {
         return false;
     }
@@ -99,6 +100,7 @@ bool writeTransient(const QString &path, const TrajRespSamples &samples, int log
         csv.addValue(s.torqueDyno);
         csv.addValue(s.temperature);
         csv.addValue(s.busVoltage);
+        csv.addValue(s.busCurrent);
         csv.endRow();
     }
     return csv.commit(error);

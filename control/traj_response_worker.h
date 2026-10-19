@@ -43,7 +43,7 @@ public:
 
     /// The latest polled status readings, held on the 1 kHz grid until the next ones
     /// arrive. Callable from any thread. NaN leaves a value unknown.
-    void setStatus(double temperatureC, double busVoltage);
+    void setStatus(double temperatureC, double busVoltage, double busCurrent);
 
     /// Everything recorded so far. Only valid once stop() has returned.
     TrajRespSamples takeSamples();
@@ -73,6 +73,7 @@ private:
     mutable QMutex m_statusMutex;
     double m_temperature = TrajRespSample::kNaN;
     double m_busVoltage = TrajRespSample::kNaN;
+    double m_busCurrent = TrajRespSample::kNaN;
 
     /// Written by the worker thread only; read once it has been joined.
     TrajRespSamples m_samples;

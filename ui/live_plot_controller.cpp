@@ -2,6 +2,7 @@
 
 #include "core/units.h"
 #include "third_party/qcustomplot/qcustomplot.h"
+#include "ui/plot_crosshair.h"
 #include "ui/plot_legend_toggle.h"
 #include "ui/plot_pan.h"
 #include "ui/theme_manager.h"
@@ -13,6 +14,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <limits>
 
 namespace {
 constexpr double kYAxisMargin = 1.2;
@@ -71,10 +73,16 @@ void LivePlotController::setupPlot(QWidget *hostWidget)
     m_primary->setAdaptiveSampling(true);
     m_secondary = m_plot->addGraph();
     m_secondary->setAdaptiveSampling(true);
+    m_bench = m_plot->addGraph();
+    m_bench->setAdaptiveSampling(true);
     m_measure = new PlotMeasurementTool(m_plot, this);
     connect(m_measure, &PlotMeasurementTool::measurementChanged, this,
             &LivePlotController::measurementChanged);
     m_measure->setEnabled(m_measurementEnabled && !m_liveMode);
+    // The traces are the same three for every signal, so they are registered once.
+    m_crosshair = new PlotCrosshairTool(m_plot, this);
+    for (QCPGraph *graph : {m_primary, m_secondary, m_bench})
+        m_crosshair->addGraph(graph);
     // Right-button panning; idle while live, since range dragging is off then.
     new PlotPanTool(m_plot, m_plot);
     auto *legendToggle = new PlotLegendToggle(m_plot, this);
@@ -84,6 +92,8 @@ void LivePlotController::setupPlot(QWidget *hostWidget)
                     m_primaryHidden = !visible;
                 else if (plottable == m_secondary)
                     m_secondaryHidden = !visible;
+                else if (plottable == m_bench)
+                    m_benchHidden = !visible;
                 // The value axis follows what is on show, at the next frame.
                 m_ticksSinceRescale = m_rescaleIntervalTicks;
             });
@@ -118,6 +128,7 @@ void LivePlotController::applySettings(const UiSettings &settings)
         const double oldest = qMax(0.0, m_lastKey - bufferDepthS());
         m_primary->data()->removeBefore(oldest);
         m_secondary->data()->removeBefore(oldest);
+        m_bench->data()->removeBefore(oldest);
     }
 
     applyTheme(m_theme);
@@ -148,7 +159,9 @@ void LivePlotController::applyPens(const QString &theme)
     if (signalUsesSetpoint())
         companion.setStyle(Qt::DashLine);
     m_secondary->setPen(companion);
+    m_bench->setPen(QPen(ThemeManager::secondaryColor(theme), m_settings.plot_line_width));
     m_measure->applyTheme(theme);
+    m_crosshair->applyTheme(theme, m_settings.plot_font_size);
 }
 
 void LivePlotController::retranslate()
@@ -156,9 +169,12 @@ void LivePlotController::retranslate()
     if (!m_initialized)
         return;
     m_plot->xAxis->setLabel(tr("t, s"));
+    m_crosshair->setKeyName(m_plot->xAxis->label());
     m_plot->yAxis->setLabel(yAxisLabel());
-    m_primary->setName(primaryName());
+    m_primary->setName(traceName(m_signal));
     m_secondary->setName(secondaryName());
+    if (const std::optional<PlotSignal> bench = benchSignal())
+        m_bench->setName(traceName(*bench));
     m_plot->replot(QCustomPlot::rpQueuedReplot);
 }
 
@@ -178,9 +194,9 @@ bool LivePlotController::signalUsesSetpoint() const
     }
 }
 
-QString LivePlotController::primaryName() const
+QString LivePlotController::traceName(PlotSignal signal) const
 {
-    switch (m_signal) {
+    switch (signal) {
     case PlotSignal::Position:
         return tr("Position");
     case PlotSignal::Velocity:
@@ -214,6 +230,20 @@ QString LivePlotController::secondaryName() const
     return QString();
 }
 
+std::optional<PlotSignal> LivePlotController::benchSignal() const
+{
+    if (!m_benchOverlay)
+        return std::nullopt;
+    switch (m_signal) {
+    case PlotSignal::Velocity:
+        return PlotSignal::ExtVelocity;
+    case PlotSignal::Torque:
+        return PlotSignal::ExtTorque;
+    default:
+        return std::nullopt;
+    }
+}
+
 QString LivePlotController::yAxisLabel() const
 {
     switch (m_signal) {
@@ -238,10 +268,10 @@ QString LivePlotController::yAxisLabel() const
     return QString();
 }
 
-QString LivePlotController::csvColumn() const
+QString LivePlotController::csvColumn(PlotSignal signal) const
 {
     const bool degrees = m_angleUnit == AngleUnit::Degrees;
-    switch (m_signal) {
+    switch (signal) {
     case PlotSignal::Position:
         return degrees ? QStringLiteral("position_deg") : QStringLiteral("position_rad");
     case PlotSignal::Velocity:
@@ -285,9 +315,16 @@ void LivePlotController::configureForSignal()
     // With nothing to tell apart, the legend is only clutter over the trace. A trace
     // hidden from the legend stays hidden across signals.
     // Without a legend there is nothing to bring a hidden trace back with.
-    m_primary->setVisible(!m_primaryHidden || !hasSecondary());
+    const bool bench = benchSignal().has_value();
+    const bool legend = hasSecondary() || bench;
+    m_primary->setVisible(!m_primaryHidden || !legend);
     m_secondary->setVisible(hasSecondary() && !m_secondaryHidden);
-    m_plot->legend->setVisible(hasSecondary());
+    m_bench->setVisible(bench && !m_benchHidden);
+    if (bench)
+        m_bench->addToLegend();
+    else
+        m_bench->removeFromLegend();
+    m_plot->legend->setVisible(legend);
     PlotLegendToggle::updateItemColors(m_plot);
     // The companion trace is a dashed set-point for some signals only.
     applyPens(m_theme);
@@ -299,6 +336,19 @@ void LivePlotController::setSignal(PlotSignal signal)
         return;
     m_signal = signal;
     clear();
+    configureForSignal();
+    retranslate();
+}
+
+void LivePlotController::setBenchOverlay(bool enabled)
+{
+    if (m_benchOverlay == enabled)
+        return;
+    m_benchOverlay = enabled;
+    m_pendingBench.clear();
+    m_haveLastBenchKey = false;
+    if (m_initialized)
+        m_bench->data()->clear();
     configureForSignal();
     retranslate();
 }
@@ -323,10 +373,12 @@ void LivePlotController::rescaleValues(double factor)
         pending.primary *= factor;
         pending.secondary *= factor;
     }
+    for (BenchPoint &point : m_pendingBench)
+        point.value *= factor;
     if (!m_initialized)
         return;
     // Values only; the containers stay sorted by key.
-    for (QCPGraph *graph : {m_primary, m_secondary}) {
+    for (QCPGraph *graph : {m_primary, m_secondary, m_bench}) {
         auto data = graph->data();
         for (auto it = data->begin(); it != data->end(); ++it)
             it->value *= factor;
@@ -367,18 +419,54 @@ void LivePlotController::clearMeasurement()
         m_measure->clear();
 }
 
+void LivePlotController::setCrosshairEnabled(bool enabled)
+{
+    if (m_initialized)
+        m_crosshair->setEnabled(enabled);
+}
+
+void LivePlotController::fitToData()
+{
+    if (!m_initialized || m_liveMode)
+        return;
+    bool found = false;
+    QCPRange keys;
+    for (QCPGraph *graph : {m_primary, m_secondary, m_bench}) {
+        if (!graph->visible())
+            continue;
+        bool foundHere = false;
+        const QCPRange here = graph->getKeyRange(foundHere);
+        if (!foundHere)
+            continue;
+        if (found)
+            keys.expand(here);
+        else
+            keys = here;
+        found = true;
+    }
+    if (!found)
+        return;
+    m_plot->xAxis->setRange(keys);
+    rescaleValueAxis(keys.lower, keys.upper);
+    m_plot->replot(QCustomPlot::rpQueuedReplot);
+}
+
 void LivePlotController::clear()
 {
     m_pending.clear();
+    m_pendingBench.clear();
     m_unpaired.clear();
     m_haveLastKey = false;
+    m_haveLastBenchKey = false;
     m_haveDriveToHost = false;
     m_lastKey = 0.0;
+    m_lastBenchKey = 0.0;
     m_setpoints.clear();
     if (!m_initialized)
         return;
     m_primary->data()->clear();
     m_secondary->data()->clear();
+    m_bench->data()->clear();
     clearMeasurement();
     m_plot->replot(QCustomPlot::rpQueuedReplot);
 }
@@ -471,6 +559,14 @@ void LivePlotController::push(double key, double primary, bool hasSecondary, dou
     m_dirty = true;
 }
 
+void LivePlotController::pushBench(double key, double value)
+{
+    if (!m_liveMode || !m_initialized)
+        return;
+    m_pendingBench.push_back({key, value});
+    m_dirty = true;
+}
+
 void LivePlotController::appendTelemetry(const TelemetryBatch &samples)
 {
     if (samples.isEmpty())
@@ -555,8 +651,11 @@ void LivePlotController::appendStatus(const DeviceStatus &status)
 
 void LivePlotController::appendBench(const BenchSample &sample)
 {
+    // The selected signal itself, or the overlay drawn over the drive's own.
+    const std::optional<PlotSignal> bench = benchSignal();
+    const PlotSignal signal = bench.value_or(m_signal);
     double value = 0.0;
-    switch (m_signal) {
+    switch (signal) {
     case PlotSignal::ExtTorque:
         value = sample.torque;
         break;
@@ -567,13 +666,18 @@ void LivePlotController::appendBench(const BenchSample &sample)
         return;
     }
     // Stamped on the host's steady clock at arrival, the plot clock's own.
-    push(hostKey(static_cast<double>(sample.t_us)), value * displayScale(), false, 0.0);
+    const double key = hostKey(static_cast<double>(sample.t_us));
+    if (bench)
+        pushBench(key, value * displayScale());
+    else
+        push(key, value * displayScale(), false, 0.0);
 }
 
 void LivePlotController::appendBench(const BenchBatch &samples)
 {
     if (samples.isEmpty()
-        || (m_signal != PlotSignal::ExtTorque && m_signal != PlotSignal::ExtVelocity)) {
+        || (m_signal != PlotSignal::ExtTorque && m_signal != PlotSignal::ExtVelocity
+            && !benchSignal())) {
         return;
     }
     for (const BenchSample &sample : samples)
@@ -614,44 +718,107 @@ void LivePlotController::appendSetpoint(PlotSignal signal, double value, qint64 
 
 // --- drawing -------------------------------------------------------------------------
 
+void LivePlotController::rescaleValueAxis(double left, double right)
+{
+    // Only the traces on show count.
+    bool found = false;
+    QCPRange range;
+    for (QCPGraph *graph : {m_primary, m_secondary, m_bench}) {
+        if (!graph->visible())
+            continue;
+        bool foundHere = false;
+        const QCPRange here =
+                graph->getValueRange(foundHere, QCP::sdBoth, QCPRange(left, right));
+        if (!foundHere)
+            continue;
+        if (found)
+            range.expand(here);
+        else
+            range = here;
+        found = true;
+    }
+    if (found && std::isfinite(range.lower) && std::isfinite(range.upper)) {
+        double lower = range.lower;
+        double upper = range.upper;
+        if (lower <= 0.0 && upper >= 0.0) {
+            const double limit = qMax(std::abs(lower), std::abs(upper)) * kYAxisMargin;
+            lower = -limit;
+            upper = limit;
+        } else {
+            lower = lower < 0.0 ? lower * kYAxisMargin : lower / kYAxisMargin;
+            upper = upper < 0.0 ? upper / kYAxisMargin : upper * kYAxisMargin;
+        }
+        if (qFuzzyCompare(lower, upper)) {
+            const double pad = qMax(1.0, std::abs(lower) * 0.2);
+            lower -= pad;
+            upper += pad;
+        }
+        m_plot->yAxis->setRange(lower, upper);
+    }
+}
+
 void LivePlotController::onDrawTimer()
 {
     // Samples whose set-point stopped coming are let through here, since no new
     // report will ever release them.
     releaseTelemetry(false);
-    if (!m_dirty || !m_initialized || m_pending.isEmpty())
+    if (!m_dirty || !m_initialized || (m_pending.isEmpty() && m_pendingBench.isEmpty()))
         return;
 
-    QVector<double> keys;
-    QVector<double> primaries;
-    QVector<double> secondaries;
-    keys.reserve(m_pending.size());
-    primaries.reserve(m_pending.size());
-    secondaries.reserve(m_pending.size());
+    if (!m_pending.isEmpty()) {
+        QVector<double> keys;
+        QVector<double> primaries;
+        QVector<double> secondaries;
+        keys.reserve(m_pending.size());
+        primaries.reserve(m_pending.size());
+        secondaries.reserve(m_pending.size());
 
-    // A hidden trace keeps being fed, so it comes back without a gap.
-    const bool withSecondary = hasSecondary();
-    for (const Pending &pending : m_pending) {
-        double key = pending.key;
-        // QCustomPlot's sorted fast path needs strictly increasing keys.
-        if (m_haveLastKey && key <= m_lastKey)
-            key = m_lastKey + 1e-6;
-        m_lastKey = key;
-        m_haveLastKey = true;
+        // A hidden trace keeps being fed, so it comes back without a gap.
+        const bool withSecondary = hasSecondary();
+        for (const Pending &pending : m_pending) {
+            double key = pending.key;
+            // QCustomPlot's sorted fast path needs strictly increasing keys.
+            if (m_haveLastKey && key <= m_lastKey)
+                key = m_lastKey + 1e-6;
+            m_lastKey = key;
+            m_haveLastKey = true;
 
-        keys.push_back(key);
-        primaries.push_back(pending.primary);
+            keys.push_back(key);
+            primaries.push_back(pending.primary);
+            if (withSecondary)
+                // Outside a run nothing is commanded, so the reference is a gap, not zero.
+                secondaries.push_back(pending.hasSecondary ? pending.secondary : qQNaN());
+        }
+        m_pending.clear();
+
+        m_primary->addData(keys, primaries, true);
         if (withSecondary)
-            // Outside a run nothing is commanded, so the reference is a gap, not zero.
-            secondaries.push_back(pending.hasSecondary ? pending.secondary : qQNaN());
+            m_secondary->addData(keys, secondaries, true);
     }
-    m_pending.clear();
 
-    m_primary->addData(keys, primaries, true);
-    if (withSecondary)
-        m_secondary->addData(keys, secondaries, true);
+    if (!m_pendingBench.isEmpty()) {
+        QVector<double> keys;
+        QVector<double> values;
+        keys.reserve(m_pendingBench.size());
+        values.reserve(m_pendingBench.size());
+        for (const BenchPoint &point : m_pendingBench) {
+            double key = point.key;
+            if (m_haveLastBenchKey && key <= m_lastBenchKey)
+                key = m_lastBenchKey + 1e-6;
+            m_lastBenchKey = key;
+            m_haveLastBenchKey = true;
+            keys.push_back(key);
+            values.push_back(point.value);
+        }
+        m_pendingBench.clear();
+        m_bench->addData(keys, values, true);
+    }
 
-    const double right = keys.last();
+    // The newest of the two clocks: telemetry waits for its set-points, the DYN-200
+    // readings do not.
+    double right = m_haveLastKey ? m_lastKey : m_lastBenchKey;
+    if (m_haveLastKey && m_haveLastBenchKey)
+        right = qMax(m_lastKey, m_lastBenchKey);
     const double left = qMax(0.0, right - m_settings.plot_time_window_s);
     m_plot->xAxis->setRange(left, right);
     // The buffer keeps more than the visible window, so a paused plot can be
@@ -659,44 +826,11 @@ void LivePlotController::onDrawTimer()
     const double oldest = qMax(0.0, right - bufferDepthS());
     m_primary->data()->removeBefore(oldest);
     m_secondary->data()->removeBefore(oldest);
+    m_bench->data()->removeBefore(oldest);
 
     if (++m_ticksSinceRescale >= m_rescaleIntervalTicks) {
         m_ticksSinceRescale = 0;
-        // Only the traces on show count.
-        bool found = false;
-        QCPRange range;
-        for (QCPGraph *graph : {m_primary, m_secondary}) {
-            if (!graph->visible())
-                continue;
-            bool foundHere = false;
-            const QCPRange here =
-                    graph->getValueRange(foundHere, QCP::sdBoth, QCPRange(left, right));
-            if (!foundHere)
-                continue;
-            if (found)
-                range.expand(here);
-            else
-                range = here;
-            found = true;
-        }
-        if (found && std::isfinite(range.lower) && std::isfinite(range.upper)) {
-            double lower = range.lower;
-            double upper = range.upper;
-            if (lower <= 0.0 && upper >= 0.0) {
-                const double limit = qMax(std::abs(lower), std::abs(upper)) * kYAxisMargin;
-                lower = -limit;
-                upper = limit;
-            } else {
-                lower = lower < 0.0 ? lower * kYAxisMargin : lower / kYAxisMargin;
-                upper = upper < 0.0 ? upper / kYAxisMargin : upper * kYAxisMargin;
-            }
-            if (qFuzzyCompare(lower, upper)) {
-                const double pad = qMax(1.0, std::abs(lower) * 0.2);
-                lower -= pad;
-                upper += pad;
-            }
-            m_plot->yAxis->setRange(lower, upper);
-        }
+        rescaleValueAxis(left, right);
     }
 
     m_plot->replot(QCustomPlot::rpQueuedReplot);
@@ -713,11 +847,15 @@ bool LivePlotController::saveImage(const QString &filePath, plot_export::ImageFo
             *error = tr("The plot is not initialised.");
         return false;
     }
-    // The series pens follow the theme too, and plot_export only restyles the chrome.
+    // Exported without the cursor line, which is not part of the data. The series pens
+    // follow the theme too, and plot_export only restyles the chrome.
+    const bool crosshair = m_crosshair->isEnabled();
+    m_crosshair->setEnabled(false);
     applyPens(exportTheme);
     const bool ok = plot_export::saveImage(m_plot, filePath, format, exportTheme, m_theme,
                                            m_settings.plot_font_size, dpi, error);
     applyPens(m_theme);
+    m_crosshair->setEnabled(crosshair);
     m_plot->replot(QCustomPlot::rpQueuedReplot);
     return ok;
 }
@@ -745,10 +883,14 @@ bool LivePlotController::saveCsv(const QString &filePath, QString *error)
 
     // Column names are data, not interface text, so they are never translated.
     const bool withSecondary = m_secondary->visible();
-    const QString column = csvColumn();
+    const std::optional<PlotSignal> bench = benchSignal();
+    const bool withBench = bench && m_bench->visible();
+    const QString column = csvColumn(m_signal);
     out << "time_s," << column;
     if (withSecondary)
         out << ',' << column << "_ref";
+    if (withBench)
+        out << ',' << csvColumn(*bench);
     out << '\n';
 
     // Exports what is currently in the window, which is what the user is looking at;
@@ -756,10 +898,25 @@ bool LivePlotController::saveCsv(const QString &filePath, QString *error)
     const QCPRange visible = m_plot->xAxis->range();
     const auto *primaryData = m_primary->data().data();
     const auto *secondaryData = m_secondary->data().data();
+    const auto *benchData = m_bench->data().data();
     auto secondaryIt = secondaryData->findBegin(visible.lower, false);
+    auto benchIt = benchData->findBegin(visible.lower, false);
+    // The DYN-200 reads at instants of its own, so its readings get rows of their
+    // own, in time order, with the drive's columns left empty.
+    const auto writeBenchBefore = [&](double key) {
+        for (; withBench && benchIt != benchData->constEnd() && benchIt->key < key
+             && benchIt->key <= visible.upper;
+             ++benchIt) {
+            out << benchIt->key << ',';
+            if (withSecondary)
+                out << ',';
+            out << ',' << benchIt->value << '\n';
+        }
+    };
 
     for (auto it = primaryData->findBegin(visible.lower, false);
          it != primaryData->constEnd() && it->key <= visible.upper; ++it) {
+        writeBenchBefore(it->key);
         out << it->key << ',' << it->value;
         if (withSecondary) {
             if (secondaryIt != secondaryData->constEnd()) {
@@ -771,8 +928,11 @@ bool LivePlotController::saveCsv(const QString &filePath, QString *error)
                 out << ',';
             }
         }
+        if (withBench)
+            out << ',';
         out << '\n';
     }
+    writeBenchBefore(std::numeric_limits<double>::infinity());
 
     if (!file.commit()) {
         if (error)

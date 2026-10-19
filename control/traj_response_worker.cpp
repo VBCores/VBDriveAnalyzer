@@ -52,13 +52,15 @@ void TrajRespWorker::stop()
     }
 }
 
-void TrajRespWorker::setStatus(double temperatureC, double busVoltage)
+void TrajRespWorker::setStatus(double temperatureC, double busVoltage, double busCurrent)
 {
     QMutexLocker locker(&m_statusMutex);
     if (!std::isnan(temperatureC))
         m_temperature = temperatureC;
     if (!std::isnan(busVoltage))
         m_busVoltage = busVoltage;
+    if (!std::isnan(busCurrent))
+        m_busCurrent = busCurrent;
 }
 
 TrajRespSamples TrajRespWorker::takeSamples()
@@ -137,6 +139,7 @@ void TrajRespWorker::run()
             QMutexLocker locker(&m_statusMutex);
             sample.temperature = m_temperature;
             sample.busVoltage = m_busVoltage;
+            sample.busCurrent = m_busCurrent;
         }
         m_samples.push_back(sample);
 

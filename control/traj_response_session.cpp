@@ -34,14 +34,14 @@ void TrajRespSession::start(quint8 nodeId, const TrajRespSpec &spec,
 void TrajRespSession::statusUpdated()
 {
     if (m_worker)
-        m_worker->setStatus(m_temperature, m_busVoltage);
+        m_worker->setStatus(m_temperature, m_busVoltage, m_busCurrent);
 }
 
 void TrajRespSession::startMotion()
 {
     m_worker = std::make_unique<TrajRespWorker>(m_nodeId, m_link, m_bench, m_run.spec);
     m_sensorAtStart = m_bench->sensorAvailable();
-    m_worker->setStatus(m_temperature, m_busVoltage);
+    m_worker->setStatus(m_temperature, m_busVoltage, m_busCurrent);
     // Queued signals from a worker already stopped may still arrive; the state checks
     // below drop them.
     connect(m_worker.get(), &TrajRespWorker::setpointsProduced, this,

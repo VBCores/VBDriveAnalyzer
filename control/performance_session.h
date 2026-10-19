@@ -35,8 +35,8 @@ struct PerfStageRun
 
 /// One stage of a Performance test, from the first command to the zero one. A test runs
 /// its stages as separate sessions, so between them - while the user rebuilds the bench
-/// - the MIT command is all zeros and the brake released (REQ-PERF-02). is_on is left
-/// as it is: the drive must be on already.
+/// - the MIT command is all zeros and the brake released (REQ-PERF-02), and with
+/// SafetySettings::use_is_on the drive is off.
 ///
 /// No-load and Loaded change no register. Stall sets kt to 1.0 so that MIT.torq =
 /// current commands that current, and RegisterTestSession puts the original
@@ -77,8 +77,6 @@ protected:
     void collectSamples() override;
     void emitFinished() override;
     void statusUpdated() override;
-    /// is_on is never written: the drive is stopped by zeroing every MIT field.
-    bool switchesDrive() const override { return false; }
     bool pausesForCooling() const override { return true; }
     bool pauseMotion() override;
 

@@ -183,10 +183,10 @@ private:
                          .arg(units::angularVelocityUnitText(unit)),
                  degrees ? QStringLiteral("velocity_deg_s") : QStringLiteral("velocity_rad_s"),
                  units::fromRadians(1.0, unit)},
-                {QStringLiteral("current"),
-                 translated(QT_TRANSLATE_NOOP("performance_view", "Current")),
-                 translated(QT_TRANSLATE_NOOP("performance_view", "Current, A")),
-                 QStringLiteral("current_a"), 1.0},
+                {QStringLiteral("phase_current"),
+                 translated(QT_TRANSLATE_NOOP("performance_view", "Phase Current")),
+                 translated(QT_TRANSLATE_NOOP("performance_view", "Phase Current, A")),
+                 QStringLiteral("phase_current_a"), 1.0},
                 {QStringLiteral("mech_power"),
                  translated(QT_TRANSLATE_NOOP("performance_view", "Mechanical power")),
                  translated(QT_TRANSLATE_NOOP("performance_view", "Mechanical power, W")),
@@ -201,6 +201,9 @@ private:
         QVector<double> columns[4];
         for (int axis = 0; axis < 4; ++axis)
             columns[axis] = table.column(quantities[axis].column);
+        // Tests written before the rename hold the phase current as "current".
+        if (table.indexOf(quantities[1].column) < 0)
+            columns[1] = table.column(QStringLiteral("current"));
         // The curves end where the shaft stands: the stall torque and current, with no
         // speed, power or efficiency. performance.csv has only the turning steps.
         const std::optional<double> stallTorque =

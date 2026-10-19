@@ -85,7 +85,7 @@ bool writeSummary(const QString &path, const std::optional<PerfPoint> &noLoad,
 {
     CsvWriter csv(path);
     if (!csv.open({QStringLiteral("brake_current"), QStringLiteral("torque"),
-                   QStringLiteral("velocity"), QStringLiteral("current"),
+                   QStringLiteral("velocity"), QStringLiteral("phase_current"),
                    QStringLiteral("bus_current"), QStringLiteral("bus_voltage"),
                    QStringLiteral("mech_power"),
                    QStringLiteral("electric_power"), QStringLiteral("efficiency"),

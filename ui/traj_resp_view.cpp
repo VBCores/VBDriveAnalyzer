@@ -431,6 +431,14 @@ public:
         return traj_resp_view::shownNumResults(params);
     }
 
+    /// The default list plus the bus current: Frequency Response and Bandwidth share
+    /// that list but do not record it.
+    QVector<PlotSignal> plotSignals() const override
+    {
+        return {PlotSignal::Position,   PlotSignal::Velocity,    PlotSignal::Torque,
+                PlotSignal::BusCurrent, PlotSignal::Temperature, PlotSignal::BusVoltage};
+    }
+
     QVector<PlotKind> plotKinds(const storage::TestParams &, const QString &) const override
     {
         PlotKind kind;
