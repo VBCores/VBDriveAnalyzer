@@ -4,13 +4,13 @@ cmake_minimum_required(VERSION 3.16)
 # version.h, which is what verLbl shows. Never hard-code it in the sources.
 
 # Publishing a release on GitHub (.github/workflows/deb.yml attaches the .deb to it):
-# 1. Bump the version below: project(VBDriveAnalyzer VERSION 0.1.0 ...)
-#    git commit -am "release: 0.1.0"
+# 1. Bump the version below: project(VBDriveAnalyzer VERSION 0.2.0 ...)
+#    git commit -am "release: 0.2.0"
 #    git push origin main
 # 2. Tag that commit with the same version:
-#    git tag -a v0.1.0 -m "VBDriveAnalyzer 0.1.0"
-#    git push origin v0.1.0
-project(VBDriveAnalyzer VERSION 0.1.0 LANGUAGES C CXX)
+#    git tag -a v0.2.0 -m "VBDriveAnalyzer 0.2.0"
+#    git push origin v0.2.0
+project(VBDriveAnalyzer VERSION 0.2.0 LANGUAGES C CXX)
  
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
